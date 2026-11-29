@@ -4,17 +4,21 @@ import {
   formatScore,
   formatSentAt,
   formatTotal,
+  initialValues,
   maxTotal,
   parseScore,
+  toEvaluationWrite,
   totalScore,
   validateScores,
 } from './evaluation';
 import type { EvaluationCriterion } from '../types';
 
-const criteria: EvaluationCriterion[] = [
-  { id: 'a', name: 'A', description: '', max_score: 2, score: null },
-  { id: 'b', name: 'B', description: '', max_score: 3, score: null },
-];
+const criterion = (id: number, max: string): EvaluationCriterion => ({
+  stage_criterion_id: id,
+  criterion: { id: id + 10, name: `C${id}`, rubric: null },
+  max_score: max,
+});
+const criteria = [criterion(1, '2.00'), criterion(2, '3.00')];
 
 describe('parseScore', () => {
   it.each([
@@ -52,29 +56,58 @@ describe('formatação', () => {
 
 describe('validateScores', () => {
   it('exige todas as notas', () => {
-    expect(validateScores(criteria, { a: '1', b: '' })).toEqual({ b: 'Informe a nota.' });
+    expect(validateScores(criteria, { 1: '1', 2: '' })).toEqual({ 2: 'Informe a nota.' });
   });
 
   it('rejeita formato inválido e nota acima do máximo', () => {
-    expect(validateScores(criteria, { a: 'x', b: '3,5' })).toEqual({
-      a: 'Use um número, ex.: 1,5.',
-      b: 'A nota máxima é 3,0.',
+    expect(validateScores(criteria, { 1: 'x', 2: '3,5' })).toEqual({
+      1: 'Use um número, ex.: 1,5.',
+      2: 'A nota máxima é 3,0.',
     });
   });
 
   it('aceita de 0 até o máximo, inclusive', () => {
-    expect(validateScores(criteria, { a: '0', b: '3' })).toEqual({});
+    expect(validateScores(criteria, { 1: '0', 2: '3' })).toEqual({});
   });
 });
 
 describe('totais', () => {
   it('soma as notas válidas e ignora o resto', () => {
-    expect(totalScore(criteria, { a: '1,5', b: '2,5' })).toBe(4);
-    expect(totalScore(criteria, { a: 'x', b: '2,5' })).toBe(2.5);
-    expect(totalScore(criteria, { a: '9', b: '' })).toBe(0);
+    expect(totalScore(criteria, { 1: '1,5', 2: '2,5' })).toBe(4);
+    expect(totalScore(criteria, { 1: 'x', 2: '2,5' })).toBe(2.5);
+    expect(totalScore(criteria, { 1: '9', 2: '' })).toBe(0);
   });
 
   it('o máximo é a soma dos máximos', () => {
     expect(maxTotal(criteria)).toBe(5);
+  });
+});
+
+describe('contrato do PUT', () => {
+  it('preenche com as notas salvas e monta o corpo FINALIZED com pontos decimais', () => {
+    const values = initialValues({
+      project: { id: 40, title: 'P' },
+      stage: { id: 7, name: 'E', max_score: '5.00' },
+      criteria,
+      evaluation: {
+        id: 1,
+        project_id: 40,
+        stage_id: 7,
+        status: 'DRAFT',
+        comment: null,
+        items: [{ stage_criterion_id: 1, points: '1.50', comment: null }],
+        total: '1.50',
+        created_at: '2026-10-22T16:00:00Z',
+        finalized_at: null,
+      },
+    });
+    expect(values).toEqual({ 1: '1,5', 2: '' });
+    expect(toEvaluationWrite(criteria, { 1: '1,5', 2: '3' }, '  ')).toEqual({
+      status: 'FINALIZED',
+      items: [
+        { stage_criterion_id: 1, points: '1.5' },
+        { stage_criterion_id: 2, points: '3' },
+      ],
+    });
   });
 });

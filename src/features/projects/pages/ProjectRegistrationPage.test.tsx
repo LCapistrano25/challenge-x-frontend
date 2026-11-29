@@ -193,7 +193,7 @@ describe('ProjectRegistrationPage — líder', () => {
         return HttpResponse.json({
           ...dashboard,
           stages: dashboard.stages.map((item) =>
-            item.stage.type === 'FORMATION'
+            item.stage.kind === 'FORMATION'
               ? { ...item, stage: { ...item.stage, phase_status: 'FINISHED' } }
               : item,
           ),

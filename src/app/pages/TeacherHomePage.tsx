@@ -15,11 +15,12 @@ import {
 import {
   DeliveriesTable,
   STATUS_LABEL,
+  byPriority,
+  coursesOf,
   deliveryPath,
   filterDeliveries,
-  formatDeadline,
   summarize,
-  useTeacherDashboard,
+  useTeacherProjects,
   type DeliveryFilters,
 } from '@/features/deliveries';
 import styles from './TeacherHomePage.module.css';
@@ -29,7 +30,7 @@ const NO_FILTERS: DeliveryFilters = { course: '', status: '', query: '' };
 /** Painel inicial do professor: acompanhamento das entregas dos cursos vinculados. */
 export function TeacherHomePage() {
   const { user } = useAuth();
-  const { data, isLoading, isError, refetch } = useTeacherDashboard();
+  const { data, isLoading, isError, refetch } = useTeacherProjects();
   const [filters, setFilters] = useState<DeliveryFilters>(NO_FILTERS);
 
   const firstName = user?.name.trim().split(/\s+/)[0];
@@ -38,8 +39,10 @@ export function TeacherHomePage() {
     'Bem-vindo ao seu painel de acompanhamento.',
   );
 
-  const summary = useMemo(() => summarize(data?.deliveries ?? []), [data]);
-  const visible = useMemo(() => filterDeliveries(data?.deliveries ?? [], filters), [data, filters]);
+  const all = useMemo(() => byPriority(data?.results ?? []), [data]);
+  const courses = useMemo(() => coursesOf(all), [all]);
+  const summary = useMemo(() => summarize(all), [all]);
+  const visible = useMemo(() => filterDeliveries(all, filters), [all, filters]);
 
   if (isLoading) return <Spinner label="Carregando o painel…" />;
   if (isError || !data) {
@@ -89,9 +92,6 @@ export function TeacherHomePage() {
           </div>
           <ProgressBar value={summary.progress} label="Progresso das suas avaliações" size="sm" />
         </div>
-        <p className={styles.deadline}>
-          Prazo para concluir as avaliações: {formatDeadline(data.evaluation_deadline)}
-        </p>
       </div>
 
       <div className={styles.filters} role="search" aria-label="Filtrar projetos">
@@ -100,8 +100,8 @@ export function TeacherHomePage() {
           value={filters.course}
           onChange={(event) => update('course', event.target.value)}
           options={[
-            { value: '', label: `Todos os cursos (${data.courses.length})` },
-            ...data.courses.map((course) => ({ value: course, label: course })),
+            { value: '', label: `Todos os cursos (${courses.length})` },
+            ...courses.map((course) => ({ value: String(course.id), label: course.name })),
           ]}
         />
         <Select
@@ -130,12 +130,12 @@ export function TeacherHomePage() {
           <IconCalendar size={22} className={styles.priorityIcon} aria-hidden="true" />
           <div className={styles.priorityText}>
             <p>
-              {summary.awaiting === 1
+              {summary.pending === 1
                 ? '1 projeto aguarda sua avaliação.'
-                : `${summary.awaiting} projetos aguardam sua avaliação.`}
+                : `${summary.pending} projetos aguardam sua avaliação.`}
             </p>
             <p>
-              Comece pelo {summary.next.project_name}, da {summary.next.team_name}. Os materiais já
+              Comece pelo {summary.next.project.title}, da {summary.next.team.name}. Os materiais já
               estão disponíveis.
             </p>
           </div>
@@ -145,7 +145,12 @@ export function TeacherHomePage() {
         </div>
       )}
 
-      {visible.length > 0 ? (
+      {summary.total === 0 ? (
+        <EmptyState
+          title="Nenhum projeto nos seus cursos"
+          description="Os projetos aparecem aqui quando as equipes dos cursos vinculados se inscreverem na edição publicada."
+        />
+      ) : visible.length > 0 ? (
         <DeliveriesTable deliveries={visible} total={summary.total} />
       ) : (
         <EmptyState
@@ -159,7 +164,7 @@ export function TeacherHomePage() {
         />
       )}
 
-      <p className={styles.context}>Desafio X / Área docente / Semestre {data.semester}</p>
+      <p className={styles.context}>Desafio X / Área docente</p>
     </section>
   );
 }

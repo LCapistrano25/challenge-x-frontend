@@ -35,7 +35,8 @@ export interface SdgSummary {
   title: string;
 }
 
-export type StageType = 'FORMATION' | 'EVALUATION' | 'FINAL';
+/** StageType (enum StageKind). */
+export type StageType = 'FORMATION' | 'SUBMISSION' | 'FINAL';
 
 /** Status derivado das datas da etapa (RF44). */
 export type PhaseStatus = 'UPCOMING' | 'OPEN' | 'FINISHED';
@@ -43,16 +44,18 @@ export type PhaseStatus = 'UPCOMING' | 'OPEN' | 'FINISHED';
 /** StageSchedule */
 export interface StageSchedule {
   id: number;
-  position: number;
+  order: number;
   name: string;
-  type: StageType;
+  kind: StageType;
   /** ISO 8601 */
   starts_at: string;
   /** ISO 8601 */
   ends_at: string;
+  /** ISO 8601; fim da janela de avaliação. */
+  evaluation_ends_at: string | null;
   scored: boolean;
   /** Decimal em texto, ex.: "3.00". */
-  points_value: string | null;
+  max_score: string | null;
   phase_status: PhaseStatus;
 }
 

@@ -208,13 +208,14 @@ describe('FindTeamPage', () => {
           {
             stage: {
               id: 2,
-              position: 1,
+              order: 1,
               name: 'Formação das equipes',
-              type: 'FORMATION',
+              kind: 'FORMATION',
               starts_at: past(20),
               ends_at: past(1),
               scored: false,
-              points_value: null,
+              evaluation_ends_at: null,
+              max_score: null,
               phase_status: 'FINISHED',
             },
             deliverable_status: null,

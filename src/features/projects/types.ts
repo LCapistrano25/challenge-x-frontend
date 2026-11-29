@@ -140,7 +140,7 @@ export interface SwotContent {
 /** DeliverableField — campo exigido na entrega da etapa. */
 export interface DeliverableField {
   id: number;
-  type: DeliverableFieldType;
+  kind: DeliverableFieldType;
   label: string;
   required: boolean;
   /** Formatos permitidos (somente FILE), ex.: "pdf,zip". */
@@ -170,7 +170,7 @@ export interface ReceiptSummary {
 /** DeliverableVersion — versão imutável da entrega. */
 export interface DeliverableVersion {
   id: number;
-  version_number: number;
+  number: number;
   submitted_by: { user_id: string; name: string };
   submitted_at: string;
   notes: string | null;

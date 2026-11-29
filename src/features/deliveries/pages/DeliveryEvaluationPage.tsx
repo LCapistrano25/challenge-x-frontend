@@ -1,22 +1,23 @@
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
-import { useLocation, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
+import { formatDeadline, useProjectDeliverables } from '@/features/projects';
 import { getApiError } from '@/shared/lib/api-error';
 import { usePageHeader } from '@/shared/lib/page-header';
 import { Alert, Button, ButtonLink, IconCheckCircle, Spinner, Textarea } from '@/shared/ui';
 import { EvaluationRubric } from '../components/EvaluationRubric';
 import { StatusBadge } from '../components/StatusBadge';
 import { SubmittedMaterial } from '../components/SubmittedMaterial';
-import { useDeliveryEvaluation, usePublishEvaluation } from '../hooks/useDeliveryEvaluation';
+import { useSaveStageEvaluation, useStageEvaluation } from '../hooks/useDeliveryEvaluation';
 import {
-  formatDateOnly,
   formatScore,
   formatTotal,
+  initialValues,
   maxTotal,
-  parseScore,
+  toEvaluationWrite,
   totalScore,
   validateScores,
 } from '../lib/evaluation';
-import type { DeliveryEvaluationDetail } from '../types';
+import type { EvaluationForm } from '../types';
 import styles from './DeliveryEvaluationPage.module.css';
 
 const DASHBOARD_PATH = '/professor';
@@ -24,17 +25,21 @@ const FEEDBACK_LIMIT = 2000;
 
 type View = 'auto' | 'published' | 'details';
 
-const scoreText = (score: number | null) => (score === null ? '' : formatScore(score));
+/** Máximo da etapa pelo contrato; a soma dos critérios só cobre etapa sem `max_score`. */
+const maxOf = (form: EvaluationForm) => Number(form.stage.max_score) || maxTotal(form.criteria);
 
 /**
- * Avaliação de uma entrega (Figma: Professor › Avaliação).
+ * Avaliação da etapa de um projeto (Figma: Professor › Avaliação), RF38.
  * Três estados na mesma rota: preencher e publicar, confirmação e consulta somente leitura.
  */
 export function DeliveryEvaluationPage() {
-  const { deliveryId = '' } = useParams();
-  const location = useLocation();
-  const { data, isLoading, isError, error, refetch } = useDeliveryEvaluation(deliveryId);
-  const publish = usePublishEvaluation(deliveryId);
+  const params = useParams();
+  const projectId = Number(params.projectId) || 0;
+  const stageId = Number(params.stageId) || 0;
+  const { data, isLoading, isError, error, refetch } = useStageEvaluation(projectId, stageId);
+  const deliverables = useProjectDeliverables(projectId || undefined);
+  const stage = deliverables.data?.find((item) => item.stage.id === stageId);
+  const publish = useSaveStageEvaluation(projectId, stageId);
 
   const [values, setValues] = useState<Record<string, string>>({});
   const [feedback, setFeedback] = useState('');
@@ -43,26 +48,28 @@ export function DeliveryEvaluationPage() {
   const [view, setView] = useState<View>('auto');
   const startedFor = useRef<string | null>(null);
 
-  // Preenche o formulário uma vez por entrega (notas e feedback já publicados, se houver).
+  // Preenche o formulário uma vez por etapa (notas e comentário já salvos, se houver).
   useEffect(() => {
-    if (!data || startedFor.current === data.id) return;
-    startedFor.current = data.id;
-    setValues(Object.fromEntries(data.criteria.map((c) => [c.id, scoreText(c.score)])));
-    setFeedback(data.feedback ?? '');
+    if (!data) return;
+    const key = `${data.project.id}-${data.stage.id}`;
+    if (startedFor.current === key) return;
+    startedFor.current = key;
+    setValues(initialValues(data));
+    setFeedback(data.evaluation?.comment ?? '');
     setView('auto');
   }, [data]);
 
   const published = view === 'published';
   usePageHeader(
     published ? 'Avaliação publicada com sucesso' : 'Avaliação da Entrega',
-    data
-      ? `Acompanhamento do curso / ${data.course} / ${data.project_name} / Etapa ${data.stage}`
-      : undefined,
+    data ? `Acompanhamento do curso / ${data.project.title} / ${data.stage.name}` : undefined,
   );
 
   if (isLoading) return <Spinner label="Carregando a entrega…" />;
   if (isError || !data) {
-    const notFound = getApiError(error)?.status === 404;
+    // 403 teacher_not_in_course: para o professor, é uma etapa que não é dos cursos dele.
+    const status = getApiError(error)?.status;
+    const notFound = status === 404 || status === 403;
     return (
       <Alert
         tone="danger"
@@ -86,9 +93,10 @@ export function DeliveryEvaluationPage() {
     );
   }
 
-  const readOnly = view === 'details' || (view === 'auto' && data.status === 'EVALUATED');
-  const max = data.max_score || maxTotal(data.criteria);
-  const total = readOnly ? (data.total_score ?? 0) : totalScore(data.criteria, values);
+  const evaluated = data.evaluation?.status === 'FINALIZED';
+  const readOnly = view === 'details' || (view === 'auto' && evaluated);
+  const max = maxOf(data);
+  const total = readOnly ? Number(data.evaluation?.total ?? 0) : totalScore(data.criteria, values);
 
   function handleScore(criterionId: string, value: string) {
     setValues((current) => ({ ...current, [criterionId]: value }));
@@ -103,13 +111,7 @@ export function DeliveryEvaluationPage() {
     if (Object.keys(found).length > 0) return;
 
     try {
-      await publish.mutateAsync({
-        scores: data!.criteria.map((c) => ({
-          criterion_id: c.id,
-          score: parseScore(values[c.id] ?? '') ?? 0,
-        })),
-        feedback: feedback.trim(),
-      });
+      await publish.mutateAsync(toEvaluationWrite(data!.criteria, values, feedback));
       setView('published');
     } catch (err) {
       setSubmitError(
@@ -122,33 +124,25 @@ export function DeliveryEvaluationPage() {
     <div className={styles.page}>
       <div className={styles.context}>
         <div>
-          <h2>
-            {data.project_name} • {data.team_name}
-          </h2>
+          <h2>{data.project.title}</h2>
           <p>
-            {data.stage_label} • Prazo: {formatDateOnly(data.deadline)} • Nota máxima:{' '}
+            {data.stage.name}
+            {stage && ` • Prazo: ${formatDeadline(stage.stage.ends_at)}`} • Nota máxima:{' '}
             {formatScore(max)}
           </p>
         </div>
-        <div className={styles.contextActions}>
-          {data.project_id != null && (
-            <ButtonLink
-              to={`/projetos/${data.project_id}?from=${encodeURIComponent(location.pathname)}`}
-              variant="secondary"
-              size="small"
-            >
-              Ver mais detalhes do projeto
-            </ButtonLink>
-          )}
-          <StatusBadge status={published ? 'EVALUATED' : data.status} />
-        </div>
+        <StatusBadge status={published || evaluated ? 'EVALUATED' : 'PENDING_EVALUATION'} />
       </div>
 
       {published ? (
-        <PublishedSummary detail={data} onSeeDetails={() => setView('details')} />
+        <PublishedSummary form={data} onSeeDetails={() => setView('details')} />
       ) : (
         <div className={styles.columns}>
-          <SubmittedMaterial detail={data} />
+          <SubmittedMaterial
+            stage={stage}
+            isLoading={deliverables.isLoading}
+            isError={deliverables.isError}
+          />
           <form className={styles.panel} onSubmit={handlePublish} noValidate>
             <div className={styles.panelHeader}>
               <h2>Rubrica da etapa</h2>
@@ -169,7 +163,9 @@ export function DeliveryEvaluationPage() {
             {readOnly ? (
               <div>
                 <p className={styles.hint}>Feedback textual à equipe</p>
-                <p className={styles.feedbackText}>{data.feedback || 'Sem feedback textual.'}</p>
+                <p className={styles.feedbackText}>
+                  {data.evaluation?.comment || 'Sem feedback textual.'}
+                </p>
               </div>
             ) : (
               <Textarea
@@ -181,8 +177,8 @@ export function DeliveryEvaluationPage() {
             )}
             {!readOnly && (
               <p className={`${styles.hint} ${styles.caption}`}>
-                Ao publicar, as notas e o feedback ficarão disponíveis para a equipe e a entrega
-                passará para Avaliado.
+                Ao publicar, a avaliação fica definitiva (não pode ser alterada) e a entrega passa
+                para Avaliado.
               </p>
             )}
             {submitError && (
@@ -210,13 +206,13 @@ export function DeliveryEvaluationPage() {
 }
 
 function PublishedSummary({
-  detail,
+  form,
   onSeeDetails,
 }: {
-  detail: DeliveryEvaluationDetail;
+  form: EvaluationForm;
   onSeeDetails: () => void;
 }) {
-  const max = detail.max_score || maxTotal(detail.criteria);
+  const max = maxOf(form);
   return (
     <>
       <section className={styles.success} aria-labelledby="published-title">
@@ -226,29 +222,25 @@ function PublishedSummary({
           </span>
           <div>
             <h2 id="published-title">Avaliação publicada com sucesso</h2>
-            <p>
-              A nota e o feedback foram registrados e já estão visíveis para a {detail.team_name}.
-            </p>
+            <p>A nota e o feedback foram registrados e entram na nota da equipe nesta etapa.</p>
           </div>
         </div>
         <dl className={styles.summary}>
           <div>
             <dt>Projeto</dt>
-            <dd>
-              {detail.project_name} • {detail.team_name}
-            </dd>
+            <dd>{form.project.title}</dd>
           </div>
           <div>
             <dt>Etapa</dt>
-            <dd>{detail.stage_label}</dd>
+            <dd>{form.stage.name}</dd>
           </div>
           <div>
             <dt>Nota publicada</dt>
-            <dd>{formatTotal(detail.total_score ?? 0, max)}</dd>
+            <dd>{formatTotal(Number(form.evaluation?.total ?? 0), max)}</dd>
           </div>
           <div>
             <dt>Feedback</dt>
-            <dd>{detail.feedback ? 'Enviado para a equipe' : 'Sem feedback textual'}</dd>
+            <dd>{form.evaluation?.comment ? 'Enviado para a equipe' : 'Sem feedback textual'}</dd>
           </div>
         </dl>
         <div className={styles.next}>

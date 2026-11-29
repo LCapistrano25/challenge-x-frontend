@@ -186,7 +186,7 @@ export function validateDelivery(
 ): DeliveryFormErrors {
   const errors: DeliveryFormErrors = {};
   for (const field of fields) {
-    if (field.type === 'FILE') {
+    if (field.kind === 'FILE') {
       const file = values.files[field.id];
       if (!file) {
         if (field.required) errors[field.id] = 'Selecione o arquivo da entrega.';
@@ -194,10 +194,10 @@ export function validateDelivery(
       }
       const problem = validateFile(file, field);
       if (problem) errors[field.id] = problem;
-    } else if (field.type === 'CANVAS') {
+    } else if (field.kind === 'CANVAS') {
       const problem = validateCanvas(values.canvas?.[field.id], field.required);
       if (problem) errors[field.id] = problem;
-    } else if (field.type === 'SWOT') {
+    } else if (field.kind === 'SWOT') {
       const problem = validateSwot(values.swot?.[field.id], field.required);
       if (problem) errors[field.id] = problem;
     } else {
@@ -225,17 +225,17 @@ function buildItemsAndFiles(fields: DeliverableField[], values: DeliveryFormValu
   const items: DeliverableSubmissionItem[] = [];
   const files: File[] = [];
   for (const field of fields) {
-    if (field.type === 'FILE') {
+    if (field.kind === 'FILE') {
       const file = values.files[field.id];
       if (!file) continue;
       items.push({ field_id: field.id, file_index: files.length });
       files.push(file);
-    } else if (field.type === 'CANVAS') {
+    } else if (field.kind === 'CANVAS') {
       const canvas = values.canvas?.[field.id];
       if (canvas && hasCanvasAnyText(canvas)) {
         items.push({ field_id: field.id, content: normalizeCanvas(canvas) });
       }
-    } else if (field.type === 'SWOT') {
+    } else if (field.kind === 'SWOT') {
       const swot = values.swot?.[field.id];
       if (swot && hasSwotAnyText(swot)) {
         items.push({ field_id: field.id, content: normalizeSwot(swot) });

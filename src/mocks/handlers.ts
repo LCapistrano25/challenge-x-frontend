@@ -33,17 +33,16 @@ import {
   buildMyTeamInvitations,
   buildMyTeamJoinRequests,
 } from './fixtures/my-team';
+import { buildTeacherProjectDetail } from './fixtures/teacher-dashboard';
 import {
-  buildDeliveryEvaluation,
-  buildTeacherDashboard,
-  buildTeacherProjectDetail,
-  publishDeliveryEvaluation,
+  buildEvaluationForm,
+  buildTeacherProjects,
   resetTeacherMock,
-} from './fixtures/teacher-dashboard';
+  saveEvaluation,
+} from './fixtures/teacher-projects';
 import {
   buildTeacherLeadershipRequests,
   buildTeacherMemberNotes,
-  buildTeacherProjectRows,
 } from './fixtures/teacher-members';
 import { buildAdminOverview } from './fixtures/admin-dashboard';
 import {
@@ -71,7 +70,7 @@ import type {
   ProjectDraft,
   StageDeliverable,
 } from '@/features/projects';
-import type { DeliverableSubmissionItem, PublishEvaluationInput } from '@/features/deliveries';
+import type { DeliverableSubmissionItem, EvaluationWrite } from '@/features/deliveries';
 import { buildMemberNotes, type MockMemberNote } from './fixtures/member-notes';
 import { buildProjectScores } from './fixtures/scores';
 import { buildEvaluationSetup, toStageCriteria } from './fixtures/evaluation-setup';
@@ -659,38 +658,30 @@ export const handlers = [
   }),
 
   // Home do acadêmico (task #9) — formatos de docs/api/openapi.yaml.
-  // Painel inicial do professor (Figma: Professor › Home).
-  http.get('*/api/teacher/dashboard', () => {
+  http.get('*/api/teacher/projects', () => {
     if (session?.role !== 'TEACHER') {
       return apiError(403, 'forbidden', 'Somente professores.');
     }
-    return HttpResponse.json(buildTeacherDashboard());
+    return HttpResponse.json(buildTeacherProjects());
   }),
-  http.get('*/api/teacher/deliveries/:id', ({ params }) => {
+  http.get('*/api/projects/:projectId/stages/:stageId/evaluation', ({ params }) => {
     if (session?.role !== 'TEACHER') {
       return apiError(403, 'forbidden', 'Somente professores.');
     }
-    const detail = buildDeliveryEvaluation(String(params.id));
-    return detail
-      ? HttpResponse.json(detail)
-      : apiError(404, 'not_found', 'Entrega não encontrada.');
+    const form = buildEvaluationForm(Number(params.projectId), Number(params.stageId));
+    return form ? HttpResponse.json(form) : apiError(404, 'not_found', 'Projeto não encontrado.');
   }),
-  http.put('*/api/teacher/deliveries/:id/evaluation', async ({ params, request }) => {
+  http.put('*/api/projects/:projectId/stages/:stageId/evaluation', async ({ params, request }) => {
     if (session?.role !== 'TEACHER') {
       return apiError(403, 'forbidden', 'Somente professores.');
     }
-    const result = publishDeliveryEvaluation(
-      String(params.id),
-      (await request.json()) as PublishEvaluationInput,
+    const result = saveEvaluation(
+      Number(params.projectId),
+      Number(params.stageId),
+      (await request.json()) as EvaluationWrite,
     );
-    if (!result.ok) {
-      return apiError(
-        result.status,
-        result.status === 404 ? 'not_found' : 'invalid',
-        result.message,
-      );
-    }
-    return HttpResponse.json(result.detail);
+    if (!result.ok) return apiError(result.status, result.code, result.message);
+    return HttpResponse.json(result.evaluation);
   }),
   // Integrantes do professor (Figma: 05 - Professor › Liderança). Solicitações dos cursos
   // vinculados (RF40).
@@ -731,13 +722,6 @@ export const handlers = [
       r.id === decided.id ? decided : r,
     );
     return HttpResponse.json(decided);
-  }),
-  // Acompanhamento do professor (RF37). Aqui a tela usa só as equipes dos cursos vinculados.
-  http.get('*/api/teacher/projects', ({ request }) => {
-    if (session?.role !== 'TEACHER') {
-      return apiError(403, 'forbidden', 'Somente professores.');
-    }
-    return HttpResponse.json(paginate(buildTeacherProjectRows(), new URL(request.url)));
   }),
   // Avaliações registradas pela liderança (RF39): exclusivo de professor do curso e admin.
   http.get('*/api/teams/:teamId/member-notes', ({ params }) => {
@@ -1279,7 +1263,7 @@ export const handlers = [
     const found = viewerTeam(params.teamId, { leader: true });
     if ('error' in found) return found.error;
     const formation = buildStudentDashboard().stages.find(
-      (item) => item.stage.type === 'FORMATION' && item.stage.phase_status === 'OPEN',
+      (item) => item.stage.kind === 'FORMATION' && item.stage.phase_status === 'OPEN',
     );
     if (!formation) {
       return apiError(409, 'formation_closed', 'O prazo de formação de equipes está encerrado.');
@@ -1321,7 +1305,7 @@ export const handlers = [
     const found = viewerTeam(params.teamId, { leader: true });
     if ('error' in found) return found.error;
     const formation = buildStudentDashboard().stages.find(
-      (item) => item.stage.type === 'FORMATION' && item.stage.phase_status === 'OPEN',
+      (item) => item.stage.kind === 'FORMATION' && item.stage.phase_status === 'OPEN',
     );
     if (!formation) {
       return apiError(409, 'formation_closed', 'O prazo de formação de equipes está encerrado.');
@@ -1358,7 +1342,7 @@ export const handlers = [
     const found = viewerTeam(params.teamId, { leader: true });
     if ('error' in found) return found.error;
     const formation = buildStudentDashboard().stages.find(
-      (item) => item.stage.type === 'FORMATION' && item.stage.phase_status === 'OPEN',
+      (item) => item.stage.kind === 'FORMATION' && item.stage.phase_status === 'OPEN',
     );
     if (!formation) {
       return apiError(409, 'formation_closed', 'O prazo de formação de equipes está encerrado.');
@@ -1403,6 +1387,8 @@ export const handlers = [
   }),
   // Projeto da equipe (task #13) — GET confirmado (RF31); POST proposto (P-23, P-43).
   http.get('*/api/projects/:projectId/deliverables', ({ params }) => {
+    // Professor vê as entregas dos cursos vinculados (RF38): o mock usa o histórico semeado.
+    if (session?.role === 'TEACHER') return HttpResponse.json(buildDeliverables({ seeded: true }));
     const found = viewerProject(params.projectId);
     if ('error' in found) return found.error;
     return HttpResponse.json(deliverablesOf(found.project.id));
@@ -1469,7 +1455,7 @@ export const handlers = [
         if (field.required) details[`field_${field.id}`] = ['Campo obrigatório.'];
         continue;
       }
-      if (field.type === 'FILE' && 'file_index' in entry) {
+      if (field.kind === 'FILE' && 'file_index' in entry) {
         const file = files[entry.file_index];
         const extension = file?.name.split('.').pop()?.toLowerCase() ?? '';
         const formats = (field.formats ?? '')
@@ -1492,18 +1478,18 @@ export const handlers = [
             size_bytes: file.size,
           });
         }
-      } else if ((field.type === 'CANVAS' || field.type === 'SWOT') && 'content' in entry) {
+      } else if ((field.kind === 'CANVAS' || field.kind === 'SWOT') && 'content' in entry) {
         items.push({
           id: nextId++,
           field_id: field.id,
-          type: field.type,
+          type: field.kind,
           link: null,
           file_url: null,
           file_name: null,
           size_bytes: null,
           content: entry.content,
         });
-      } else if (field.type === 'LINK' && 'link' in entry) {
+      } else if (field.kind === 'LINK' && 'link' in entry) {
         if (!/^https:\/\/[^\s.]+\.[^\s]+$/.test(entry.link.trim())) {
           details[`field_${field.id}`] = ['Informe um endereço https:// válido.'];
         } else {
@@ -1525,7 +1511,7 @@ export const handlers = [
     const id = nextId++;
     const created: DeliverableVersion = {
       id,
-      version_number: (latest?.version_number ?? 0) + 1,
+      number: (latest?.number ?? 0) + 1,
       submitted_by: { user_id: found.member.student.user_id, name: found.member.student.name },
       submitted_at: submittedAt,
       notes: notes || null,

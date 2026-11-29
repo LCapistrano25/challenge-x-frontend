@@ -185,7 +185,7 @@ describe('SubmitDeliveryPage', () => {
             fields: [
               {
                 id: 901,
-                type: 'CANVAS' as const,
+                kind: 'CANVAS' as const,
                 label: 'Business Model Canvas',
                 required: true,
                 formats: null,
@@ -193,7 +193,7 @@ describe('SubmitDeliveryPage', () => {
               },
               {
                 id: 902,
-                type: 'SWOT' as const,
+                kind: 'SWOT' as const,
                 label: 'Matriz SWOT',
                 required: true,
                 formats: null,
@@ -217,7 +217,7 @@ describe('SubmitDeliveryPage', () => {
         capturedBody = payload;
         const created: DeliverableVersion = {
           id: 999,
-          version_number: 1,
+          number: 1,
           submitted_at: new Date().toISOString(),
           submitted_by: { user_id: '1', name: 'Ana Maria' },
           notes: null,

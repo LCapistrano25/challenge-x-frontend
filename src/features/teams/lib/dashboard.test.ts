@@ -5,18 +5,19 @@ type Stage = DashboardStage['stage'];
 
 const item = (
   id: number,
-  type: Stage['type'],
+  type: Stage['kind'],
   phase_status: Stage['phase_status'],
 ): DashboardStage => ({
   stage: {
     id,
-    position: id,
+    order: id,
     name: `Etapa ${id}`,
-    type,
+    kind: type,
     starts_at: '2026-03-01T00:00:00Z',
     ends_at: `2026-03-${10 + id}T23:59:00Z`,
     scored: false,
-    points_value: null,
+    evaluation_ends_at: null,
+    max_score: null,
     phase_status,
   },
   deliverable_status: null,
@@ -28,7 +29,7 @@ describe('getFormationDeadline', () => {
     const stages = [
       item(1, 'FORMATION', 'FINISHED'),
       item(2, 'FORMATION', 'OPEN'),
-      item(3, 'EVALUATION', 'UPCOMING'),
+      item(3, 'SUBMISSION', 'UPCOMING'),
     ];
     expect(getFormationDeadline({ stages })).toBe('2026-03-12T23:59:00Z');
   });

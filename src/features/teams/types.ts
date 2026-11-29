@@ -279,7 +279,7 @@ export interface TeacherProjectRow {
   stage: { id: number; name: string; position: number } | null;
   deliverable_status: DeliverableStatus | null;
   evaluation_count: number;
-  min_evaluators: number;
+  min_evaluations: number;
   my_evaluation_status: string;
 }
 

@@ -54,7 +54,7 @@ export function describeFormats(formats: string | null | undefined) {
 export function describeRequirements(fields: DeliverableField[]) {
   return fields
     .map((field) => {
-      if (field.type === 'FILE') {
+      if (field.kind === 'FILE') {
         const size = field.max_size_mb ? `, até ${field.max_size_mb} MB` : '';
         return `${describeFormats(field.formats)}${size}`;
       }
@@ -76,7 +76,7 @@ export function describeVersionMaterial(version: DeliverableVersion) {
 
 /** "Enviado por Ana Maria em 30/03, às 16:42 · Versão 1" */
 export const describeVersionSender = (version: DeliverableVersion) =>
-  `Enviado por ${version.submitted_by.name} em ${formatShortDateAtTime(version.submitted_at)} · Versão ${version.version_number}`;
+  `Enviado por ${version.submitted_by.name} em ${formatShortDateAtTime(version.submitted_at)} · Versão ${version.number}`;
 
 /* --- Situação de cada etapa --- */
 
@@ -280,7 +280,7 @@ export function describeProjectHistory(project: Project) {
 
 /** Posição da etapa entre as etapas com entrega: "Etapa 3 de 4". */
 export function stagePosition(items: StageDeliverable[], stageId: number) {
-  const ordered = [...items].sort((a, b) => a.stage.position - b.stage.position);
+  const ordered = [...items].sort((a, b) => a.stage.order - b.stage.order);
   const index = ordered.findIndex((item) => item.stage.id === stageId);
   return { index: index + 1, total: ordered.length };
 }

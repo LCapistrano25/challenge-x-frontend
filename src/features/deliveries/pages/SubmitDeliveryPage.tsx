@@ -185,7 +185,7 @@ function SubmitDeliveryContent({
   const position = stagePosition(items, item.stage.id);
   const leader = findLeader(team);
   const isLeader = dashboard.is_leader;
-  const fileFields = item.fields.filter((field) => field.type === 'FILE');
+  const fileFields = item.fields.filter((field) => field.kind === 'FILE');
   const contextLine = describeProjectContext(project, team, dashboard.edition);
   const resubmitting = view.latest != null;
 
@@ -331,7 +331,7 @@ function SubmitDeliveryContent({
               <form className={styles.form} onSubmit={handleSubmit} noValidate>
                 <div className={styles.fieldGroup}>
                   {item.fields.map((field) =>
-                    field.type === 'FILE' ? (
+                    field.kind === 'FILE' ? (
                       <FileUploadField
                         key={field.id}
                         field={field}
@@ -341,7 +341,7 @@ function SubmitDeliveryContent({
                         disabled={submit.isPending}
                         onChange={(file) => setFile(field.id, file)}
                       />
-                    ) : field.type === 'CANVAS' ? (
+                    ) : field.kind === 'CANVAS' ? (
                       <fieldset
                         key={field.id}
                         className={styles.fieldGroup}
@@ -377,7 +377,7 @@ function SubmitDeliveryContent({
                           </p>
                         )}
                       </fieldset>
-                    ) : field.type === 'SWOT' ? (
+                    ) : field.kind === 'SWOT' ? (
                       <fieldset
                         key={field.id}
                         className={styles.fieldGroup}

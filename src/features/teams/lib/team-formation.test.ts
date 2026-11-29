@@ -113,19 +113,20 @@ describe('getFormationWindow', () => {
   const today = new Date(2027, 2, 10, 12);
   const stage = (
     id: number,
-    type: StageSchedule['type'],
+    type: StageSchedule['kind'],
     phase: StageSchedule['phase_status'],
     starts: string,
     ends: string,
   ): StageSchedule => ({
     id,
-    position: id,
+    order: id,
     name: `Etapa ${id}`,
-    type,
+    kind: type,
     starts_at: starts,
     ends_at: ends,
     scored: false,
-    points_value: null,
+    evaluation_ends_at: null,
+    max_score: null,
     phase_status: phase,
   });
 
@@ -134,7 +135,7 @@ describe('getFormationWindow', () => {
       [
         stage(1, 'FORMATION', 'FINISHED', '2027-02-01T12:00:00Z', '2027-02-20T12:00:00Z'),
         stage(2, 'FORMATION', 'OPEN', '2027-02-21T12:00:00Z', '2027-03-15T12:00:00Z'),
-        stage(3, 'EVALUATION', 'UPCOMING', '2027-03-16T12:00:00Z', '2027-04-01T12:00:00Z'),
+        stage(3, 'SUBMISSION', 'UPCOMING', '2027-03-16T12:00:00Z', '2027-04-01T12:00:00Z'),
       ],
       today,
     );

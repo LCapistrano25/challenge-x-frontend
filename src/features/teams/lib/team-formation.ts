@@ -151,8 +151,8 @@ export interface FormationWindow {
  */
 export function getFormationWindow(stages: StageSchedule[], today = new Date()): FormationWindow {
   const formation = stages
-    .filter((stage) => stage.type === 'FORMATION')
-    .sort((a, b) => a.position - b.position);
+    .filter((stage) => stage.kind === 'FORMATION')
+    .sort((a, b) => a.order - b.order);
   const stage =
     formation.find((s) => s.phase_status === 'OPEN') ??
     formation.find((s) => s.phase_status === 'UPCOMING') ??

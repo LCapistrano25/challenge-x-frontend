@@ -15,7 +15,7 @@ import {
 const MB = 1024 * 1024;
 const fileField: DeliverableField = {
   id: 1,
-  type: 'FILE',
+  kind: 'FILE',
   label: 'Material da entrega',
   required: true,
   formats: 'pdf,zip',
@@ -23,7 +23,7 @@ const fileField: DeliverableField = {
 };
 const linkField: DeliverableField = {
   id: 2,
-  type: 'LINK',
+  kind: 'LINK',
   label: 'Link do protótipo',
   required: true,
   formats: null,
@@ -92,7 +92,7 @@ describe('submission — corpo multipart', () => {
   it('valida campos CANVAS e SWOT obrigatorios e monta corpo JSON sem arquivos', () => {
     const canvasField: DeliverableField = {
       id: 3,
-      type: 'CANVAS',
+      kind: 'CANVAS',
       label: 'Business Model Canvas',
       required: true,
       formats: null,
@@ -100,7 +100,7 @@ describe('submission — corpo multipart', () => {
     };
     const swotField: DeliverableField = {
       id: 4,
-      type: 'SWOT',
+      kind: 'SWOT',
       label: 'Matriz SWOT',
       required: true,
       formats: null,

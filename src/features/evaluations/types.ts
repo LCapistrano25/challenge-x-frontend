@@ -49,18 +49,19 @@ export type MemberEvaluationStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'SENT';
 /* --- Notas da equipe (RF32) — GET /api/projects/{project_id}/scores --- */
 
 /** ScoreStatus — situação da nota consolidada da etapa (enum score_status). */
-export type ScoreStatus = 'PENDING' | 'PARTIAL' | 'FINALIZED';
+/** ScoreStatus — situação da nota consolidada da etapa. */
+export type ScoreStatus = 'PENDING' | 'DEFINITIVE' | 'ZERO_NO_SUBMISSION';
 
 /** StageScoreDetail — nota, médias por critério e feedbacks de uma etapa pontuada. */
 export interface StageScoreDetail {
-  stage: { id: number; name: string; position: number };
+  stage: { id: number; name: string; order: number };
   /** Pontos que a etapa vale ("3.00"). */
-  points_value: string;
+  max_score: string;
   status: ScoreStatus;
-  /** Média das avaliações finalizadas; exibida quando FINALIZED. Zero sem entrega no prazo. */
+  /** Média das avaliações finalizadas; exibida quando DEFINITIVE. Zero sem entrega no prazo. */
   value: string | null;
   evaluation_count: number;
-  min_evaluators: number;
+  min_evaluations: number;
   deliverable_status: 'NOT_SUBMITTED' | 'SUBMITTED' | 'NOT_DELIVERED';
   criteria: {
     criterion: { id: number; name: string };

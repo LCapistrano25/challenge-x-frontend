@@ -56,27 +56,30 @@ e Apresentação final (em breve).
 
 ## Painel do professor (tela inicial)
 
-Proposta de contrato (confirmar no `openapi.yaml`): `GET /api/teacher/dashboard`, só para `TEACHER`
-(`403` para os demais), devolve `TeacherDashboard` (ver `../types.ts`):
-`{ semester, stage_label, evaluation_deadline (AAAA-MM-DD), courses[], deliveries[] }`.
-Cada entrega traz `id`, `project_name`, `team_name`, `course`, `stage`, `submitted_at` (ISO 8601) e
-`status` (`PENDING_EVALUATION` | `SUBMITTED` | `EVALUATED`). A lista deve vir **já ordenada por
-prioridade de avaliação**: o botão "Avaliar próximo projeto" leva à primeira pendente.
-Totais, progresso e filtros são calculados no front a partir dessa lista.
+`GET /api/teacher/projects` (RF37, confirmado), só `TEACHER`: uma linha `TeacherProjectRow` por projeto
+e etapa pontuada (`project`, `team`, `challenge_course`, `stage`, `deliverable_status`,
+`evaluation_count`, `min_evaluations`, `my_evaluation_status`). O front pede `page_size=100` (máximo do
+contrato) e só a primeira página.
 
-### Avaliação de uma entrega (professor)
+A situação exibida é derivada no front (`lib/delivery-view.ts`): `FINALIZED` = Avaliado; entrega
+`SUBMITTED` sem avaliação finalizada = Pendente de Avaliação; `NOT_SUBMITTED` e `NOT_DELIVERED` não
+têm ação (o PUT exige entrega válida). Pendentes vêm primeiro; totais, progresso, cursos e filtros
+saem das linhas. O contrato não traz semestre, prazo das avaliações nem data de envio, então a tela
+não os mostra.
 
-Propostas (x-status: proposed). O openapi já prevê `/api/projects/{project_id}/stages/{stage_id}/evaluation`
-e `/api/teacher/projects`: se for esse o caminho definitivo, só mudam as URLs em
-`api/delivery-evaluation.api.ts` e `api/teacher-dashboard.api.ts`; os tipos e as telas não mudam.
+### Avaliação da etapa (professor)
 
-- `GET /api/teacher/deliveries/{id}`: só `TEACHER` (`403` nos demais, `404` se a entrega não for dos
-  cursos do professor). Devolve `DeliveryEvaluationDetail`: contexto (projeto, equipe, etapa, prazo,
-  `max_score`), `files[]` (com `download_url`), `team_message`, `criteria[]` (cada um com
-  `max_score` e `score`, que é `null` até a publicação), `feedback` e `total_score`.
-- `PUT /api/teacher/deliveries/{id}/evaluation`: corpo `{ scores: [{ criterion_id, score }], feedback }`.
-  Devolve o detalhe já como `EVALUATED`. `422` para nota fora de `0..max_score` ou critério faltando,
-  `409` se a entrega já foi avaliada. A publicação não tem rascunho salvo: o Figma só mostra o selo
-  "Rascunho" enquanto o professor preenche.
+Rota da tela: `/professor/projetos/:projectId/etapas/:stageId`.
 
-O front calcula o total digitado só para exibir; o valor oficial é o `total_score` devolvido.
+- `GET /api/projects/{project_id}/stages/{stage_id}/evaluation` (confirmado): `EvaluationForm` com
+  `project`, `stage` (`max_score`), `criteria[]` (`stage_criterion_id`, `criterion`, `max_score`) e a
+  `evaluation` do professor (ou `null`). Um rascunho (`DRAFT`) volta preenchido e editável.
+- `PUT …/evaluation` (proposto, P-19/P-21/P-33): o front envia `EvaluationWrite` com
+  `status: FINALIZED`, `comment` e um item por critério (`points` em decimal, ex.: `"1.5"`). Devolve
+  `Evaluation`; finalizada é imutável. Erros `400` (`validation_error`, `points_out_of_range`),
+  `403 teacher_not_in_course` e `409 edition_closed` mostram a mensagem da API.
+- Material enviado: `GET /api/projects/{project_id}/deliverables` (TEACHER com vínculo ao curso),
+  versão oficial da etapa ou a mais recente; arquivos baixados por `file_url` com a sessão.
+
+O formulário não tem a equipe nem o prazo de avaliação; o prazo mostrado é o da etapa (`ends_at`).
+O front calcula o total digitado só para exibir; o valor oficial é o `total` devolvido.

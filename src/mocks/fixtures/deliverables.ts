@@ -102,7 +102,7 @@ export function buildSeededProject(): Project {
 
 const stage = (
   id: number,
-  position: number,
+  order: number,
   name: string,
   startDays: number,
   endDays: number,
@@ -112,13 +112,14 @@ const stage = (
   const now = Date.now();
   return {
     id,
-    position,
+    order,
     name,
-    type: 'EVALUATION',
+    kind: 'SUBMISSION',
     starts_at,
     ends_at,
     scored: true,
-    points_value: '2.50',
+    evaluation_ends_at: null,
+    max_score: '2.50',
     phase_status:
       now < new Date(starts_at).getTime()
         ? 'UPCOMING'
@@ -130,7 +131,7 @@ const stage = (
 
 const pdf = (id: number, label = 'Material da entrega'): DeliverableField => ({
   id,
-  type: 'FILE',
+  kind: 'FILE',
   label,
   required: true,
   formats: 'pdf',
@@ -139,7 +140,7 @@ const pdf = (id: number, label = 'Material da entrega'): DeliverableField => ({
 
 const link = (id: number, label: string): DeliverableField => ({
   id,
-  type: 'LINK',
+  kind: 'LINK',
   label,
   required: true,
   formats: null,
@@ -156,7 +157,7 @@ const version = (
   sizeBytes: number,
 ): DeliverableVersion => ({
   id,
-  version_number: number,
+  number,
   submitted_by: { user_id: sender.student.user_id, name: sender.student.name },
   submitted_at: submittedAt,
   notes: null,

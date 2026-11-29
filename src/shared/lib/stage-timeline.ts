@@ -25,7 +25,7 @@ export function stageProgress(
 /** Converte o cronograma da API (StageSchedule[]) para os passos do Stepper. */
 export function toTimelineSteps(stages: StageSchedule[], now = new Date()): Step[] {
   return [...stages]
-    .sort((a, b) => a.position - b.position)
+    .sort((a, b) => a.order - b.order)
     .map((stage) => ({
       id: String(stage.id),
       label: stage.name,

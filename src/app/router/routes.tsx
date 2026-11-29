@@ -111,7 +111,7 @@ const roleRoutes: RouteObject[] = [
           { path: '/professor/lideranca', lazy: lazyPage(teams, 'LeadershipApprovalPage') },
           { path: '/professor/integrantes', lazy: lazyPage(teams, 'MemberObservationsPage') },
           {
-            path: '/professor/entregas/:deliveryId',
+            path: '/professor/projetos/:projectId/etapas/:stageId',
             lazy: lazyPage(deliveries, 'DeliveryEvaluationPage'),
           },
         ],

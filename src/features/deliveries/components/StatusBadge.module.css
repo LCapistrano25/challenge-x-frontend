@@ -13,10 +13,14 @@
   color: var(--color-text-primary);
 }
 
-.SUBMITTED {
+.NOT_SUBMITTED {
   background: var(--color-primary-soft);
   color: var(--color-primary);
-  font-weight: var(--font-weight-semibold);
+}
+
+.NOT_DELIVERED {
+  background: var(--color-danger-soft);
+  color: var(--color-danger-text);
 }
 
 .EVALUATED {

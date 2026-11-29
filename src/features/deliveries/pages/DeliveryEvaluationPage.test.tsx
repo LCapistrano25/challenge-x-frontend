@@ -37,32 +37,22 @@ function fillScores(values: string[]) {
 
 describe('Avaliação da entrega: preencher e publicar', () => {
   it('mostra o contexto, o material enviado e a rubrica vazia', async () => {
-    await renderTeacher('/professor/entregas/d1');
+    await renderTeacher('/professor/projetos/41/etapas/22');
 
-    expect(await screen.findByText('Portal de Extensão • Equipe Aurora')).toBeInTheDocument();
     expect(
-      screen.getByText(
-        'Acompanhamento do curso / Sistemas de Informação / Portal de Extensão / Etapa 2',
-      ),
+      await screen.findByRole('heading', { level: 2, name: 'Portal de Extensão' }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText('Etapa 2 — Proposta e planejamento • Prazo: 07/10/2026 • Nota máxima: 10,0'),
+      screen.getByText('Acompanhamento do curso / Portal de Extensão / Proposta de solução'),
     ).toBeInTheDocument();
+    expect(screen.getByText(/^Proposta de solução • .*Nota máxima: 10,0$/)).toBeInTheDocument();
     expect(screen.getByText('Pendente de Avaliação')).toBeInTheDocument();
 
-    expect(
-      screen.getByText('Enviado por Ana Souza, líder da equipe, em 06/10/2026 às 14h32.'),
-    ).toBeInTheDocument();
-    expect(screen.getByText('Proposta_Aurora.pdf')).toBeInTheDocument();
-    expect(screen.getByText('PDF • 1,8 MB • Documento principal')).toBeInTheDocument();
-    expect(screen.getByText('XLSX • 124 KB • Planejamento')).toBeInTheDocument();
-    expect(screen.getByText('4 integrantes • Líder atual: Ana Souza')).toBeInTheDocument();
-
-    // Leva à tela de detalhes do projeto, guardando o caminho de volta para a avaliação.
-    expect(screen.getByRole('link', { name: 'Ver mais detalhes do projeto' })).toHaveAttribute(
-      'href',
-      expect.stringContaining('/projetos/501'),
-    );
+    // Material da versão mais recente, de GET /api/projects/{id}/deliverables.
+    expect(await screen.findByText(/^Versão 2, enviada por João Silva em /)).toBeInTheDocument();
+    expect(screen.getByText('proposta_agroconecta_v2.pdf')).toBeInTheDocument();
+    expect(screen.getByText('Documento da proposta • 1,8 MB')).toBeInTheDocument();
+    expect(screen.getByText('A equipe não enviou mensagem.')).toBeInTheDocument();
 
     expect(screen.getByText('Rascunho')).toBeInTheDocument();
     CRITERIA.forEach((name) => expect(score(name)).toHaveValue(''));
@@ -70,7 +60,7 @@ describe('Avaliação da entrega: preencher e publicar', () => {
   });
 
   it('o total acompanha a digitação', async () => {
-    await renderTeacher('/professor/entregas/d1');
+    await renderTeacher('/professor/projetos/41/etapas/22');
     await screen.findByText('Rascunho');
 
     fillScores(['1,5', '2,5', '2', '2']);
@@ -81,12 +71,12 @@ describe('Avaliação da entrega: preencher e publicar', () => {
   it('não publica com nota vazia ou acima do máximo', async () => {
     const onPublish = vi.fn();
     server.use(
-      mswHttp.put('*/api/teacher/deliveries/:id/evaluation', () => {
+      mswHttp.put('*/api/projects/:projectId/stages/:stageId/evaluation', () => {
         onPublish();
         return HttpResponse.json({});
       }),
     );
-    await renderTeacher('/professor/entregas/d1');
+    await renderTeacher('/professor/projetos/41/etapas/22');
     await screen.findByText('Rascunho');
 
     fireEvent.click(screen.getByRole('button', { name: 'Publicar avaliação' }));
@@ -102,12 +92,12 @@ describe('Avaliação da entrega: preencher e publicar', () => {
   it('publica, confirma e passa a mostrar a entrega como avaliada no painel', async () => {
     let body: unknown;
     server.use(
-      mswHttp.put('*/api/teacher/deliveries/:id/evaluation', async ({ request }) => {
+      mswHttp.put('*/api/projects/:projectId/stages/:stageId/evaluation', async ({ request }) => {
         body = await request.clone().json();
         return undefined; // segue para o handler padrão
       }),
     );
-    const router = await renderTeacher('/professor/entregas/d1');
+    const router = await renderTeacher('/professor/projetos/41/etapas/22');
     await screen.findByText('Rascunho');
 
     fillScores(['1,5', '2,5', '2', '2']);
@@ -121,19 +111,20 @@ describe('Avaliação da entrega: preencher e publicar', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        'A nota e o feedback foram registrados e já estão visíveis para a Equipe Aurora.',
+        'A nota e o feedback foram registrados e entram na nota da equipe nesta etapa.',
       ),
     ).toBeInTheDocument();
     expect(screen.getByText('8,0 / 10,0')).toBeInTheDocument();
     expect(screen.getByText('Enviado para a equipe')).toBeInTheDocument();
     expect(body).toEqual({
-      scores: [
-        { criterion_id: 'c1', score: 1.5 },
-        { criterion_id: 'c2', score: 2.5 },
-        { criterion_id: 'c3', score: 2 },
-        { criterion_id: 'c4', score: 2 },
+      status: 'FINALIZED',
+      comment: 'Bom trabalho.',
+      items: [
+        { stage_criterion_id: 51, points: '1.5' },
+        { stage_criterion_id: 52, points: '2.5' },
+        { stage_criterion_id: 53, points: '2' },
+        { stage_criterion_id: 54, points: '2' },
       ],
-      feedback: 'Bom trabalho.',
     });
 
     fireEvent.click(screen.getByRole('link', { name: 'Voltar ao painel' }));
@@ -142,7 +133,7 @@ describe('Avaliação da entrega: preencher e publicar', () => {
   });
 
   it('"Ver detalhes da entrega" abre a avaliação somente leitura', async () => {
-    await renderTeacher('/professor/entregas/d1');
+    await renderTeacher('/professor/projetos/41/etapas/22');
     await screen.findByText('Rascunho');
     fillScores(['1,5', '2,5', '2', '2']);
     fireEvent.click(screen.getByRole('button', { name: 'Publicar avaliação' }));
@@ -157,14 +148,14 @@ describe('Avaliação da entrega: preencher e publicar', () => {
 
   it('mostra a mensagem da API quando a publicação falha e mantém o formulário', async () => {
     server.use(
-      mswHttp.put('*/api/teacher/deliveries/:id/evaluation', () =>
+      mswHttp.put('*/api/projects/:projectId/stages/:stageId/evaluation', () =>
         HttpResponse.json(
-          { error: { code: 'invalid', message: 'Prazo encerrado.', details: null } },
-          { status: 422 },
+          { error: { code: 'validation_error', message: 'Prazo encerrado.', details: null } },
+          { status: 400 },
         ),
       ),
     );
-    await renderTeacher('/professor/entregas/d1');
+    await renderTeacher('/professor/projetos/41/etapas/22');
     await screen.findByText('Rascunho');
     fillScores(['1', '1', '1', '1']);
 
@@ -178,7 +169,7 @@ describe('Avaliação da entrega: preencher e publicar', () => {
 
 describe('Avaliação da entrega: consulta', () => {
   it('entrega já avaliada abre somente leitura, com notas e feedback', async () => {
-    await renderTeacher('/professor/entregas/d5');
+    await renderTeacher('/professor/projetos/45/etapas/22');
 
     expect(await screen.findByText('Concluído')).toBeInTheDocument();
     expect(screen.getByText('Avaliado')).toBeInTheDocument();
@@ -193,8 +184,17 @@ describe('Avaliação da entrega: consulta', () => {
     );
   });
 
+  it('rascunho salvo volta preenchido e editável', async () => {
+    await renderTeacher('/professor/projetos/43/etapas/22');
+
+    expect(await screen.findByText('Rascunho')).toBeInTheDocument();
+    expect(score('Definição do problema')).toHaveValue('1,5');
+    expect(score('Objetivos e justificativa')).toHaveValue('');
+    expect(screen.getByRole('button', { name: 'Publicar avaliação' })).toBeInTheDocument();
+  });
+
   it('entrega inexistente mostra "não encontrada" com volta ao painel', async () => {
-    await renderTeacher('/professor/entregas/zzz');
+    await renderTeacher('/professor/projetos/999/etapas/22');
 
     expect(await screen.findByText('Entrega não encontrada')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Voltar ao painel' })).toBeInTheDocument();
@@ -203,7 +203,7 @@ describe('Avaliação da entrega: consulta', () => {
   it('só professor acessa a API da entrega', async () => {
     await simulateMicrosoftLogin('academico@exemplo.com');
 
-    await expect(http.get('/api/teacher/deliveries/d1')).rejects.toMatchObject({
+    await expect(http.get('/api/projects/41/stages/22/evaluation')).rejects.toMatchObject({
       response: { status: 403 },
     });
   });
@@ -214,9 +214,13 @@ describe('Avaliação da entrega: navegação a partir do painel', () => {
     const router = await renderTeacher('/professor');
 
     const row = (await screen.findByText('Biblioteca Conectada')).closest('tr')!;
-    fireEvent.click(within(row).getByRole('link', { name: 'Avaliar entrega' }));
+    fireEvent.click(within(row).getByRole('link', { name: /^Avaliar entrega/ }));
 
-    await waitFor(() => expect(router.state.location.pathname).toBe('/professor/entregas/d2'));
-    expect(await screen.findByText('Biblioteca Conectada • Equipe Nexo')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe('/professor/projetos/42/etapas/22'),
+    );
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Biblioteca Conectada' }),
+    ).toBeInTheDocument();
   });
 });

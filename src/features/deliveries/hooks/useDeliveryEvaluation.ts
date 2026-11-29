@@ -1,27 +1,30 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { fetchDeliveryEvaluation, publishDeliveryEvaluation } from '../api/delivery-evaluation.api';
-import type { PublishEvaluationInput } from '../types';
-import { teacherDashboardKey } from './useTeacherDashboard';
+import { fetchStageEvaluation, saveStageEvaluation } from '../api/delivery-evaluation.api';
+import type { EvaluationForm, EvaluationWrite } from '../types';
+import { teacherProjectsKey } from './useTeacherProjects';
 
-export const deliveryEvaluationKey = (id: string) => ['deliveries', 'evaluation', id] as const;
+export const stageEvaluationKey = (projectId: number, stageId: number) =>
+  ['deliveries', 'evaluation', projectId, stageId] as const;
 
-export function useDeliveryEvaluation(id: string) {
+export function useStageEvaluation(projectId: number, stageId: number) {
   return useQuery({
-    queryKey: deliveryEvaluationKey(id),
-    queryFn: () => fetchDeliveryEvaluation(id),
-    enabled: id !== '',
+    queryKey: stageEvaluationKey(projectId, stageId),
+    queryFn: () => fetchStageEvaluation(projectId, stageId),
+    enabled: projectId > 0 && stageId > 0,
     retry: false,
   });
 }
 
-export function usePublishEvaluation(id: string) {
+export function useSaveStageEvaluation(projectId: number, stageId: number) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: PublishEvaluationInput) => publishDeliveryEvaluation(id, input),
-    onSuccess: (detail) => {
-      queryClient.setQueryData(deliveryEvaluationKey(id), detail);
+    mutationFn: (input: EvaluationWrite) => saveStageEvaluation(projectId, stageId, input),
+    onSuccess: (evaluation) => {
+      queryClient.setQueryData<EvaluationForm>(stageEvaluationKey(projectId, stageId), (form) =>
+        form ? { ...form, evaluation } : form,
+      );
       // O painel mostra a entrega como "Avaliado" assim que a avaliação é publicada.
-      void queryClient.invalidateQueries({ queryKey: teacherDashboardKey });
+      void queryClient.invalidateQueries({ queryKey: teacherProjectsKey });
     },
   });
 }

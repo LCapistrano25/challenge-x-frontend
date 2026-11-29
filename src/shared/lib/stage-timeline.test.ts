@@ -3,13 +3,14 @@ import { stageProgress, toTimelineSteps } from './stage-timeline';
 
 const stage = (over: Partial<StageSchedule>): StageSchedule => ({
   id: 1,
-  position: 1,
+  order: 1,
   name: 'Etapa',
-  type: 'EVALUATION',
+  kind: 'SUBMISSION',
   starts_at: '2026-04-01T12:00:00Z',
   ends_at: '2026-04-11T12:00:00Z',
   scored: true,
-  points_value: '3.00',
+  evaluation_ends_at: null,
+  max_score: '3.00',
   phase_status: 'UPCOMING',
   ...over,
 });
@@ -17,8 +18,8 @@ const stage = (over: Partial<StageSchedule>): StageSchedule => ({
 describe('toTimelineSteps', () => {
   it('ordena por posição e traduz phase_status para o Stepper', () => {
     const steps = toTimelineSteps([
-      stage({ id: 2, position: 2, phase_status: 'OPEN', name: 'Avaliação' }),
-      stage({ id: 1, position: 1, phase_status: 'FINISHED', name: 'Formação' }),
+      stage({ id: 2, order: 2, phase_status: 'OPEN', name: 'Avaliação' }),
+      stage({ id: 1, order: 1, phase_status: 'FINISHED', name: 'Formação' }),
     ]);
 
     expect(steps.map((s) => [s.label, s.status])).toEqual([
@@ -31,7 +32,7 @@ describe('toTimelineSteps', () => {
   it('calcula o progresso só da etapa em andamento', () => {
     const now = new Date('2026-04-06T12:00:00Z');
     const [done, open] = toTimelineSteps(
-      [stage({ phase_status: 'FINISHED' }), stage({ id: 2, position: 2, phase_status: 'OPEN' })],
+      [stage({ phase_status: 'FINISHED' }), stage({ id: 2, order: 2, phase_status: 'OPEN' })],
       now,
     );
     expect(done?.progress).toBeUndefined();

@@ -76,7 +76,7 @@ export function StageDetailsDialog({ item, onOpenChange }: StageDetailsDialogPro
                 {item.versions.map((version) => (
                   <li key={version.id} className={styles.version}>
                     <p className={`${styles.text} ${styles.strong}`}>
-                      Versão {version.version_number}
+                      Versão {version.number}
                       {version.id === item.official_version_id ? ' · versão oficial' : ''}
                     </p>
                     <p className={styles.caption}>
