@@ -120,7 +120,7 @@ export function adminEditionHandlers({ setup, courses, deny }: Context) {
       Object.assign(edition, body);
       return HttpResponse.json(edition);
     }),
-    http.post('*/api/admin/editions/:id/publish', ({ params }) => {
+    http.post('*/api/admin/editions/:id/publish', async ({ params, request }) => {
       const denied = deny();
       if (denied) return denied;
       const edition = editionOf(params.id);
@@ -131,6 +131,12 @@ export function adminEditionHandlers({ setup, courses, deny }: Context) {
           'edition_not_in_setup',
           'Somente edições em configuração podem ser publicadas.',
         );
+      }
+      // Só o tipo do corpo: ler o multipart no jsdom não é confiável.
+      if (!request.headers.get('content-type')?.startsWith('multipart/form-data')) {
+        return apiError(400, 'validation_error', 'Envie o edital em PDF.', {
+          notice_file: ['Campo obrigatório.'],
+        });
       }
       const total = setup()
         .stages.filter((s) => s.edition_id === edition.id && s.scored)
@@ -143,7 +149,11 @@ export function adminEditionHandlers({ setup, courses, deny }: Context) {
           { stages: ['As etapas pontuadas devem somar 10,00 pontos.'] },
         );
       }
-      Object.assign(edition, { status: 'PUBLISHED', published_at: NOW });
+      Object.assign(edition, {
+        status: 'PUBLISHED',
+        published_at: NOW,
+        regulation_url: `/api/public/editions/${edition.id}/regulation/mock`,
+      });
       return HttpResponse.json(edition);
     }),
     http.post('*/api/admin/editions/:id/close', ({ params }) => {

@@ -209,7 +209,7 @@ export function buildEditionWinners(editionId: number): Winner[] {
   const projects = buildArchiveProjects(editionId);
   if (projects.length === 0) return [];
   return projects.slice(0, 3).map((project, index) => ({
-    award_place: (index + 1) as 1 | 2 | 3,
+    award: (index + 1) as 1 | 2 | 3,
     course: project.course,
     category: project.category ?? CAT_PROTO,
     project,

@@ -26,6 +26,7 @@ export function EditionSettingsSection({ edition }: { edition: Edition }) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [confirm, setConfirm] = useState<'publish' | 'close' | null>(null);
   const [publishError, setPublishError] = useState<ApiError | null>(null);
+  const [notice, setNotice] = useState<File | null>(null);
   const closed = edition.status === 'CLOSED';
   const limitsLocked = edition.status !== 'SETUP';
 
@@ -49,7 +50,7 @@ export function EditionSettingsSection({ edition }: { edition: Edition }) {
   });
 
   const publish = useMutation({
-    mutationFn: () => publishEdition(edition.id),
+    mutationFn: (file: File) => publishEdition(edition.id, file),
     onSuccess: () => {
       setConfirm(null);
       setPublishError(null);
@@ -100,7 +101,9 @@ export function EditionSettingsSection({ edition }: { edition: Edition }) {
             {EDITION_STATUS_LABEL[edition.status]}
           </Badge>
           {edition.status === 'SETUP' && (
-            <Button onClick={() => setConfirm('publish')}>Publicar edital</Button>
+            <Button disabled={!notice} onClick={() => setConfirm('publish')}>
+              Publicar edital
+            </Button>
           )}
           {edition.status === 'PUBLISHED' && (
             <Button variant="danger" onClick={() => setConfirm('close')}>
@@ -138,6 +141,17 @@ export function EditionSettingsSection({ edition }: { edition: Edition }) {
           </dd>
         </div>
       </dl>
+
+      {edition.status === 'SETUP' && (
+        <label className={styles.fileLabel}>
+          Edital em PDF (obrigatório para publicar)
+          <input
+            type="file"
+            accept="application/pdf,.pdf"
+            onChange={(e) => setNotice(e.target.files?.[0] ?? null)}
+          />
+        </label>
+      )}
 
       {publishError && (
         <Alert tone="danger" title={publishError.message || 'Não foi possível publicar.'}>
@@ -195,7 +209,7 @@ export function EditionSettingsSection({ edition }: { edition: Edition }) {
         description="Após a publicação, etapas, pontuações, critérios por etapa e limites de equipe ficam congelados."
         confirmLabel="Publicar"
         loading={publish.isPending}
-        onConfirm={() => publish.mutate()}
+        onConfirm={() => notice && publish.mutate(notice)}
       />
       <ConfirmDialog
         open={confirm === 'close'}

@@ -203,7 +203,7 @@ export function AcademicHomePage() {
     firstName ? `Olá, ${firstName}!` : 'Olá!',
     'Bem-vindo ao seu painel de acompanhamento.',
   );
-  const noticeUrl = currentEdition.data?.notice_url ?? null;
+  const noticeUrl = currentEdition.data?.regulation_url ?? null;
   const timeline =
     dashboard.data?.stages.map((item) => item.stage) ?? currentEdition.data?.stages ?? [];
 

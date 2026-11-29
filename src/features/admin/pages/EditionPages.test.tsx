@@ -90,6 +90,11 @@ describe('Administração de edições', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Salvar ODS' })).toBeDisabled());
     expect(ods).toBeChecked();
 
+    expect(screen.getByRole('button', { name: 'Publicar edital' })).toBeDisabled();
+    await user.upload(
+      screen.getByLabelText('Edital em PDF (obrigatório para publicar)'),
+      new File(['%PDF-1.4'], 'edital.pdf', { type: 'application/pdf' }),
+    );
     await user.click(screen.getByRole('button', { name: 'Publicar edital' }));
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Publicar' }));
     expect(await screen.findByRole('button', { name: 'Encerrar edição' })).toBeInTheDocument();

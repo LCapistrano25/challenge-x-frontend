@@ -121,7 +121,7 @@ export function buildCurrentEdition(): PublicEdition {
   return {
     edition,
     // PDF local em public/mocks: o host do exemplo do openapi não existe.
-    notice_url: '/mocks/edital-2026-1.pdf',
+    regulation_url: '/mocks/edital-2026-1.pdf',
     stages: stages(),
     sdgs: [
       {

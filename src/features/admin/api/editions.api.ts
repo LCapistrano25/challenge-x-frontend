@@ -80,9 +80,11 @@ export async function updateEdition(editionId: number, input: EditionUpdate): Pr
   return data;
 }
 
-/** POST /api/admin/editions/{edition_id}/publish */
-export async function publishEdition(editionId: number): Promise<Edition> {
-  const { data } = await http.post<Edition>(`/api/admin/editions/${editionId}/publish`);
+/** POST /api/admin/editions/{edition_id}/publish — multipart com o PDF do edital (RF09). */
+export async function publishEdition(editionId: number, notice: File): Promise<Edition> {
+  const body = new FormData();
+  body.append('notice_file', notice);
+  const { data } = await http.post<Edition>(`/api/admin/editions/${editionId}/publish`, body);
   return data;
 }
 
