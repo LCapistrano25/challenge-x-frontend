@@ -7,6 +7,8 @@ export { ScoresPage } from './pages/ScoresPage';
 export { StagesPage } from './pages/StagesPage';
 export { EditionsPage } from './pages/EditionsPage';
 export { EditionDetailPage } from './pages/EditionDetailPage';
+export { TeachersPage } from './pages/TeachersPage';
+export type { Teacher, TeacherUpdate } from './api/teachers.api';
 export { StageFormPage } from './pages/StageFormPage';
 export { RegulationsPage } from './pages/RegulationsPage';
 export { RegulationFormPage } from './pages/RegulationFormPage';

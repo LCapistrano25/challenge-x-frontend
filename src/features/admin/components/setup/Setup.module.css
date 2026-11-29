@@ -247,6 +247,13 @@
   align-items: end;
 }
 
+/* Busca com dois filtros (professores). */
+@media (min-width: 48.0625rem) {
+  .filters.filtersThree {
+    grid-template-columns: minmax(0, 1fr) 11.5625rem 11.5625rem;
+  }
+}
+
 /* --- Tabela de registros --- */
 .tableWrap {
   overflow-x: auto;

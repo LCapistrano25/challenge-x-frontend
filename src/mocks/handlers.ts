@@ -53,6 +53,7 @@ import {
   resetAdminTeamsMock,
 } from './fixtures/admin-teams';
 import { adminEditionHandlers, resetAdminEditionsMock } from './admin-editions';
+import { adminTeacherHandlers, resetAdminTeachersMock } from './admin-teachers';
 import { TAKEN_PROJECT_TITLES, buildProject, buildProjectOptions } from './fixtures/project';
 import {
   PROJECT_LEADER_MEMBER_ID,
@@ -2324,6 +2325,7 @@ export const handlers = [
   http.get('*/api/admin/courses', () => adminOnly() ?? HttpResponse.json(ADMIN_COURSES)),
 
   ...adminEditionHandlers({ setup: () => evaluationSetup, courses, deny: adminOnly }),
+  ...adminTeacherHandlers({ courses, deny: adminOnly }),
 ];
 
 /** Usado nos testes para isolar a sessão simulada entre os casos. */
@@ -2344,6 +2346,7 @@ export function resetMockSession() {
   nextSetupId = 900;
   resetRegistry();
   resetAdminEditionsMock();
+  resetAdminTeachersMock();
   resetMyTeams();
   resetProjects();
 }

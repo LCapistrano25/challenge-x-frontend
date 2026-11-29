@@ -8,6 +8,7 @@ import {
   IconFile,
   IconFlag,
   IconHome,
+  IconUser,
   IconUserCheck,
   IconUsers,
 } from '@/shared/ui/icons';
@@ -136,7 +137,8 @@ export const NAV_ITEMS: Record<NavigationProfile, NavItem[]> = {
       activePaths: ['/admin/equipes'],
     },
     { to: '/admin/edicoes', label: 'Edições', icon: <IconFlag /> },
-    { to: '/admin/cursos-professores', label: 'Cursos e professores', icon: <IconUsers /> },
+    { to: '/admin/cursos-professores', label: 'Cursos e domínios', icon: <IconUsers /> },
+    { to: '/admin/professores', label: 'Professores', icon: <IconUser /> },
     { to: '/admin/ods-desafios', label: 'ODS e desafios', icon: <IconArchive /> },
     { to: '/admin/etapas', label: 'Etapas', icon: <IconCalendar /> },
     { to: '/admin/criterios-rubricas', label: 'Critérios e rubricas', icon: <IconClipboard /> },

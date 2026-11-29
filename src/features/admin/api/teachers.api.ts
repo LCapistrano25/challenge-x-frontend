@@ -1,0 +1,44 @@
+import { http } from '@/shared/lib/http';
+import type { CourseSummary, Paginated } from '@/shared/types/api';
+
+/** TeacherAdmin */
+export interface Teacher {
+  user_id: string;
+  name: string;
+  email: string;
+  active: boolean;
+  courses: { course: CourseSummary; active: boolean }[];
+  created_at: string;
+  updated_at: string;
+}
+
+/** TeacherAdminUpdate (ao menos um campo). Vínculos não listados permanecem como estão. */
+export interface TeacherUpdate {
+  name?: string;
+  courses?: { course_id: number; active: boolean }[];
+}
+
+export interface TeachersQuery {
+  search?: string;
+  active?: boolean;
+  course_id?: number;
+  page?: number;
+  page_size?: number;
+}
+
+/** GET /api/admin/teachers */
+export async function fetchTeachers(params: TeachersQuery): Promise<Paginated<Teacher>> {
+  const { data } = await http.get<Paginated<Teacher>>('/api/admin/teachers', { params });
+  return data;
+}
+
+/** PATCH /api/admin/teachers/{user_id} — o e-mail não é editável. */
+export async function updateTeacher(userId: string, input: TeacherUpdate): Promise<Teacher> {
+  const { data } = await http.patch<Teacher>(`/api/admin/teachers/${userId}`, input);
+  return data;
+}
+
+/** PATCH /api/admin/teachers/{user_id}/status */
+export async function setTeacherStatus(userId: string, active: boolean): Promise<void> {
+  await http.patch(`/api/admin/teachers/${userId}/status`, { active });
+}
