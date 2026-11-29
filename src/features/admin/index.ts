@@ -13,10 +13,33 @@ export { RegulationPublishPage } from './pages/RegulationPublishPage';
 export { EvaluatorsPage } from './pages/EvaluatorsPage';
 export { EvaluatorInvitePage } from './pages/EvaluatorInvitePage';
 export { EvaluatorManagePage } from './pages/EvaluatorManagePage';
+export { AdminTeamsPage } from './pages/AdminTeamsPage';
+export { AdminTeamDetailPage } from './pages/AdminTeamDetailPage';
+export { useAdminOverview, adminOverviewKey } from './hooks/useAdminOverview';
+export { fetchAdminOverview } from './api/overview.api';
+export {
+  useAdminTeams,
+  useAdminTeam,
+  useDisqualifyTeam,
+  adminTeamsKey,
+  adminTeamKey,
+} from './hooks/useAdminTeams';
 export type {
   AdminEdition,
   AdminEditionStatus,
+  AdminMetric,
+  AdminOverview,
+  AdminPendencia,
+  AdminQuickAction,
+  AdminTeamDelivery,
+  AdminTeamDetail,
+  AdminTeamListItem,
+  AdminTeamMember,
+  AdminTeamRow,
+  AdminTeamSituation,
+  AdminTimelineStep,
   Criterion,
+  TeamDisqualifyInput,
   CriterionCreate,
   Stage,
   StageCreate,
