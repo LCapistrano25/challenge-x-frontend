@@ -100,5 +100,17 @@ describe('HelpCenterPage', () => {
     await user.click(dialog.getByRole('button', { name: 'Enviar mensagem' }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    // O chamado aberto aparece em "Meus chamados" (GET /api/support/tickets) com o detalhe.
+    await user.click(await screen.findByRole('button', { name: /Prazo da etapa 2/ }));
+    const detail = within(await screen.findByRole('dialog', { name: 'Prazo da etapa 2' }));
+    expect(await detail.findByText('Até quando posso reenviar a entrega?')).toBeInTheDocument();
+    expect(detail.getByText('Ainda sem resposta.')).toBeInTheDocument();
+    expect(detail.getByText('Aberto')).toBeInTheDocument();
+  });
+
+  it('mostra o vazio de "Meus chamados" quando não há chamados', async () => {
+    renderPage();
+    expect(await screen.findByText('Nenhum chamado aberto')).toBeInTheDocument();
   });
 });

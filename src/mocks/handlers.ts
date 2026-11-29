@@ -96,6 +96,7 @@ import type {
 } from '@/features/admin';
 import { buildFinalistsMock, resetFinalists } from './fixtures/finalists';
 import type { MemberNoteCreate } from '@/features/evaluations';
+import { adminOpsHandlers, resetAdminOpsMock } from './admin-ops';
 import type { SupportTicket, SupportTicketCreate } from '@/features/support';
 import type {
   Invitation,
@@ -1549,6 +1550,16 @@ export const handlers = [
     return HttpResponse.json(ticket, { status: 201 });
   }),
 
+  http.get('*/api/support/tickets', ({ request }) =>
+    HttpResponse.json(paginate(supportTickets, new URL(request.url))),
+  ),
+  http.get('*/api/support/tickets/:ticketId', ({ params }) => {
+    const ticket = supportTickets.find((t) => t.id === params.ticketId);
+    return ticket
+      ? HttpResponse.json(ticket)
+      : apiError(404, 'not_found', 'Chamado não encontrado.');
+  }),
+
   http.get('*/api/public/editions/current', () => HttpResponse.json(buildCurrentEdition())),
 
   // Acervo histórico (RF35/RF46): edições encerradas e pódio de vencedores.
@@ -2254,6 +2265,8 @@ export const handlers = [
 
   ...adminEditionHandlers({ setup: () => evaluationSetup, courses, deny: adminOnly }),
   ...adminTeacherHandlers({ courses, deny: adminOnly }),
+  // Por último: as rotas genéricas /api/admin/{kind} não podem cobrir as específicas.
+  ...adminOpsHandlers,
 ];
 
 /** Usado nos testes para isolar a sessão simulada entre os casos. */
@@ -2275,6 +2288,7 @@ export function resetMockSession() {
   resetRegistry();
   resetAdminEditionsMock();
   resetAdminTeachersMock();
+  resetAdminOpsMock();
   resetMyTeams();
   resetProjects();
 }

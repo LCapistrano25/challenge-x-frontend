@@ -61,3 +61,7 @@ export type {
   Regulation,
 } from './types';
 export type { Category, Challenge, Sdg } from './api/editions.api';
+export { UsersPage } from './pages/UsersPage';
+export { SupportTicketsPage } from './pages/SupportTicketsPage';
+export type { AdminUser } from './api/users.api';
+export type { SupportTicketAdmin } from './api/support.api';
