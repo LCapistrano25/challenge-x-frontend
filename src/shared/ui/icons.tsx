@@ -186,3 +186,10 @@ export const IconBoard = make(
   </>,
   'IconBoard',
 );
+export const IconFlag = make(
+  <>
+    <path d="M5 22V3" />
+    <path d="M5 4h13l-3 4.5 3 4.5H5" />
+  </>,
+  'IconFlag',
+);

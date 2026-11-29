@@ -1,4 +1,20 @@
+import type { BadgeTone } from '@/shared/ui';
 import type { AdminEdition, AdminEditionStatus } from '../types';
+
+export const EDITION_STATUS_TONE: Record<AdminEditionStatus, BadgeTone> = {
+  SETUP: 'neutral',
+  PUBLISHED: 'progress',
+  CLOSED: 'success',
+};
+
+/** Nome cadastrado da edição; sem ele, "Edição 2026/2". */
+export const editionName = (edition: Pick<AdminEdition, 'name' | 'year' | 'semester'>) =>
+  edition.name || `Edição ${edition.year}/${edition.semester}`;
+
+export function formatDateTime(iso: string | null | undefined): string {
+  if (!iso) return '—';
+  return new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+}
 
 export const EDITION_STATUS_LABEL: Record<AdminEditionStatus, string> = {
   SETUP: 'Em configuração',

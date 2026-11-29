@@ -5,6 +5,8 @@ export { CriteriaRubricsPage } from './pages/CriteriaRubricsPage';
 export { RubricsPage } from './pages/RubricsPage';
 export { ScoresPage } from './pages/ScoresPage';
 export { StagesPage } from './pages/StagesPage';
+export { EditionsPage } from './pages/EditionsPage';
+export { EditionDetailPage } from './pages/EditionDetailPage';
 export { StageFormPage } from './pages/StageFormPage';
 export { RegulationsPage } from './pages/RegulationsPage';
 export { RegulationFormPage } from './pages/RegulationFormPage';
@@ -56,3 +58,4 @@ export type {
   InvitationStatus,
   Regulation,
 } from './types';
+export type { Category, Challenge, Sdg } from './api/editions.api';

@@ -28,3 +28,18 @@ export function getApiError(error: unknown): ApiError | null {
     status: error.response?.status ?? null,
   };
 }
+
+/**
+ * Converte `details` do erro de validação ({campo: [mensagens]}) em {campo: primeira mensagem},
+ * para exibir ao lado de cada campo do formulário.
+ */
+export function getFieldErrors(error: unknown): Record<string, string> {
+  const details = getApiError(error)?.details;
+  if (!details || typeof details !== 'object') return {};
+  const fields: Record<string, string> = {};
+  for (const [field, value] of Object.entries(details as Record<string, unknown>)) {
+    const first = Array.isArray(value) ? value[0] : value;
+    if (typeof first === 'string') fields[field] = first;
+  }
+  return fields;
+}
