@@ -1,8 +1,13 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
-import { afterAll, afterEach, beforeAll } from 'vitest';
+import { cleanup, configure } from '@testing-library/react';
+import { afterAll, afterEach, beforeAll, vi } from 'vitest';
 import { resetMockSession } from '@/mocks/handlers';
 import { server } from '@/mocks/server';
+
+// Com a suíte inteira rodando, a primeira carga de uma rota lazy passa do 1 s padrão do
+// findBy/waitFor; o limite por teste fica acima dele para a falha apontar o que não apareceu.
+configure({ asyncUtilTimeout: 5000 });
+vi.setConfig({ testTimeout: 20_000 });
 
 // O jsdom não implementa a rolagem; a ScrollRestoration do React Router chama window.scrollTo.
 window.scrollTo = () => {};
