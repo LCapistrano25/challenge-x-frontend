@@ -1,576 +1,467 @@
-import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
-import { Link, Navigate, useParams } from 'react-router-dom';
+import { useState, type FormEvent, type ReactNode } from 'react';
+import { useParams } from 'react-router-dom';
 import { getApiError } from '@/shared/lib/api-error';
-import { cn } from '@/shared/lib/cn';
-import { Button, ButtonLink, Checkbox, Spinner, TextField, Textarea } from '@/shared/ui';
+import { usePageHeader } from '@/shared/lib/page-header';
 import {
-  BackLink,
-  DeliveredFiles,
-  EvaluatorFooter,
-  EvaluatorHeading,
-  Notice,
-  Pill,
-} from '../components/EvaluatorBlocks';
-import {
-  CriterionReview,
-  EvaluationSteps,
-  FeedbackReview,
-  ProjectMiniCard,
-  ScoreSummary,
-} from '../components/EvaluationParts';
-import { IconCheckCircleOutline } from '../components/evaluator-icons';
-import blocks from '../components/Evaluator.module.css';
-import { useEvaluatorPage } from '../hooks/useEvaluatorPage';
+  Alert,
+  Badge,
+  Button,
+  ButtonLink,
+  Checkbox,
+  IconCheck,
+  Spinner,
+  Textarea,
+  TextField,
+  notify,
+} from '@/shared/ui';
+import { FinalQueryError } from '../components/FinalQueryError';
 import { useFinalEvaluation, useSaveFinalEvaluation } from '../hooks/useFinalEvaluation';
-import { useFinalistProject, useFinalists } from '../hooks/useFinalists';
-import { FINALISTS_PATH, evaluationViewPath, finalistPath } from '../lib/evaluator-paths';
 import {
-  FEEDBACK_KEY,
-  FEEDBACK_MIN_LENGTH,
-  computeTotal,
-  describeConfiguration,
-  describeInvalidFields,
-  draftFrom,
-  invalidFieldsTitle,
-  scaleHint,
-  scoreKey,
-  sortQuestions,
-  textKey,
-  toWrite,
-  validateDraft,
-  type EvaluationDraft,
-  type ScoreTotal,
+  answersFrom,
+  finalistPath,
+  normalizeScore,
+  toFinalEvaluationWrite,
+  validateAnswers,
+  type FinalAnswers,
 } from '../lib/final-evaluation';
-import { countFinalists, formatDateTime, formatScore } from '../lib/finalists';
-import type {
-  FinalEvaluation,
-  FinalEvaluationForm,
-  FinalQuestion,
-  FinalistProjectDetail,
-} from '../types';
-import styles from './EvaluationFormPage.module.css';
+import type { FinalEvaluationForm, FinalQuestion } from '../types';
+import styles from '../components/FinalEvaluation.module.css';
 
-type Step = 'form' | 'review' | 'sent';
+const byOrder = (a: FinalQuestion, b: FinalQuestion) => a.order - b.order;
+const fmt = (value: number) => value.toLocaleString('pt-BR');
+const maxOf = (q: FinalQuestion) => Number(q.max_score ?? 0);
 
-type SendError = { kind: 'network' } | { kind: 'already_sent' } | { kind: 'api'; message: string };
+/** Soma das notas (só perguntas SCORE) e o máximo configurado no formulário. */
+function totals(questions: FinalQuestion[], answers: FinalAnswers) {
+  const scored = questions.filter((q) => q.kind === 'SCORE');
+  const values = scored.map((q) => Number(normalizeScore(answers[q.id] ?? '')) || 0);
+  return {
+    sum: values.reduce((a, b) => a + b, 0),
+    max: scored.reduce((a, q) => a + maxOf(q), 0),
+    hasScores: scored.length > 0,
+    filled: questions.filter((q) => (answers[q.id] ?? '').trim()).length,
+  };
+}
+
+/** Texto exibido para a resposta na revisão e na avaliação publicada. */
+function answerText(q: FinalQuestion, raw: string | undefined) {
+  if (!raw?.trim()) return '—';
+  return q.kind === 'SCORE' ? `${fmt(Number(normalizeScore(raw)))} / ${fmt(maxOf(q))} pontos` : raw;
+}
 
 /**
- * Avaliação do projeto finalista em duas etapas (Figma: 06 - Avaliador › "Avaliar projeto
- * finalista", "Avaliar projeto · Validação", "Revisão da avaliação", "Revisão · Erro de envio"
- * e "Confirmação de envio"). Depois do envio a avaliação é definitiva e somente leitura.
+ * Formulário de avaliação final do avaliador externo (task #18, RF43, Figma: 06 - Avaliador ›
+ * "Avaliar projeto finalista", "Revisão da avaliação" e "Avaliação publicada com sucesso").
+ * Duas etapas: preencher (rascunho PENDING a qualquer momento) e revisar e confirmar (EVALUATED,
+ * definitivo). Depois de enviada, a avaliação abre só para leitura ("Ver avaliação").
+ * Fontes: GET e PUT /api/evaluator/finalists/{project_id}/final-evaluation (PUT PROPOSTO, P-30).
  */
 export function EvaluationFormPage() {
-  const { projectId = '' } = useParams();
-  const edition = useEvaluatorPage();
-  const { data, isLoading, isError, error, refetch } = useFinalEvaluation(projectId);
-  // Equipe, integrantes e arquivos entregues vêm do detalhe do projeto (a avaliação não os traz).
-  const detail = useFinalistProject(projectId).data;
+  usePageHeader('Avaliar projeto finalista', 'Responda o formulário da etapa final.');
+  const projectId = Number(useParams().projectId);
+  const detail = useFinalEvaluation(projectId);
+  const [sent, setSent] = useState(false);
 
-  if (isLoading) return <Spinner label="Carregando o formulário de avaliação…" />;
+  if (detail.isLoading) return <Spinner label="Carregando o formulário..." />;
 
-  if (isError || !data) {
-    const status = getApiError(error)?.status;
-    const notAssigned = status === 404 || status === 403;
+  if (!detail.data) {
     return (
-      <div className={blocks.page}>
-        <BackLink to={FINALISTS_PATH}>Voltar aos projetos finalistas</BackLink>
-        <Notice
-          tone="danger"
-          title={notAssigned ? 'Projeto não encontrado' : 'Não foi possível carregar o formulário'}
-        >
-          {notAssigned
-            ? 'Este projeto não está atribuído à sua banca.'
-            : 'Verifique sua conexão e tente novamente.'}
-        </Notice>
-        {!notAssigned && (
-          <Button
-            variant="secondary"
-            size="large"
-            className={styles.alignStart}
-            onClick={() => void refetch()}
-          >
-            Tentar novamente
-          </Button>
-        )}
-      </div>
+      <FinalQueryError
+        error={detail.error}
+        what="o formulário de avaliação"
+        onRetry={() => void detail.refetch()}
+      />
     );
   }
 
-  return (
-    <EvaluationFlow
-      key={projectId}
-      projectId={projectId}
-      data={data}
-      detail={detail}
-      edition={edition}
+  if (sent) return <SentConfirmation data={detail.data} />;
+
+  return detail.data.evaluation?.status === 'EVALUATED' ? (
+    <PublishedEvaluation data={detail.data} />
+  ) : (
+    <EvaluationForm
+      key={detail.data.evaluation?.id ?? 'new'}
+      data={detail.data}
+      onSent={() => setSent(true)}
     />
   );
 }
 
-function EvaluationFlow({
-  projectId,
-  data,
-  detail,
-  edition,
-}: {
-  projectId: string;
-  data: FinalEvaluationForm;
-  detail: FinalistProjectDetail | undefined;
-  edition?: string;
-}) {
-  const questions = sortQuestions(data.form.questions);
-  const saveDraft = useSaveFinalEvaluation(projectId);
-  const submit = useSaveFinalEvaluation(projectId);
-
-  const [step, setStep] = useState<Step>('form');
-  // O rascunho vive na página: falha de rede ou ida e volta entre as etapas não perdem dados.
-  const [draft, setDraft] = useState<EvaluationDraft>(() => draftFrom(data.evaluation));
-  const [showErrors, setShowErrors] = useState(false);
-  const [confirmed, setConfirmed] = useState(false);
-  const [sendError, setSendError] = useState<SendError | null>(null);
-  const [sent, setSent] = useState<FinalEvaluation | null>(null);
-  const [attempted, setAttempted] = useState(false);
-  const sending = useRef(false);
-  const errorSummary = useRef<HTMLDivElement>(null);
-
-  // Cada etapa começa no topo da página.
-  useEffect(() => {
-    window.scrollTo({ top: 0 });
-  }, [step]);
-
-  // Ao bloquear a revisão, leva o foco ao resumo dos campos a corrigir.
-  useEffect(() => {
-    if (showErrors) errorSummary.current?.focus();
-  }, [showErrors]);
-
-  // Avaliação já enviada antes de abrir a tela: é definitiva, só pode ser consultada.
-  if (data.evaluation?.status === 'FINALIZED' && !attempted) {
-    return <Navigate to={evaluationViewPath(projectId)} replace />;
-  }
-
-  const project = data.project;
-  const teamName = detail?.team.name;
-  const errors = validateDraft(questions, draft);
-  const errorCount = Object.keys(errors).length;
-  const total = computeTotal(questions, draft);
-  const subtitleBase = [project.title, teamName].filter(Boolean).join(' · ');
-  const configTitle = `${data.form.title ?? 'Formulário da etapa final'}${edition ? ` · Etapa final ${edition}` : ''}`;
-
-  function update(patch: Partial<EvaluationDraft>) {
-    setDraft((current) => ({ ...current, ...patch }));
-  }
-
-  function handleReview(event: SyntheticEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (errorCount > 0) {
-      setShowErrors(true);
-      window.scrollTo({ top: 0 });
-      return;
-    }
-    setShowErrors(false);
-    setSendError(null);
-    setStep('review');
-    // Guarda o preenchimento ("Em preenchimento" na listagem). Se falhar, a revisão continua.
-    saveDraft.mutate(toWrite(questions, draft, 'IN_PROGRESS'));
-  }
-
-  async function handleSubmit() {
-    if (!confirmed || sending.current || submit.isPending) return;
-    sending.current = true;
-    setAttempted(true);
-    setSendError(null);
-    try {
-      const evaluation = await submit.mutateAsync(toWrite(questions, draft, 'FINALIZED'));
-      setSent(evaluation);
-      setStep('sent');
-    } catch (err) {
-      const apiError = getApiError(err);
-      if (apiError?.code === 'final_evaluation_already_finalized') {
-        setSendError({ kind: 'already_sent' });
-      } else if (apiError) {
-        setSendError({ kind: 'api', message: apiError.message });
-      } else {
-        setSendError({ kind: 'network' });
-      }
-    } finally {
-      sending.current = false;
-    }
-  }
-
-  if (step === 'sent' && sent) {
-    return (
-      <SentConfirmation
-        projectId={projectId}
-        title={project.title}
-        teamName={teamName}
-        edition={edition}
-        evaluation={sent}
-        total={total}
-      />
-    );
-  }
-
-  if (step === 'review') {
-    const answers = new Map(
-      toWrite(questions, draft, 'FINALIZED').answers.map((a) => [a.question_id, a]),
-    );
-    const failed = sendError?.kind === 'network';
-    return (
-      <div className={blocks.page}>
-        <button
-          type="button"
-          className={cn(blocks.back, styles.linkButton)}
-          onClick={() => setStep('form')}
-        >
-          ← Voltar ao formulário
-        </button>
-        <EvaluatorHeading
-          edition={edition}
-          title={failed ? 'Revisão · Envio não concluído' : 'Revisão da avaliação'}
-          description={`${subtitleBase} · Confira os dados antes de enviar.`}
-        />
-        <EvaluationSteps step="review" />
-
-        {failed && (
-          <Notice tone="danger" title="Não foi possível enviar sua avaliação">
-            Ocorreu uma falha de conexão. A avaliação não foi publicada e os dados preenchidos
-            continuam disponíveis nesta revisão. Verifique sua conexão e tente novamente.
-          </Notice>
-        )}
-        {sendError?.kind === 'api' && (
-          <Notice tone="danger" title="Não foi possível enviar sua avaliação">
-            {sendError.message}
-          </Notice>
-        )}
-        {sendError?.kind === 'already_sent' && (
-          <Notice tone="warning" title="Esta avaliação já foi enviada">
-            O envio é definitivo e não pode ser repetido.{' '}
-            <Link to={evaluationViewPath(projectId)}>Ver avaliação enviada</Link>
-          </Notice>
-        )}
-        <Notice title={configTitle}>{describeConfiguration(questions)}</Notice>
-
-        <div className={styles.columns}>
-          <div className={styles.mainColumn}>
-            {questions.map((question) => {
-              const answer = answers.get(question.id);
-              return (
-                <CriterionReview
-                  key={question.id}
-                  question={question}
-                  answer={{
-                    value: answer?.value ?? null,
-                    answer_text: answer?.answer_text ?? null,
-                    comment: answer?.comment ?? null,
-                  }}
-                />
-              );
-            })}
-            <FeedbackReview text={draft.feedback.trim()} />
-          </div>
-
-          <aside className={styles.side} aria-label="Envio da avaliação">
-            <ScoreSummary total={total} status={<Pill>Pronta para revisão</Pill>} />
-            <section className={blocks.card} aria-labelledby="confirm-title">
-              <h2 id="confirm-title">Confirme antes de enviar</h2>
-              <p className={blocks.small}>
-                Você está enviando sua avaliação individual do {project.title}
-                {teamName ? `, da ${teamName},` : ''} para a etapa final
-                {edition ? ` de ${edition}` : ''}.
-              </p>
-              <Notice tone="warning" title="Após o envio, não será possível editar">
-                Notas, comentários e justificativas ficarão disponíveis somente para consulta.
-              </Notice>
-              <Checkbox
-                className={styles.confirm}
-                label="Revisei as notas e os pareceres. Confirmo o envio definitivo desta avaliação."
-                checked={confirmed}
-                onChange={(event) => setConfirmed(event.target.checked)}
-              />
-              <Button
-                size="large"
-                fullWidth
-                loading={submit.isPending}
-                disabled={!confirmed || sendError?.kind === 'already_sent'}
-                onClick={() => void handleSubmit()}
-              >
-                {submit.isPending
-                  ? 'Enviando…'
-                  : failed
-                    ? 'Tentar enviar novamente'
-                    : 'Confirmar e enviar avaliação'}
-              </Button>
-              <Button
-                variant="secondary"
-                size="large"
-                fullWidth
-                disabled={submit.isPending}
-                onClick={() => setStep('form')}
-              >
-                Voltar e corrigir
-              </Button>
-              <p className={blocks.small}>
-                O envio registra a pontuação total de {formatScore(total.total)} /{' '}
-                {formatScore(total.max)} pontos.
-              </p>
-            </section>
-          </aside>
-        </div>
-
-        <EvaluatorFooter edition={edition} />
-      </div>
-    );
-  }
-
-  const visibleErrors = showErrors ? errors : {};
-  const blocked = showErrors && errorCount > 0;
-
+function Eyebrow({ data }: { data: FinalEvaluationForm }) {
+  const { edition } = data.project;
   return (
-    <div className={blocks.page}>
-      <BackLink to={finalistPath(projectId)}>Voltar ao projeto</BackLink>
-      <EvaluatorHeading
-        edition={edition}
-        title={blocked ? 'Avaliar projeto · Corrigir campos' : 'Avaliar projeto finalista'}
-        description={`${subtitleBase} · Avaliação ainda não enviada`}
-      />
-      <EvaluationSteps step="form" />
-      <Notice title={configTitle}>{describeConfiguration(questions)}</Notice>
-      {blocked && (
-        <div ref={errorSummary} tabIndex={-1} className={styles.errorSummary}>
-          <Notice tone="danger" title={invalidFieldsTitle(errorCount)}>
-            {describeInvalidFields(questions, draft, errors)}
-          </Notice>
-        </div>
-      )}
-
-      <form className={styles.form} onSubmit={handleReview} noValidate>
-        <div className={styles.columns}>
-          <div className={styles.mainColumn}>
-            <p className={blocks.small}>
-              Campos marcados com * são obrigatórios. Comentários são opcionais; justifique cada
-              nota com base nas entregas.
-            </p>
-            {questions.map((question) => (
-              <QuestionCard
-                key={question.id}
-                question={question}
-                draft={draft}
-                errors={visibleErrors}
-                onChange={update}
-              />
-            ))}
-            <section className={blocks.card} aria-labelledby="general-feedback">
-              <h2 id="general-feedback">Feedback geral à equipe</h2>
-              <Textarea
-                className={cn(blocks.field, styles.feedback)}
-                label="Parecer final *"
-                hint={`Campo obrigatório · mínimo de ${FEEDBACK_MIN_LENGTH} caracteres`}
-                rows={7}
-                value={draft.feedback}
-                error={visibleErrors[FEEDBACK_KEY]}
-                onChange={(event) => update({ feedback: event.target.value })}
-              />
-            </section>
-          </div>
-
-          <aside className={styles.side} aria-label="Contexto da avaliação">
-            <ProjectMiniCard project={project} teamName={teamName} to={finalistPath(projectId)} />
-            {blocked && total.total === null ? (
-              <Notice tone="warning" title="Total indisponível">
-                Corrija os campos destacados para calcular a pontuação válida. Máximo da etapa:{' '}
-                {formatScore(total.max)} pontos.
-              </Notice>
-            ) : (
-              <ScoreSummary
-                total={total}
-                status={
-                  total.total === null ? (
-                    <Pill tone="pending">Em preenchimento</Pill>
-                  ) : (
-                    <Pill>Pronta para revisão</Pill>
-                  )
-                }
-              />
-            )}
-            {detail && (
-              <DeliveredFiles materials={detail.materials} submittedAt={detail.submitted_at} />
-            )}
-            <Notice title="Envio em duas etapas">
-              Você poderá conferir notas e pareceres antes de confirmar. Após o envio, a avaliação
-              será somente leitura.
-            </Notice>
-          </aside>
-        </div>
-
-        <div className={styles.actions}>
-          <p className={blocks.small}>A avaliação só será enviada após a confirmação na revisão.</p>
-          <ButtonLink to={finalistPath(projectId)} variant="ghost" size="large">
-            Voltar ao projeto
-          </ButtonLink>
-          <Button type="submit" size="large" disabled={blocked}>
-            Revisar avaliação
-          </Button>
-        </div>
-      </form>
-
-      <EvaluatorFooter edition={edition} />
-    </div>
+    <p className={styles.eyebrow}>
+      Avaliador externo · Edição {edition.year}.{edition.semester}
+    </p>
   );
 }
 
-function QuestionCard({
-  question,
-  draft,
-  errors,
-  onChange,
-}: {
-  question: FinalQuestion;
-  draft: EvaluationDraft;
-  errors: Record<string, string>;
-  onChange: (patch: Partial<EvaluationDraft>) => void;
-}) {
-  const id = question.id;
-  const setText = (value: string) => onChange({ texts: { ...draft.texts, [id]: value } });
-
-  if (question.type === 'TEXT') {
-    return (
-      <section className={blocks.card} aria-labelledby={`question-${id}`}>
-        <h2 id={`question-${id}`}>{question.prompt}</h2>
-        {question.description && <p className={blocks.small}>{question.description}</p>}
-        <Textarea
-          className={blocks.field}
-          label="Resposta *"
-          rows={4}
-          value={draft.texts[id] ?? ''}
-          error={errors[textKey(id)]}
-          onChange={(event) => setText(event.target.value)}
-        />
-      </section>
-    );
-  }
-
+function Steps({ step }: { step: 1 | 2 }) {
   return (
-    <section className={blocks.card} aria-labelledby={`question-${id}`}>
-      <div className={styles.criterionHeader}>
-        <h2 id={`question-${id}`}>{question.prompt}</h2>
-        <Pill>Máximo: {formatScore(question.max_score)} pontos</Pill>
-      </div>
-      {question.description && <p className={blocks.small}>{question.description}</p>}
-      <div className={styles.scoreRow}>
-        <TextField
-          className={cn(blocks.field, styles.scoreField)}
-          label="Nota atribuída *"
-          inputMode="decimal"
-          autoComplete="off"
-          aria-label={`Nota atribuída a ${question.prompt}`}
-          value={draft.scores[id] ?? ''}
-          error={errors[scoreKey(id)]}
-          onChange={(event) => onChange({ scores: { ...draft.scores, [id]: event.target.value } })}
-        />
-        <p className={styles.scale}>
-          {scaleHint(question).map((line) => (
-            <span key={line}>{line}</span>
-          ))}
+    <ol className={styles.steps} aria-label="Etapas da avaliação">
+      <li
+        className={`${styles.step} ${step === 1 ? styles.stepCurrent : styles.stepDone}`}
+        aria-current={step === 1 ? 'step' : undefined}
+      >
+        {step === 1 ? '1 · Preencher avaliação' : '✓ Preenchimento concluído'}
+      </li>
+      <li
+        className={`${styles.step} ${step === 2 ? styles.stepCurrent : ''}`}
+        aria-current={step === 2 ? 'step' : undefined}
+      >
+        2 · Revisar e confirmar
+      </li>
+    </ol>
+  );
+}
+
+function SummaryCard({
+  title,
+  questions,
+  answers,
+  footer,
+}: {
+  title: string;
+  questions: FinalQuestion[];
+  answers: FinalAnswers;
+  footer?: ReactNode;
+}) {
+  const { sum, max, hasScores, filled } = totals(questions, answers);
+  return (
+    <section className={styles.summaryCard} aria-labelledby="summary-title">
+      <h3 id="summary-title" className={styles.title}>
+        {title}
+      </h3>
+      {hasScores && (
+        <p className={styles.score}>
+          {fmt(sum)} / {fmt(max)} pontos
         </p>
-      </div>
-      <div className={styles.textRow}>
-        <Textarea
-          className={blocks.field}
-          label="Comentário à equipe (opcional)"
-          aria-label={`Comentário à equipe sobre ${question.prompt} (opcional)`}
-          rows={4}
-          value={draft.comments[id] ?? ''}
-          onChange={(event) =>
-            onChange({ comments: { ...draft.comments, [id]: event.target.value } })
-          }
-        />
-        <Textarea
-          className={blocks.field}
-          label="Justificativa da nota *"
-          aria-label={`Justificativa da nota de ${question.prompt}`}
-          placeholder="Descreva as evidências..."
-          rows={4}
-          value={draft.texts[id] ?? ''}
-          error={errors[textKey(id)]}
-          onChange={(event) => setText(event.target.value)}
-        />
-      </div>
+      )}
+      <p className={styles.muted}>
+        {filled} de {questions.length} perguntas preenchidas.
+      </p>
+      {footer}
     </section>
   );
 }
 
-function SentConfirmation({
-  projectId,
-  title,
-  teamName,
-  edition,
-  evaluation,
-  total,
+function ProjectCard({ data }: { data: FinalEvaluationForm }) {
+  const { project } = data;
+  return (
+    <section className={styles.card} aria-label="Projeto avaliado">
+      <Badge tone="brand">ODS {project.sdg.number}</Badge>
+      <h3 className={styles.title}>{project.title}</h3>
+      <p className={styles.muted}>
+        {project.sdg.title} · {project.course.name}
+      </p>
+      <ButtonLink
+        to={finalistPath(project.id)}
+        variant="ghost"
+        size="small"
+        className={styles.back}
+      >
+        Ver projeto
+      </ButtonLink>
+    </section>
+  );
+}
+
+/** Respostas em cartões, usadas na revisão e na avaliação publicada. */
+function AnswerCards({
+  questions,
+  answers,
+  comment,
 }: {
-  projectId: string;
-  title: string;
-  teamName?: string;
-  edition?: string;
-  evaluation: FinalEvaluation;
-  total: ScoreTotal;
+  questions: FinalQuestion[];
+  answers: FinalAnswers;
+  comment: string | null;
 }) {
-  const finalists = useFinalists().data?.results;
-  const counters = finalists ? countFinalists(finalists) : null;
+  return (
+    <div className={styles.stack}>
+      {questions.map((q) => (
+        <section key={q.id} className={styles.card} aria-label={q.prompt}>
+          <div className={styles.questionHead}>
+            <h3 className={styles.title}>{q.prompt}</h3>
+            {q.kind === 'SCORE' && <Badge tone="brand">{answerText(q, answers[q.id])}</Badge>}
+          </div>
+          {q.kind !== 'SCORE' && <p className={styles.text}>{answerText(q, answers[q.id])}</p>}
+        </section>
+      ))}
+      {comment?.trim() && (
+        <section className={styles.card} aria-label="Feedback geral à equipe">
+          <h3 className={styles.title}>Feedback geral à equipe</h3>
+          <p className={styles.text}>{comment}</p>
+        </section>
+      )}
+    </div>
+  );
+}
+
+function EvaluationForm({ data, onSent }: { data: FinalEvaluationForm; onSent: () => void }) {
+  const questions = [...data.form.questions].sort(byOrder);
+  const [answers, setAnswers] = useState<FinalAnswers>(() => answersFrom(data.evaluation));
+  const [comment, setComment] = useState(data.evaluation?.comment ?? '');
+  const [errors, setErrors] = useState<Record<number, string>>({});
+  const [step, setStep] = useState<1 | 2>(1);
+  const [confirmed, setConfirmed] = useState(false);
+  const save = useSaveFinalEvaluation(data.project.id);
+  const apiError = save.error ? getApiError(save.error) : null;
+  const { sum, max, hasScores } = totals(questions, answers);
+
+  const saveDraft = () => {
+    const found = validateAnswers(questions, answers, false);
+    setErrors(found);
+    if (Object.keys(found).length > 0) return focusFirst(found);
+    save.mutate(toFinalEvaluationWrite(questions, answers, comment, false), {
+      onSuccess: () => notify.success('Rascunho salvo.'),
+    });
+  };
+
+  const focusFirst = (found: Record<number, string>) => {
+    const first = questions.find((q) => found[q.id]);
+    if (first) document.getElementById(`question-${first.id}`)?.focus();
+  };
+
+  const goToReview = (event: FormEvent) => {
+    event.preventDefault();
+    const found = validateAnswers(questions, answers, true);
+    setErrors(found);
+    if (Object.keys(found).length > 0) return focusFirst(found);
+    save.reset();
+    setConfirmed(false);
+    setStep(2);
+    window.scrollTo(0, 0);
+  };
+
+  const send = () =>
+    save.mutate(toFinalEvaluationWrite(questions, answers, comment, true), { onSuccess: onSent });
+
+  const setAnswer = (id: number, value: string) => setAnswers((old) => ({ ...old, [id]: value }));
+
+  const saveError = save.isError && (
+    <Alert tone="danger" title="Não foi possível salvar a avaliação.">
+      {apiError?.message ?? 'Verifique sua conexão e tente novamente.'}
+    </Alert>
+  );
+
+  if (step === 2) {
+    return (
+      <div className={`page-flush ${styles.page}`}>
+        <Button variant="ghost" className={styles.back} onClick={() => setStep(1)}>
+          ← Voltar ao formulário
+        </Button>
+        <Eyebrow data={data} />
+        <h2 className={styles.title}>Revisão da avaliação</h2>
+        <p className={styles.muted}>{data.project.title} · Confira os dados antes de enviar.</p>
+        <Steps step={2} />
+
+        <div className={styles.columns}>
+          <AnswerCards questions={questions} answers={answers} comment={comment} />
+
+          <div className={styles.stack}>
+            <SummaryCard title="Resumo da avaliação" questions={questions} answers={answers} />
+            <section className={styles.card} aria-labelledby="confirm-title">
+              <h3 id="confirm-title" className={styles.title}>
+                Confirme antes de enviar
+              </h3>
+              <p className={styles.muted}>
+                Você está enviando sua avaliação individual do projeto {data.project.title} para a
+                etapa final.
+              </p>
+              <Alert tone="warning" title="Após o envio, não será possível editar">
+                Notas e comentários ficarão disponíveis somente para consulta.
+              </Alert>
+              <Checkbox
+                label="Revisei as notas e os pareceres. Confirmo o envio definitivo desta avaliação."
+                checked={confirmed}
+                onChange={(event) => setConfirmed(event.target.checked)}
+              />
+              {saveError}
+              <Button
+                className={styles.fullButton}
+                disabled={!confirmed || save.isPending}
+                onClick={send}
+              >
+                Confirmar e enviar avaliação
+              </Button>
+              <Button
+                variant="secondary"
+                className={styles.fullButton}
+                disabled={save.isPending}
+                onClick={() => setStep(1)}
+              >
+                Voltar e corrigir
+              </Button>
+              {hasScores && (
+                <p className={styles.muted}>
+                  O envio registra a pontuação total de {fmt(sum)} / {fmt(max)}.
+                </p>
+              )}
+            </section>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className={blocks.page}>
-      <EvaluatorHeading
-        edition={edition}
-        title="Confirmação de envio"
-        description={`Sua avaliação individual foi registrada na etapa final${edition ? ` de ${edition}` : ''}.`}
-      />
-      <section className={styles.sent} aria-labelledby="sent-title">
-        <span className={styles.sentIcon}>
-          <IconCheckCircleOutline size={32} />
-        </span>
-        <h2 id="sent-title">Avaliação enviada com sucesso</h2>
-        <p className={styles.sentLead}>
-          As notas e os pareceres foram publicados. Obrigado pela sua contribuição.
-        </p>
-        <div className={styles.receipt}>
-          <div className={styles.receiptHeader}>
-            <h3>{title}</h3>
-            <Pill tone="sent">Enviada</Pill>
-          </div>
-          <p className={blocks.small}>
-            {[teamName, `Etapa final${edition ? ` ${edition}` : ''}`].filter(Boolean).join(' · ')}
-          </p>
-          <p className={styles.receiptScore}>
-            {formatScore(total.total)} / {formatScore(total.max)} pontos
-          </p>
-          {evaluation.finalized_at && (
-            <p className={blocks.small}>
-              Enviada em {formatDateTime(evaluation.finalized_at)} · Horário de Brasília
-            </p>
+    <div className={`page-flush ${styles.page}`}>
+      <ButtonLink to={finalistPath(data.project.id)} variant="ghost" className={styles.back}>
+        ← Voltar ao projeto
+      </ButtonLink>
+      <Eyebrow data={data} />
+      <p className={styles.muted}>
+        {data.project.title} · {data.form.title ?? 'Avaliação final'} · Avaliação ainda não enviada
+      </p>
+      <Steps step={1} />
+      <Alert tone="info">
+        As notas valem apenas para a premiação e não alteram a nota acadêmica. Campos marcados com *
+        são obrigatórios.
+      </Alert>
+
+      <form
+        className={styles.columns}
+        aria-label="Formulário de avaliação"
+        onSubmit={goToReview}
+        noValidate
+      >
+        <div className={styles.stack}>
+          {questions.length === 0 ? (
+            <p className={styles.text}>O formulário não tem perguntas.</p>
+          ) : (
+            questions.map((q) => (
+              // fieldset: o enunciado (legend) dá contexto ao campo "Nota atribuída".
+              <fieldset key={q.id} className={styles.card}>
+                <legend className={styles.questionHead}>
+                  <span className={styles.title}>{q.prompt}</span>
+                  {q.kind === 'SCORE' && <Badge tone="brand">Máximo {fmt(maxOf(q))} pontos</Badge>}
+                </legend>
+                {q.kind === 'TEXT' ? (
+                  <Textarea
+                    id={`question-${q.id}`}
+                    label="Resposta *"
+                    value={answers[q.id] ?? ''}
+                    error={errors[q.id]}
+                    onChange={(event) => setAnswer(q.id, event.target.value)}
+                  />
+                ) : (
+                  <TextField
+                    id={`question-${q.id}`}
+                    label={q.kind === 'SCORE' ? 'Nota atribuída *' : 'Conceito *'}
+                    inputMode={q.kind === 'SCORE' ? 'decimal' : undefined}
+                    hint={q.kind === 'SCORE' ? `De 0 a ${fmt(maxOf(q))}` : undefined}
+                    value={answers[q.id] ?? ''}
+                    error={errors[q.id]}
+                    onChange={(event) => setAnswer(q.id, event.target.value)}
+                  />
+                )}
+              </fieldset>
+            ))
           )}
-          <p className={blocks.small}>
-            Protocolo: {evaluation.protocol ?? `#${evaluation.id}`} · Disponível somente para
-            consulta
+
+          <section className={styles.card} aria-labelledby="feedback-title">
+            <h3 id="feedback-title" className={styles.title}>
+              Feedback geral à equipe
+            </h3>
+            <Textarea
+              label="Parecer final (opcional)"
+              value={comment}
+              onChange={(event) => setComment(event.target.value)}
+            />
+          </section>
+
+          {saveError}
+
+          <div className={styles.footerActions}>
+            <p className={styles.muted}>
+              A avaliação só será enviada após a confirmação na revisão.
+            </p>
+            <Button type="button" variant="secondary" disabled={save.isPending} onClick={saveDraft}>
+              Salvar rascunho
+            </Button>
+            <Button type="submit" disabled={save.isPending || questions.length === 0}>
+              Revisar avaliação
+            </Button>
+          </div>
+        </div>
+
+        <div className={styles.stack}>
+          <ProjectCard data={data} />
+          <SummaryCard title="Resumo da avaliação" questions={questions} answers={answers} />
+          <Alert tone="info" title="Envio em duas etapas">
+            Você poderá conferir notas e pareceres antes de confirmar. Após o envio, a avaliação
+            será somente leitura.
+          </Alert>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+function SentConfirmation({ data }: { data: FinalEvaluationForm }) {
+  return (
+    <div className={`page-flush ${styles.page}`}>
+      <ButtonLink to="/avaliador" variant="ghost" className={styles.back}>
+        ← Voltar aos projetos finalistas
+      </ButtonLink>
+      <div className={styles.success} role="status">
+        <span className={styles.successIcon} aria-hidden="true">
+          <IconCheck size={28} />
+        </span>
+        <h2 className={styles.title}>Avaliação publicada com sucesso</h2>
+        <p className={styles.muted}>Sua nota e seu feedback foram registrados.</p>
+        <div className={styles.successCard}>
+          <h3 className={styles.title}>{data.project.title}</h3>
+          <p className={styles.muted}>
+            {data.project.course.name} · {data.form.title ?? 'Avaliação final'}
           </p>
         </div>
-        <div className={styles.sentActions}>
-          <ButtonLink to={FINALISTS_PATH} size="large">
-            Retornar às avaliações
-          </ButtonLink>
-          <ButtonLink to={evaluationViewPath(projectId)} variant="secondary" size="large">
-            Ver avaliação enviada
+        <ButtonLink to="/avaliador">Voltar aos projetos finalistas</ButtonLink>
+      </div>
+    </div>
+  );
+}
+
+function PublishedEvaluation({ data }: { data: FinalEvaluationForm }) {
+  const evaluation = data.evaluation!;
+  const questions = [...data.form.questions].sort(byOrder);
+  const answers = answersFrom(evaluation);
+  const sentAt = evaluation.finalized_at
+    ? new Date(evaluation.finalized_at).toLocaleString('pt-BR', {
+        dateStyle: 'short',
+        timeStyle: 'short',
+      })
+    : null;
+
+  return (
+    <div className={`page-flush ${styles.page}`}>
+      <ButtonLink to="/avaliador/avaliacoes" variant="ghost" className={styles.back}>
+        ← Voltar às minhas avaliações
+      </ButtonLink>
+      <Eyebrow data={data} />
+      <h2 className={styles.title}>Ver avaliação</h2>
+      <p className={styles.muted}>
+        {data.project.title} · {data.form.title ?? 'Avaliação final'}
+      </p>
+      <Alert tone="success" title="Avaliação publicada · Somente leitura">
+        {sentAt ? `Enviada em ${sentAt}. ` : ''}Este registro não pode ser editado pelo avaliador
+        externo.
+      </Alert>
+
+      <div className={styles.columns}>
+        <AnswerCards questions={questions} answers={answers} comment={evaluation.comment} />
+        <div className={styles.stack}>
+          <SummaryCard
+            title="Pontuação publicada"
+            questions={questions}
+            answers={answers}
+            footer={<Badge tone="success">Enviada · somente leitura</Badge>}
+          />
+          <ButtonLink to={finalistPath(data.project.id)} variant="secondary">
+            Consultar projeto
           </ButtonLink>
         </div>
-        {counters && (
-          <p className={cn(blocks.small, styles.progress)}>
-            Agora você concluiu {counters.sent} de {counters.assigned} avaliações.{' '}
-            {counters.pending === 0
-              ? 'Todas as avaliações da sua banca foram enviadas.'
-              : `Restam ${counters.pending} ${counters.pending === 1 ? 'projeto pendente' : 'projetos pendentes'}.`}
-          </p>
-        )}
-      </section>
-      <EvaluatorFooter edition={edition} />
+      </div>
     </div>
   );
 }

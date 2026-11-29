@@ -16,7 +16,7 @@ import { Alert, Button, ButtonLink, EmptyState, Spinner, notify } from '@/shared
 import { EvaluationTag } from '../components/EvaluationTag';
 import { MemberEvaluationForm } from '../components/MemberEvaluationForm';
 import { MemberEvaluationList } from '../components/MemberEvaluationList';
-import { useCreateMemberNote, useMemberNotesSummary } from '../hooks/useMemberEvaluation';
+import { useCreateMemberNote, useSentMemberNotes } from '../hooks/useMemberEvaluation';
 import {
   EMPTY_DRAFT,
   describeMemberNoteError,
@@ -47,8 +47,8 @@ function Footer() {
  * - GET  /api/me/dashboard                        → equipe, is_leader e limite (PROPOSTO, P-23)
  * - GET  /api/teams/{id}                          → integrantes ativos
  * - POST /api/teams/{id}/member-notes             → envio da avaliação (RF33, confirmado)
- * - GET  /api/teams/{id}/member-notes/summary     → integrantes já avaliados (PROPOSTA)
- * Os critérios são exemplos do protótipo (ver api/README.md).
+ * O RF33 não deixa o líder consultar o que enviou, e o contrato não tem resumo: a situação
+ * "Enviada" vale só para os envios desta sessão. Os critérios são exemplos do protótipo.
  */
 export function MemberEvaluationPage() {
   usePageHeader('Avaliação de membro', 'Avalie a participação dos integrantes da sua equipe.');
@@ -124,7 +124,7 @@ interface MemberEvaluationContentProps {
 }
 
 function MemberEvaluationContent({ team, maxMembers }: MemberEvaluationContentProps) {
-  const summary = useMemberNotesSummary(team.id);
+  const summary = useSentMemberNotes(team.id);
   const createNote = useCreateMemberNote(team.id);
   const [drafts, setDrafts] = useState<Record<number, MemberEvaluationDraft>>({});
   const [selection, setSelection] = useState<number | null>(null);
@@ -197,13 +197,6 @@ function MemberEvaluationContent({ team, maxMembers }: MemberEvaluationContentPr
         <EvaluationTag tone="primary">Você é líder</EvaluationTag>
         <p className={`${styles.caption} ${styles.contextScope}`}>Exclusivo da liderança</p>
       </section>
-
-      {summary.isError && (
-        <Alert tone="warning" title="Não foi possível consultar as avaliações já enviadas.">
-          A situação de cada integrante pode estar desatualizada. Você ainda pode enviar novas
-          avaliações.
-        </Alert>
-      )}
 
       {members.length === 0 ? (
         <EmptyState

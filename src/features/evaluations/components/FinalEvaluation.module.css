@@ -1,0 +1,341 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-6);
+  padding-top: var(--spacing-5);
+}
+
+/* Link de voltar não estica na coluna flex. */
+.back {
+  align-self: flex-start;
+}
+
+.list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
+  gap: var(--spacing-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+  padding: var(--spacing-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-bg-secondary);
+}
+
+.cardHeader {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.title {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: var(--font-size-h3);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-h3);
+}
+
+.muted {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+}
+
+.text {
+  margin: 0;
+  color: var(--color-text-primary);
+  white-space: pre-line;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-3);
+  margin-top: auto;
+}
+
+.meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--spacing-4);
+  margin: 0;
+}
+
+.meta dt {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+}
+
+.meta dd {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
+.questions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.summary li {
+  display: flex;
+  flex-direction: column;
+  min-width: 9rem;
+  padding: var(--spacing-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-secondary);
+}
+
+.summary strong {
+  color: var(--color-text-primary);
+  font-size: var(--font-size-h2);
+}
+
+/* ---- Alinhamento ao Figma (06 - Avaliador) ---- */
+
+.eyebrow {
+  margin: 0;
+  color: var(--color-primary);
+  font-size: var(--font-size-caption);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.headRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-4);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+  gap: var(--spacing-4);
+  align-items: end;
+}
+
+.counters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.counter {
+  padding: var(--spacing-1) var(--spacing-3);
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-caption);
+}
+
+.counterTotal {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.counterPending {
+  background: var(--color-warning-soft);
+  color: var(--color-warning-text);
+}
+
+.counterDone {
+  background: var(--color-success-soft);
+  color: var(--color-success-text);
+}
+
+.cellLine {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cellLine span {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr);
+  gap: var(--spacing-6);
+  align-items: start;
+}
+
+@media (max-width: 56rem) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-5);
+  min-width: 0;
+}
+
+.people {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.people li {
+  display: flex;
+  gap: var(--spacing-3);
+  align-items: center;
+}
+
+.info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  margin: 0;
+}
+
+.info dt {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+}
+
+.info dd {
+  margin: 0 0 var(--spacing-2);
+  color: var(--color-text-primary);
+}
+
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-caption);
+}
+
+.step {
+  padding: var(--spacing-1) var(--spacing-3);
+  border-radius: var(--radius-full);
+  color: var(--color-text-secondary);
+}
+
+.stepCurrent {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.stepDone {
+  background: var(--color-success-soft);
+  color: var(--color-success-text);
+}
+
+.questionHead {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.summaryCard {
+  composes: card;
+  background: var(--color-bg-50);
+}
+
+.score {
+  margin: 0;
+  color: var(--color-primary);
+  font-size: var(--font-size-h1);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-h1);
+}
+
+.footerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-3);
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.fullButton {
+  width: 100%;
+}
+
+.success {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+  align-items: center;
+  padding: var(--spacing-8) var(--spacing-5);
+  text-align: center;
+}
+
+.successIcon {
+  display: grid;
+  width: 3.5rem;
+  height: 3.5rem;
+  place-items: center;
+  border-radius: var(--radius-full);
+  background: var(--color-success);
+  color: var(--color-text-on-primary);
+  box-shadow: 0 0 0 0.5rem var(--color-success-soft);
+}
+
+.successCard {
+  composes: card;
+  width: min(100%, 28rem);
+  align-items: center;
+  background: var(--color-bg-primary);
+}
+
+.statsRow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  gap: var(--spacing-5);
+}
+
+fieldset.card {
+  margin: 0;
+  min-width: 0;
+}
+
+legend.questionHead {
+  float: left;
+  width: 100%;
+  padding: 0;
+}
+
+legend.questionHead + * {
+  clear: both;
+}

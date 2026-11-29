@@ -94,15 +94,8 @@ import type {
   StageCreate,
   StageCriteriaItem,
 } from '@/features/admin';
-import {
-  EVALUATOR_WITHOUT_PANEL,
-  buildFinalEvaluation,
-  buildFinalistProject,
-  buildFinalists,
-  resetEvaluatorMock,
-  saveFinalEvaluation,
-} from './fixtures/evaluator';
-import type { FinalEvaluationWrite, MemberNoteCreate } from '@/features/evaluations';
+import { buildFinalistsMock, resetFinalists } from './fixtures/finalists';
+import type { MemberNoteCreate } from '@/features/evaluations';
 import type { SupportTicket, SupportTicketCreate } from '@/features/support';
 import type {
   Invitation,
@@ -143,6 +136,8 @@ type MockUser = {
   role: string;
   profileComplete?: boolean;
 };
+
+const EVALUATOR_WITHOUT_PANEL = 'avaliador.sem-banca@exemplo.com';
 
 const initialUsers: Record<string, MockUser> = {
   'academico@exemplo.com': {
@@ -732,49 +727,8 @@ export const handlers = [
     if (!notes) return apiError(404, 'not_found', 'Equipe não encontrada.');
     return HttpResponse.json(notes);
   }),
-  // Avaliador externo (tasks #17 a #19): banca de projetos finalistas.
-  http.get('*/api/evaluator/finalists', ({ request }) => {
-    if (session?.role !== 'EXTERNAL_EVALUATOR') {
-      return apiError(403, 'forbidden', 'Somente avaliadores externos.');
-    }
-    const url = new URL(request.url);
-    const courseId = url.searchParams.get('course_id');
-    return HttpResponse.json(
-      paginate(buildFinalists(session.email, courseId ? Number(courseId) : undefined), url),
-    );
-  }),
-  http.get('*/api/evaluator/finalists/:projectId', ({ params }) => {
-    if (session?.role !== 'EXTERNAL_EVALUATOR') {
-      return apiError(403, 'forbidden', 'Somente avaliadores externos.');
-    }
-    const detail = buildFinalistProject(session.email, Number(params.projectId));
-    return detail
-      ? HttpResponse.json(detail)
-      : apiError(404, 'not_found', 'Projeto não encontrado na sua banca.');
-  }),
-  http.get('*/api/evaluator/finalists/:projectId/final-evaluation', ({ params }) => {
-    if (session?.role !== 'EXTERNAL_EVALUATOR') {
-      return apiError(403, 'forbidden', 'Somente avaliadores externos.');
-    }
-    const form = buildFinalEvaluation(session.email, Number(params.projectId));
-    return form
-      ? HttpResponse.json(form)
-      : apiError(404, 'not_found', 'Projeto não encontrado na sua banca.');
-  }),
-  http.put('*/api/evaluator/finalists/:projectId/final-evaluation', async ({ params, request }) => {
-    if (session?.role !== 'EXTERNAL_EVALUATOR') {
-      return apiError(403, 'forbidden', 'Somente avaliadores externos.');
-    }
-    const result = saveFinalEvaluation(
-      session.email,
-      Number(params.projectId),
-      (await request.json()) as FinalEvaluationWrite,
-    );
-    if (result.ok) return HttpResponse.json(result.evaluation);
-    // Simula a falha de conexão do Figma ("Revisão · Erro de envio").
-    if ('network' in result) return HttpResponse.error();
-    return apiError(result.status, result.code, result.message);
-  }),
+  // Avaliador externo: finalistas e avaliação final.
+  ...buildFinalistsMock(() => session?.role === 'EXTERNAL_EVALUATOR'),
   http.get('*/api/me/dashboard', () => {
     const dashboard = buildStudentDashboard();
     const viewer = currentViewer();
@@ -1533,30 +1487,18 @@ export const handlers = [
     return HttpResponse.json(created, { status: 201 });
   }),
 
-  // Avaliação de membro (task #14) — POST confirmado (RF33); o resumo é PROPOSTA.
-  http.get('*/api/teams/:teamId/member-notes/summary', ({ params }) => {
-    const found = viewerTeam(params.teamId, { leader: true });
-    if ('error' in found) return found.error;
-    const latest = new Map<number, string>();
-    for (const note of memberNotes.filter((n) => n.team_id === found.team.id)) {
-      const current = latest.get(note.member_id);
-      if (!current || note.created_at > current) latest.set(note.member_id, note.created_at);
-    }
-    return HttpResponse.json(
-      [...latest].map(([member_id, created_at]) => ({ member_id, created_at })),
-    );
-  }),
+  // Avaliação de membro (RF33).
   http.post('*/api/teams/:teamId/member-notes', async ({ params, request }) => {
     const found = viewerTeam(params.teamId, { leader: true });
     if ('error' in found) return found.error;
     const body = (await request.json()) as Partial<MemberNoteCreate>;
-    if (!body.content?.trim() || typeof body.member_id !== 'number') {
+    if (!body.text?.trim() || typeof body.member_id !== 'number') {
       return HttpResponse.json(
         {
           error: {
             code: 'validation_error',
             message: 'Dados inválidos.',
-            details: { content: ['Campo obrigatório.'] },
+            details: { text: ['Campo obrigatório.'] },
           },
         },
         { status: 400 },
@@ -1569,7 +1511,7 @@ export const handlers = [
       id: nextId++,
       team_id: found.team.id,
       member_id: body.member_id,
-      content: body.content,
+      content: body.text,
       created_at: new Date().toISOString(),
     };
     memberNotes = [...memberNotes, note];
@@ -2318,7 +2260,7 @@ export const handlers = [
 export function resetMockSession() {
   session = null;
   resetTeacherMock();
-  resetEvaluatorMock();
+  resetFinalists();
   resetAdminTeamsMock();
   for (const email of Object.keys(users)) delete users[email];
   Object.assign(users, structuredClone(initialUsers));

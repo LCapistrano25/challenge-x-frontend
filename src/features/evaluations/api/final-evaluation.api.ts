@@ -1,22 +1,41 @@
 import { http } from '@/shared/lib/http';
-import type { FinalEvaluation, FinalEvaluationForm, FinalEvaluationWrite } from '../types';
+import type { Paginated } from '@/shared/types/api';
+import type {
+  FinalEvaluation,
+  FinalEvaluationForm,
+  FinalEvaluationWrite,
+  FinalistRow,
+} from '../types';
 
-const path = (projectId: string) => `/api/evaluator/finalists/${projectId}/final-evaluation`;
+export interface FinalistsQuery {
+  course_id?: number;
+  category_id?: number;
+  page?: number;
+  page_size?: number;
+}
 
-/** GET .../final-evaluation: formulário publicado e a avaliação do avaliador, se existir. */
-export async function fetchFinalEvaluation(projectId: string): Promise<FinalEvaluationForm> {
-  const { data } = await http.get<FinalEvaluationForm>(path(projectId));
+/** GET /api/evaluator/finalists — evaluationsListFinalists (PROPOSTO, P-29). */
+export async function fetchFinalists(params: FinalistsQuery = {}) {
+  const { data } = await http.get<Paginated<FinalistRow>>('/api/evaluator/finalists', { params });
   return data;
 }
 
-/**
- * PUT .../final-evaluation (x-status: proposed, P-30). IN_PROGRESS guarda o preenchimento;
- * FINALIZED envia de forma definitiva e torna a avaliação imutável.
- */
+/** GET /api/evaluator/finalists/{project_id}/final-evaluation — evaluationsGetFinalEvaluation. */
+export async function fetchFinalEvaluation(projectId: number): Promise<FinalEvaluationForm> {
+  const { data } = await http.get<FinalEvaluationForm>(
+    `/api/evaluator/finalists/${projectId}/final-evaluation`,
+  );
+  return data;
+}
+
+/** PUT /api/evaluator/finalists/{project_id}/final-evaluation — evaluationsSaveFinalEvaluation. */
 export async function saveFinalEvaluation(
-  projectId: string,
+  projectId: number,
   input: FinalEvaluationWrite,
 ): Promise<FinalEvaluation> {
-  const { data } = await http.put<FinalEvaluation>(path(projectId), input);
+  const { data } = await http.put<FinalEvaluation>(
+    `/api/evaluator/finalists/${projectId}/final-evaluation`,
+    input,
+  );
   return data;
 }

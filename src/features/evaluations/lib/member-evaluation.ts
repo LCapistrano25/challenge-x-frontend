@@ -111,10 +111,10 @@ export function describeSubmission(draft: MemberEvaluationDraft, memberName: str
   return `${filled} de ${MEMBER_CRITERIA.length} critérios preenchidos · Avaliação de ${memberName} ainda não enviada.`;
 }
 
-/* --- Envio (contrato confirmado: { member_id, content }) --- */
+/* --- Envio (contrato confirmado: { member_id, text }) --- */
 
 /**
- * Monta o corpo de POST /api/teams/{team_id}/member-notes. O contrato só tem `content`
+ * Monta o corpo de POST /api/teams/{team_id}/member-notes. O contrato só tem `text`
  * (texto), então as notas vão em linhas legíveis para o professor (RF39), seguidas do
  * comentário. Um campo estruturado para as notas é proposta (ver api/README.md).
  */
@@ -128,7 +128,7 @@ export function toMemberNoteCreate(
   });
   const comment = draft.comment.trim();
   if (comment) lines.push('', `Comentário: ${comment}`);
-  return { member_id: memberId, content: lines.join('\n') };
+  return { member_id: memberId, text: lines.join('\n') };
 }
 
 /* --- Erros (schema Error) --- */
