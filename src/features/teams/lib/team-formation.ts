@@ -36,8 +36,6 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export interface CreateTeamValues {
   name: string;
-  interestArea: string;
-  description: string;
   inviteEmails: string;
 }
 
@@ -63,20 +61,12 @@ export function validateCreateTeam(
 ): CreateTeamErrors {
   const errors: CreateTeamErrors = {};
   const name = values.name.trim();
-  const description = values.description.trim();
   const emails = parseInviteEmails(values.inviteEmails);
   const maxInvites = Math.max(1, maxMembers - 1);
 
   if (!name) errors.name = 'Informe o nome da equipe.';
   else if (name.length < TEAM_NAME_MIN || name.length > TEAM_NAME_MAX)
     errors.name = `O nome deve ter entre ${TEAM_NAME_MIN} e ${TEAM_NAME_MAX} caracteres.`;
-
-  if (!values.interestArea) errors.interestArea = 'Selecione a área de interesse.';
-  else if (!isInterestArea(values.interestArea)) errors.interestArea = 'Selecione uma área válida.';
-
-  if (!description) errors.description = 'Escreva a apresentação da equipe.';
-  else if (description.length > TEAM_DESCRIPTION_MAX)
-    errors.description = `A apresentação deve ter até ${TEAM_DESCRIPTION_MAX} caracteres.`;
 
   if (emails.length === 0) {
     errors.inviteEmails = 'Informe ao menos um e-mail institucional para convidar.';
@@ -94,8 +84,6 @@ export function toTeamCreate(values: CreateTeamValues): TeamCreate {
   return {
     name: values.name.trim(),
     invitations: parseInviteEmails(values.inviteEmails).map((email) => ({ email })),
-    ...(isInterestArea(values.interestArea) ? { interest_area: values.interestArea } : {}),
-    description: values.description.trim(),
   };
 }
 

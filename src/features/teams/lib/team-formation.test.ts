@@ -12,8 +12,6 @@ import {
 
 const valid = {
   name: 'Raízes do Futuro',
-  interestArea: 'TECHNOLOGY',
-  description: 'Agricultura.',
   inviteEmails: 'ana@universidade.edu.br',
 };
 
@@ -22,19 +20,12 @@ describe('validateCreateTeam', () => {
     expect(validateCreateTeam(valid)).toEqual({});
   });
 
-  it('exige os quatro campos', () => {
+  it('exige nome e convites', () => {
     const errors = validateCreateTeam({
       name: ' ',
-      interestArea: '',
-      description: '',
       inviteEmails: '',
     });
-    expect(Object.keys(errors).sort()).toEqual([
-      'description',
-      'interestArea',
-      'inviteEmails',
-      'name',
-    ]);
+    expect(Object.keys(errors).sort()).toEqual(['inviteEmails', 'name']);
   });
 
   it('limita o nome entre 3 e 60 caracteres (sem contar espaços nas pontas)', () => {
@@ -43,19 +34,6 @@ describe('validateCreateTeam', () => {
     expect(validateCreateTeam({ ...valid, name: 'abc' }).name).toBeUndefined();
     expect(validateCreateTeam({ ...valid, name: 'a'.repeat(60) }).name).toBeUndefined();
   });
-
-  it('limita a apresentação a 300 caracteres', () => {
-    expect(validateCreateTeam({ ...valid, description: 'a'.repeat(301) }).description).toContain(
-      '300',
-    );
-    expect(
-      validateCreateTeam({ ...valid, description: 'a'.repeat(300) }).description,
-    ).toBeUndefined();
-  });
-
-  it('recusa área fora da lista', () => {
-    expect(validateCreateTeam({ ...valid, interestArea: 'XYZ' }).interestArea).toBeDefined();
-  });
 });
 
 it('toTeamCreate monta o corpo de POST /api/teams', () => {
@@ -63,13 +41,10 @@ it('toTeamCreate monta o corpo de POST /api/teams', () => {
     toTeamCreate({
       ...valid,
       name: '  EcoLab ',
-      description: ' Texto ',
       inviteEmails: ' ana@univ.edu.br, beto@univ.edu.br ',
     }),
   ).toEqual({
     name: 'EcoLab',
-    interest_area: 'TECHNOLOGY',
-    description: 'Texto',
     invitations: [{ email: 'ana@univ.edu.br' }, { email: 'beto@univ.edu.br' }],
   });
 });

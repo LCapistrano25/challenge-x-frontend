@@ -121,10 +121,6 @@ export interface TeamCreate {
   name: string;
   /** Convites iniciais exigidos na criação da equipe (entre min_members - 1 e max_members - 1). */
   invitations: InvitationCreate[];
-  /** PROPOSTA: área de interesse da equipe. */
-  interest_area?: InterestArea;
-  /** PROPOSTA: apresentação da equipe (até 300 caracteres). */
-  description?: string;
 }
 
 /** TeamListing — item de GET /api/teams (equipes com vagas). */
@@ -252,7 +248,7 @@ export interface MemberNote {
   id: number;
   member: UserSummary;
   author: UserSummary;
-  content: string;
+  text: string;
   created_at: string;
   /**
    * PROPOSTA (ainda não está no openapi): contexto exibido no Figma "Observações sobre
@@ -283,11 +279,7 @@ export interface TeacherProjectRow {
   my_evaluation_status: string;
 }
 
-/**
- * PROPOSTA (ainda não está no openapi): PATCH /api/teams/{team_id} para o líder editar o nome
- * e a apresentação ("Editar informações" no Figma).
- */
+/** TeamUpdate — PATCH /api/teams/{team_id}: só o nome, pelo líder, na formação. */
 export interface TeamUpdate {
-  name?: string;
-  description?: string;
+  name: string;
 }

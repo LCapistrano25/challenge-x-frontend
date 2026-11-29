@@ -816,7 +816,6 @@ export const handlers = [
     const now = new Date().toISOString();
     const id = nextId++;
     createdTeam = {
-      description: body.description ?? null,
       id,
       edition_id: 3,
       name,
@@ -984,7 +983,6 @@ export const handlers = [
     const team = saveTeam({
       ...found.team,
       name,
-      description: body.description ?? found.team.description ?? null,
     });
     return HttpResponse.json(team);
   }),

@@ -76,9 +76,7 @@ describe('my-team', () => {
     expect(validateInviteEmail('')).toMatch(/Informe o e-mail/);
     expect(validateInviteEmail('nome@')).toBe('Informe um e-mail válido.');
     expect(validateInviteEmail(' nome@universidade.edu.br ')).toBeNull();
-    expect(validateEditTeam({ name: 'AB', description: '' }).name).toMatch(/entre 3 e 60/);
-    expect(validateEditTeam({ name: 'Conexão Verde', description: 'x'.repeat(301) })).toEqual({
-      description: 'A apresentação deve ter até 300 caracteres.',
-    });
+    expect(validateEditTeam({ name: 'AB' }).name).toMatch(/entre 3 e 60/);
+    expect(validateEditTeam({ name: 'Conexão Verde' })).toEqual({});
   });
 });

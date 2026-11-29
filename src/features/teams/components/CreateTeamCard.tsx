@@ -1,12 +1,10 @@
 import { useId, useState, type FormEvent } from 'react';
-import { Button, Input, Select, Textarea, notify } from '@/shared/ui';
+import { Button, Input, Textarea, notify } from '@/shared/ui';
 import { cn } from '@/shared/lib/cn';
 import { getApiError } from '@/shared/lib/api-error';
 import { useCreateTeam } from '../hooks/useTeamFormation';
 import {
   DEFAULT_MAX_MEMBERS,
-  INTEREST_AREA_OPTIONS,
-  TEAM_DESCRIPTION_MAX,
   TEAM_NAME_MAX,
   TEAM_NAME_MIN,
   describeTeamError,
@@ -18,7 +16,7 @@ import {
 import type { Team } from '../types';
 import styles from './FindTeam.module.css';
 
-const EMPTY: CreateTeamValues = { name: '', interestArea: '', description: '', inviteEmails: '' };
+const EMPTY: CreateTeamValues = { name: '', inviteEmails: '' };
 
 export interface CreateTeamCardProps {
   /** Nome do aluno logado (vira líder da equipe). */
@@ -117,32 +115,6 @@ export function CreateTeamCard({
             </p>
           )}
         </div>
-
-        <Select
-          className={styles.field}
-          label="Área de interesse *"
-          placeholder="Selecione uma área"
-          options={INTEREST_AREA_OPTIONS}
-          value={values.interestArea}
-          onChange={(event) => update('interestArea', event.target.value)}
-          error={errors.interestArea}
-          aria-required="true"
-          disabled={disabled}
-        />
-
-        <Textarea
-          className={styles.field}
-          label="Apresentação da equipe *"
-          placeholder="Conte o que vocês querem desenvolver e quais perfis procuram."
-          hint="Até 300 caracteres. Ajude outros estudantes a encontrar vocês."
-          maxLength={TEAM_DESCRIPTION_MAX}
-          rows={3}
-          value={values.description}
-          onChange={(event) => update('description', event.target.value)}
-          error={errors.description}
-          aria-required="true"
-          disabled={disabled}
-        />
 
         <Textarea
           className={styles.field}

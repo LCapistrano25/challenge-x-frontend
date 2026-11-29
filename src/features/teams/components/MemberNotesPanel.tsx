@@ -220,7 +220,7 @@ function ConfidentialNote({ note }: { note: MemberNote }) {
       </div>
 
       <h4 className={styles.sectionTitle}>Registro do líder</h4>
-      <p className={styles.quote}>{note.content}</p>
+      <p className={styles.quote}>{note.text}</p>
 
       <p className={styles.caption}>
         Use estas informações apenas no acompanhamento acadêmico. O conteúdo original do líder é

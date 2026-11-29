@@ -2,7 +2,6 @@ import { getApiError } from '@/shared/lib/api-error';
 import { formatRelativeTime } from '@/features/notifications';
 import type { Invitation, LeadershipRequest, Team, TeamMember } from '../types';
 import {
-  TEAM_DESCRIPTION_MAX,
   TEAM_NAME_MAX,
   TEAM_NAME_MIN,
   describeTeamError,
@@ -148,7 +147,6 @@ export function validateInviteEmail(email: string): string | null {
 
 export interface EditTeamValues {
   name: string;
-  description: string;
 }
 
 export type EditTeamErrors = Partial<Record<keyof EditTeamValues, string>>;
@@ -159,8 +157,6 @@ export function validateEditTeam(values: EditTeamValues): EditTeamErrors {
   if (!name) errors.name = 'Informe o nome da equipe.';
   else if (name.length < TEAM_NAME_MIN || name.length > TEAM_NAME_MAX)
     errors.name = `O nome deve ter entre ${TEAM_NAME_MIN} e ${TEAM_NAME_MAX} caracteres.`;
-  if (values.description.trim().length > TEAM_DESCRIPTION_MAX)
-    errors.description = `A apresentação deve ter até ${TEAM_DESCRIPTION_MAX} caracteres.`;
   return errors;
 }
 

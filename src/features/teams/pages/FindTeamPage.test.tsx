@@ -91,8 +91,6 @@ describe('FindTeamPage', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Criar equipe' }));
     expect(await screen.findByText('Informe o nome da equipe.')).toBeInTheDocument();
-    expect(screen.getByText('Selecione a área de interesse.')).toBeInTheDocument();
-    expect(screen.getByText('Escreva a apresentação da equipe.')).toBeInTheDocument();
     expect(
       screen.getByText('Informe ao menos um e-mail institucional para convidar.'),
     ).toBeInTheDocument();
@@ -107,8 +105,6 @@ describe('FindTeamPage', () => {
     renderPage();
 
     await user.type(await screen.findByLabelText('Nome da equipe *'), 'Nova Equipe');
-    await user.selectOptions(screen.getByLabelText('Área de interesse *'), 'EDUCATION');
-    await user.type(screen.getByLabelText('Apresentação da equipe *'), 'Queremos ensinar.');
     await user.type(
       screen.getByLabelText('Convites iniciais (e-mails institucionais) *'),
       'ana@universidade.edu.br',
@@ -123,8 +119,6 @@ describe('FindTeamPage', () => {
     renderPage();
 
     await user.type(await screen.findByLabelText('Nome da equipe *'), 'EcoLab');
-    await user.selectOptions(screen.getByLabelText('Área de interesse *'), 'ENVIRONMENT');
-    await user.type(screen.getByLabelText('Apresentação da equipe *'), 'Texto.');
     await user.type(
       screen.getByLabelText('Convites iniciais (e-mails institucionais) *'),
       'ana@universidade.edu.br',

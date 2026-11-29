@@ -61,8 +61,6 @@ describe('teams.api (API simulada)', () => {
 
     const team = await createTeam({
       name: 'Nova Equipe',
-      interest_area: 'EDUCATION',
-      description: 'Apresentação.',
       invitations: [{ email: 'ana@universidade.edu.br' }],
     });
     expect(team.members).toEqual([expect.objectContaining({ role: 'LEADER' })]);
