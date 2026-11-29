@@ -128,16 +128,6 @@ export async function respondInvitation(
 }
 
 /**
- * PROPOSTA (ainda não está no openapi): cancelar a própria solicitação PENDING.
- * O enum RequestStatus já prevê CANCELLED, mas não há rota para o aluno cancelar.
- * Rota sugerida no mesmo padrão de /api/join-requests/{id}/respond.
- */
-export async function cancelJoinRequest(joinRequestId: number): Promise<JoinRequest> {
-  const { data } = await http.post<JoinRequest>(`/api/join-requests/${joinRequestId}/cancel`);
-  return data;
-}
-
-/**
  * "Já tem um código?": localiza a equipe pelo código usando a busca de GET /api/teams.
  * Não há rota de consulta por código no openapi; supõe-se que `search` também procure no
  * código (confirmar com o back-end). Só equipes com vagas aparecem nessa lista, então

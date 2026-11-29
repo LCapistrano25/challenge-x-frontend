@@ -5,7 +5,6 @@ import {
   IconBoard,
   IconCalendar,
   IconClipboard,
-  IconFile,
   IconFlag,
   IconHome,
   IconUser,
@@ -144,7 +143,6 @@ export const NAV_ITEMS: Record<NavigationProfile, NavItem[]> = {
     { to: '/admin/ods-desafios', label: 'ODS e desafios', icon: <IconArchive /> },
     { to: '/admin/etapas', label: 'Etapas', icon: <IconCalendar /> },
     { to: '/admin/criterios-rubricas', label: 'Critérios e rubricas', icon: <IconClipboard /> },
-    { to: '/admin/editais', label: 'Editais', icon: <IconFile /> },
     { to: '/admin/avaliadores', label: 'Avaliadores externos', icon: <IconUserCheck /> },
   ],
 };

@@ -6,6 +6,7 @@ import { closeEdition, publishEdition, updateEdition, type Edition } from '../ap
 import { useInvalidateEdition } from '../hooks/useEditions';
 import { EDITION_STATUS_LABEL, EDITION_STATUS_TONE, formatDateTime } from '../lib/editions';
 import { describeSetupError } from '../lib/errors';
+import { validatePdfFile } from '../lib/pdf';
 import { Section } from './Section';
 import styles from './Admin.module.css';
 
@@ -27,6 +28,7 @@ export function EditionSettingsSection({ edition }: { edition: Edition }) {
   const [confirm, setConfirm] = useState<'publish' | 'close' | null>(null);
   const [publishError, setPublishError] = useState<ApiError | null>(null);
   const [notice, setNotice] = useState<File | null>(null);
+  const [noticeError, setNoticeError] = useState<string | null>(null);
   const closed = edition.status === 'CLOSED';
   const limitsLocked = edition.status !== 'SETUP';
 
@@ -77,6 +79,12 @@ export function EditionSettingsSection({ edition }: { edition: Edition }) {
       notify.error(describeSetupError(error, 'Não foi possível encerrar a edição.'));
     },
   });
+
+  async function chooseNotice(file: File | null) {
+    const reason = file ? await validatePdfFile(file) : null;
+    setNoticeError(reason);
+    setNotice(reason ? null : file);
+  }
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -148,8 +156,14 @@ export function EditionSettingsSection({ edition }: { edition: Edition }) {
           <input
             type="file"
             accept="application/pdf,.pdf"
-            onChange={(e) => setNotice(e.target.files?.[0] ?? null)}
+            onChange={(e) => void chooseNotice(e.target.files?.[0] ?? null)}
+            aria-invalid={noticeError ? true : undefined}
           />
+          {noticeError && (
+            <span role="alert" className={styles.fileError}>
+              {noticeError}
+            </span>
+          )}
         </label>
       )}
 

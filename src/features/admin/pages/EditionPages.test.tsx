@@ -92,8 +92,16 @@ describe('Administração de edições', () => {
 
     expect(screen.getByRole('button', { name: 'Publicar edital' })).toBeDisabled();
     await user.upload(
-      screen.getByLabelText('Edital em PDF (obrigatório para publicar)'),
+      screen.getByLabelText(/^Edital em PDF/),
+      new File(['texto'], 'edital.pdf', { type: 'application/pdf' }),
+    );
+    expect(await screen.findByText(/não é um PDF válido/)).toBeInTheDocument();
+    await user.upload(
+      screen.getByLabelText(/^Edital em PDF/),
       new File(['%PDF-1.4'], 'edital.pdf', { type: 'application/pdf' }),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Publicar edital' })).toBeEnabled(),
     );
     await user.click(screen.getByRole('button', { name: 'Publicar edital' }));
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Publicar' }));

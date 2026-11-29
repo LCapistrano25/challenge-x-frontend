@@ -11,7 +11,6 @@ export {
   TeamStartCard,
 } from './components/NoTeamHome';
 export {
-  useCancelJoinRequest,
   useMyPendingInvitations,
   useMyPendingJoinRequests,
   useRespondInvitation,

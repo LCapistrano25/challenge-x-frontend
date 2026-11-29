@@ -5,15 +5,13 @@ import type {
   EditionEvaluator,
   ExternalEvaluator,
   InvitationStatus,
-  Regulation,
 } from '@/features/admin';
-import { PUBLISHED_EDITION_ID, SETUP_EDITION_ID } from './evaluation-setup';
+import { SETUP_EDITION_ID } from './evaluation-setup';
 
 /**
- * Editais e avaliadores externos (task #24), com os dados do Figma (04 - Administrador ›
- * Editais e Avaliadores). Formatos reais: EditionEvaluator, ExternalEvaluatorAdmin,
- * AdminTeamListItem e Course; editais, convite e atribuições seguem a proposta em
- * docs/api/propostas/editais-e-avaliadores.md.
+ * Avaliadores externos (task #24), com os dados do Figma. Formatos reais: EditionEvaluator,
+ * ExternalEvaluatorAdmin, AdminTeamListItem e Course; convite e atribuições ainda seguem a
+ * proposta em docs/api/propostas/editais-e-avaliadores.md.
  */
 
 const ADMIN = { id: 1, name: 'Coordenação do Desafio X' };
@@ -25,80 +23,6 @@ const ref = (edition: AdminEdition) => ({
   name: edition.name,
   status: edition.status,
 });
-
-/** PDF mínimo válido, servido em GET /api/admin/regulations/{id}/file. */
-export const SAMPLE_PDF = `%PDF-1.4
-1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj
-2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj
-3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj
-4 0 obj<</Length 90>>stream
-BT /F1 18 Tf 72 760 Td (Edital de participacao - Desafio X) Tj 0 -28 Td /F1 11 Tf (Documento de exemplo) Tj ET
-endstream endobj
-5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj
-trailer<</Root 1 0 R>>
-%%EOF`;
-
-export function buildRegulations(editions: AdminEdition[]): Regulation[] {
-  const byId = (id: number) => ref(editions.find((item) => item.id === id)!);
-  const base = {
-    title: 'Edital de participação',
-    description:
-      'Regras de inscrição, formação de equipes, etapas e critérios de avaliação do Desafio X, destinadas a estudantes e professores orientadores.',
-  };
-  return [
-    {
-      ...base,
-      id: 701,
-      edition: byId(SETUP_EDITION_ID),
-      title: 'Edital de participação Desafio X 2027',
-      version: 1,
-      status: 'DRAFT',
-      file: {
-        name: 'edital-desafio-x-2027-v1.pdf',
-        size_bytes: 1_258_291,
-        url: '/api/admin/regulations/701/file',
-      },
-      created_at: '2026-11-10T13:00:00Z',
-      updated_at: '2026-11-18T14:30:00Z',
-      published_at: null,
-      published_by: null,
-    },
-    {
-      ...base,
-      id: 302,
-      edition: byId(PUBLISHED_EDITION_ID),
-      title: 'Edital de participação Desafio X 2026',
-      version: 2,
-      status: 'PUBLISHED',
-      file: {
-        name: 'edital-desafio-x-2026-v2.pdf',
-        size_bytes: 1_468_006,
-        url: '/api/admin/regulations/302/file',
-      },
-      created_at: '2026-02-20T13:00:00Z',
-      updated_at: '2026-03-02T12:00:00Z',
-      published_at: '2026-03-02T12:00:00Z',
-      published_by: ADMIN,
-    },
-    {
-      ...base,
-      id: 301,
-      edition: byId(PUBLISHED_EDITION_ID),
-      title: 'Edital de participação Desafio X 2026',
-      version: 1,
-      status: 'SUPERSEDED',
-      file: {
-        name: 'edital-desafio-x-2026-v1.pdf',
-        size_bytes: 1_153_434,
-        url: '/api/admin/regulations/301/file',
-      },
-      created_at: '2026-01-15T13:00:00Z',
-      updated_at: '2026-02-01T12:00:00Z',
-      published_at: '2026-02-01T12:00:00Z',
-      published_by: ADMIN,
-    },
-  ];
-}
 
 export const ADMIN_COURSES: AdminCourse[] = [
   { id: 1, name: 'Engenharia de Software', term_count: 8, active: true },

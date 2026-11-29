@@ -130,19 +130,14 @@ describe('FindTeamPage', () => {
     ).toBeInTheDocument();
   });
 
-  it('solicita entrada e permite cancelar a solicitação pendente', async () => {
+  it('solicita entrada e mostra a solicitação enviada', async () => {
     const user = userEvent.setup();
     renderPage();
 
     const raizes = await teamCard('Raízes do Futuro');
     await user.click(raizes.getByRole('button', { name: /Solicitar entrada/ }));
-    const sent = await raizes.findByRole('button', { name: /Solicitação enviada/ });
-
-    await user.click(sent);
-    const dialog = await screen.findByRole('dialog');
-    await user.click(within(dialog).getByRole('button', { name: 'Cancelar solicitação' }));
-
-    expect(await raizes.findByRole('button', { name: /Solicitar entrada/ })).toBeInTheDocument();
+    // A solicitação aguarda a liderança; o contrato não prevê cancelar.
+    expect(await raizes.findByRole('button', { name: 'Solicitação enviada' })).toBeDisabled();
   });
 
   it('verifica o código e mostra a equipe encontrada', async () => {

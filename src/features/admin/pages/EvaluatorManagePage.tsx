@@ -29,7 +29,7 @@ import {
   sameAssignments,
   toAssignmentItems,
 } from '../lib/evaluators';
-import { formatDate } from '../lib/regulations';
+import { formatDay, toDateInput } from '../lib/dates';
 import { STAGE_STATUS_LABEL, stageDays, stageStatus } from '../lib/stages';
 import type {
   AdminCourse,
@@ -39,6 +39,8 @@ import type {
   EvaluatorAssignmentItem,
   Stage,
 } from '../types';
+
+const formatDate = (iso: string) => formatDay(toDateInput(iso));
 
 /** Vínculo, convite e atribuições de um avaliador (Figma: "Avaliadores - gerenciar"). */
 export function EvaluatorManagePage() {

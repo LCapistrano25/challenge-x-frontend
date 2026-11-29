@@ -89,7 +89,6 @@ export interface ProjectDraft extends ProjectDetails {
   title?: string | null;
   summary?: string | null;
   objective?: string | null;
-  saved_at?: string;
 }
 
 /** Item de ProjectOptions.challenges (PublicChallenge). */

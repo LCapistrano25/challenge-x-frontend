@@ -1,7 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { notificationsKey } from '@/features/notifications';
 import {
-  cancelJoinRequest,
   createJoinRequest,
   createTeam,
   fetchAvailableTeams,
@@ -80,16 +79,6 @@ export function useCreateJoinRequest() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: createJoinRequest,
-    onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: myPendingJoinRequestsKey });
-    },
-  });
-}
-
-export function useCancelJoinRequest() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: cancelJoinRequest,
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: myPendingJoinRequestsKey });
     },

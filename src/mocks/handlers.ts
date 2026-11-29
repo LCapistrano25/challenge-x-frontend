@@ -67,7 +67,6 @@ import type {
   DeliverableItem,
   DeliverableVersion,
   Project,
-  ProjectDraft,
   StageDeliverable,
 } from '@/features/projects';
 import type { DeliverableSubmissionItem, EvaluationWrite } from '@/features/deliveries';
@@ -76,11 +75,9 @@ import { buildProjectScores } from './fixtures/scores';
 import { buildEvaluationSetup, toStageCriteria } from './fixtures/evaluation-setup';
 import {
   ADMIN_COURSES,
-  SAMPLE_PDF,
   buildAdminTeams as buildRegistryTeams,
   buildCatalog,
   buildEditionEvaluators,
-  buildRegulations,
   personOf,
   type CatalogPerson,
 } from './fixtures/admin-registry';
@@ -89,7 +86,6 @@ import type {
   EditionEvaluator,
   EvaluatorAssignmentItem,
   EvaluatorInvitationCreate,
-  Regulation,
   Stage,
   StageCreate,
   StageCriteriaItem,
@@ -262,15 +258,13 @@ function resetMyTeams() {
 }
 resetMyTeams();
 
-// Cadastro do projeto (task #12): projetos cadastrados e rascunhos por equipe.
+// Cadastro do projeto (task #12): projetos cadastrados por equipe.
 let teamProjects = new Map<number, Project>();
-let projectDrafts = new Map<number, ProjectDraft>();
 // Projeto da equipe (task #13): entregas por etapa de cada projeto.
 let projectDeliverables = new Map<number, StageDeliverable[]>();
 
 function resetProjects() {
   teamProjects = new Map([[PROJECT_TEAM_ID, buildSeededProject()]]);
-  projectDrafts = new Map();
   projectDeliverables = new Map([[SEEDED_PROJECT_ID, buildDeliverables({ seeded: true })]]);
 }
 resetProjects();
@@ -375,60 +369,16 @@ let emailDomains = [
 let evaluationSetup = buildEvaluationSetup();
 let nextSetupId = 900;
 
-// Editais e avaliadores externos (task #24).
-let regulations = buildRegulations(evaluationSetup.editions);
+// Avaliadores externos (task #24).
 let editionEvaluators = buildEditionEvaluators();
 let extraEvaluators: CatalogPerson[] = [];
 const adminTeams = buildRegistryTeams();
 let nextRegistryId = 2000;
 
 function resetRegistry() {
-  regulations = buildRegulations(evaluationSetup.editions);
   editionEvaluators = buildEditionEvaluators();
   extraEvaluators = [];
   nextRegistryId = 2000;
-}
-
-const editionRef = (editionId: number) => {
-  const edition = evaluationSetup.editions.find((e) => e.id === editionId)!;
-  return {
-    id: edition.id,
-    year: edition.year,
-    semester: edition.semester,
-    name: edition.name,
-    status: edition.status,
-  };
-};
-
-/** Mantém a situação da edição atualizada nas versões (ela muda ao publicar). */
-const withEdition = (regulation: Regulation): Regulation => ({
-  ...regulation,
-  edition: editionRef(regulation.edition.id),
-});
-
-/** Primeiros bytes do arquivo; o Blob do jsdom (testes) não tem text(). */
-function readHeader(file: Blob): Promise<string> {
-  return new Promise((resolve) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result ?? ''));
-    reader.onerror = () => resolve('');
-    reader.readAsText(file.slice(0, 5));
-  });
-}
-
-/** Valida o PDF enviado no multipart (mesmas regras do cliente). */
-async function checkPdf(file: FormDataEntryValue | null) {
-  if (!(file instanceof File)) return setupValidationError('file', 'Anexe o edital em PDF.');
-  if (!/\.pdf$/i.test(file.name)) {
-    return apiError(415, 'unsupported_file_type', 'Formato não aceito. Envie o edital em PDF.');
-  }
-  if (file.size > 10 * 1024 * 1024) {
-    return apiError(413, 'file_too_large', 'O arquivo passa do limite de 10 MB.');
-  }
-  if ((await readHeader(file)) !== '%PDF-') {
-    return apiError(415, 'unsupported_file_type', 'O arquivo não é um PDF válido.');
-  }
-  return null;
 }
 
 const evaluatorLink = (editionId: number, userId: number) =>
@@ -938,21 +888,6 @@ export const handlers = [
     const status = new URL(request.url).searchParams.get('status');
     return HttpResponse.json(joinRequests.filter((r) => !status || r.status === status));
   }),
-  // PROPOSTA (ainda não está no openapi): cancelamento pelo próprio aluno.
-  http.post('*/api/join-requests/:joinRequestId/cancel', ({ params }) => {
-    const joinRequest = joinRequests.find((r) => r.id === Number(params.joinRequestId));
-    if (!joinRequest) return apiError(404, 'not_found', 'Solicitação não encontrada.');
-    if (joinRequest.status !== 'PENDING') {
-      return apiError(409, 'request_not_pending', 'A solicitação não está pendente.');
-    }
-    const cancelled: JoinRequest = {
-      ...joinRequest,
-      status: 'CANCELLED',
-      responded_at: new Date().toISOString(),
-    };
-    joinRequests = joinRequests.map((r) => (r.id === cancelled.id ? cancelled : r));
-    return HttpResponse.json(cancelled);
-  }),
 
   // Minha equipe (task #11) — formatos de docs/api/openapi.yaml (+ propostas marcadas).
   http.get('*/api/teams/:teamId', ({ params }) => {
@@ -1039,23 +974,6 @@ export const handlers = [
     teamInvitations = [invitation, ...teamInvitations];
     return HttpResponse.json(invitation, { status: 201 });
   }),
-  // PROPOSTA (ainda não está no openapi): o líder cancela um convite pendente.
-  http.post('*/api/invitations/:invitationId/cancel', ({ params }) => {
-    const invitation = teamInvitations.find((i) => i.id === Number(params.invitationId));
-    if (!invitation) return apiError(404, 'not_found', 'Convite não encontrado.');
-    const found = viewerTeam(invitation.team.id, { leader: true });
-    if ('error' in found) return found.error;
-    if (invitation.status !== 'PENDING') {
-      return apiError(409, 'invitation_not_pending', 'O convite não está pendente.');
-    }
-    const cancelled: Invitation = {
-      ...invitation,
-      status: 'CANCELLED',
-      responded_at: new Date().toISOString(),
-    };
-    teamInvitations = teamInvitations.map((i) => (i.id === cancelled.id ? cancelled : i));
-    return HttpResponse.json(cancelled);
-  }),
   http.get('*/api/teams/:teamId/join-requests', ({ params, request }) => {
     const found = viewerTeam(params.teamId, { leader: true });
     if ('error' in found) return found.error;
@@ -1099,18 +1017,6 @@ export const handlers = [
     };
     receivedJoinRequests = receivedJoinRequests.map((r) => (r.id === answered.id ? answered : r));
     return HttpResponse.json(answered);
-  }),
-  // PROPOSTA (ainda não está no openapi): o líder remove um integrante.
-  http.delete('*/api/teams/:teamId/members/:memberId', ({ params }) => {
-    const found = viewerTeam(params.teamId, { leader: true });
-    if ('error' in found) return found.error;
-    const target = found.team.members.find((m) => m.id === Number(params.memberId));
-    if (!target) return apiError(404, 'not_found', 'Integrante não encontrado.');
-    if (target.id === found.member.id) {
-      return apiError(400, 'validation_error', 'Para sair da equipe, use a opção de saída.');
-    }
-    saveTeam({ ...found.team, members: found.team.members.filter((m) => m.id !== target.id) });
-    return new HttpResponse(null, { status: 204 });
   }),
   http.post('*/api/teams/:teamId/leadership-transfer', async ({ params, request }) => {
     const found = viewerTeam(params.teamId, { leader: true });
@@ -1288,7 +1194,6 @@ export const handlers = [
       updated_by: { user_id: found.member.student.user_id, name: found.member.student.name },
     };
     teamProjects.set(found.team.id, project);
-    projectDrafts.delete(found.team.id);
     return HttpResponse.json(project);
   }),
   http.put('*/api/teams/:teamId/project/category', async ({ params, request }) => {
@@ -1318,25 +1223,6 @@ export const handlers = [
     };
     teamProjects.set(found.team.id, project);
     return HttpResponse.json(project);
-  }),
-  // PROPOSTA (ainda não está no openapi): rascunho do cadastro.
-  http.get('*/api/teams/:teamId/project/draft', ({ params }) => {
-    const found = viewerTeam(params.teamId, { leader: true });
-    if ('error' in found) return found.error;
-    const draft = projectDrafts.get(found.team.id);
-    return draft
-      ? HttpResponse.json(draft)
-      : apiError(404, 'not_found', 'A equipe não tem rascunho salvo.');
-  }),
-  http.put('*/api/teams/:teamId/project/draft', async ({ params, request }) => {
-    const found = viewerTeam(params.teamId, { leader: true });
-    if ('error' in found) return found.error;
-    const draft = {
-      ...((await request.json()) as ProjectDraft),
-      saved_at: new Date().toISOString(),
-    };
-    projectDrafts.set(found.team.id, draft);
-    return HttpResponse.json(draft);
   }),
   // Projeto da equipe (task #13) — GET confirmado (RF31); POST proposto (P-23, P-43).
   http.get('*/api/projects/:projectId/deliverables', ({ params }) => {
@@ -1861,170 +1747,6 @@ export const handlers = [
     );
     return HttpResponse.json(updated);
   }),
-  // --- Editais (task #24; proposta P-E1 a P-E5) ---
-  http.get('*/api/admin/regulations', ({ request }) => {
-    const denied = adminOnly();
-    if (denied) return denied;
-    const url = new URL(request.url);
-    const editionId = url.searchParams.get('edition_id');
-    const status = url.searchParams.get('status');
-    const search = (url.searchParams.get('search') ?? '').toLowerCase();
-    return HttpResponse.json(
-      regulations
-        .filter((r) => !editionId || r.edition.id === Number(editionId))
-        .filter((r) => !status || r.status === status)
-        .filter((r) => !search || r.title.toLowerCase().includes(search))
-        .map(withEdition),
-    );
-  }),
-  http.get('*/api/admin/regulations/:regulationId', ({ params }) => {
-    const denied = adminOnly();
-    if (denied) return denied;
-    const found = regulations.find((r) => r.id === Number(params.regulationId));
-    return found
-      ? HttpResponse.json(withEdition(found))
-      : apiError(404, 'not_found', 'Edital não encontrado.');
-  }),
-  http.get('*/api/admin/regulations/:regulationId/file', ({ params }) => {
-    const denied = adminOnly();
-    if (denied) return denied;
-    const found = regulations.find((r) => r.id === Number(params.regulationId));
-    if (!found) return apiError(404, 'not_found', 'Edital não encontrado.');
-    return new HttpResponse(SAMPLE_PDF, {
-      headers: {
-        'Content-Type': 'application/pdf',
-        'Content-Disposition': `attachment; filename="${found.file.name}"`,
-      },
-    });
-  }),
-  http.post('*/api/admin/editions/:editionId/regulations', async ({ params, request }) => {
-    const editionId = Number(params.editionId);
-    const denied = adminOnly();
-    if (denied) return denied;
-    const edition = evaluationSetup.editions.find((e) => e.id === editionId);
-    if (!edition) return apiError(404, 'not_found', 'Edição não encontrada.');
-    if (edition.status === 'CLOSED') {
-      return apiError(409, 'edition_closed', 'A edição está encerrada e não pode ser alterada.');
-    }
-    if (regulations.some((r) => r.edition.id === editionId && r.status === 'DRAFT')) {
-      return apiError(409, 'draft_exists', 'Já existe uma minuta em aberto nesta edição.');
-    }
-    const form = await request.formData();
-    const title = String(form.get('title') ?? '').trim();
-    const description = String(form.get('description') ?? '').trim();
-    if (!title) return setupValidationError('title', 'Informe o título do edital.');
-    if (!description) return setupValidationError('description', 'Informe a descrição.');
-    const file = form.get('file');
-    const invalid = await checkPdf(file);
-    if (invalid) return invalid;
-    const pdf = file as File;
-    const versions = regulations.filter((r) => r.edition.id === editionId).map((r) => r.version);
-    const now = new Date().toISOString();
-    const created: Regulation = {
-      id: nextRegistryId++,
-      edition: editionRef(editionId),
-      title,
-      description,
-      version: versions.length ? Math.max(...versions) + 1 : 1,
-      status: 'DRAFT',
-      file: { name: pdf.name, size_bytes: pdf.size, url: '' },
-      created_at: now,
-      updated_at: now,
-      published_at: null,
-      published_by: null,
-    };
-    created.file.url = `/api/admin/regulations/${created.id}/file`;
-    regulations = [created, ...regulations];
-    return HttpResponse.json(created, { status: 201 });
-  }),
-  http.patch('*/api/admin/regulations/:regulationId', async ({ params, request }) => {
-    const denied = adminOnly();
-    if (denied) return denied;
-    const existing = regulations.find((r) => r.id === Number(params.regulationId));
-    if (!existing) return apiError(404, 'not_found', 'Edital não encontrado.');
-    if (existing.status !== 'DRAFT') {
-      return apiError(
-        409,
-        'regulation_published',
-        'A versão publicada é preservada; crie uma nova versão para alterar.',
-      );
-    }
-    const form = await request.formData();
-    const file = form.get('file');
-    if (file) {
-      const invalid = await checkPdf(file);
-      if (invalid) return invalid;
-    }
-    const updated: Regulation = {
-      ...existing,
-      title: String(form.get('title') ?? existing.title).trim() || existing.title,
-      description:
-        String(form.get('description') ?? existing.description).trim() || existing.description,
-      file:
-        file instanceof File
-          ? { ...existing.file, name: file.name, size_bytes: file.size }
-          : existing.file,
-      updated_at: new Date().toISOString(),
-    };
-    regulations = regulations.map((r) => (r.id === updated.id ? updated : r));
-    return HttpResponse.json(withEdition(updated));
-  }),
-  http.post('*/api/admin/regulations/:regulationId/publish', ({ params }) => {
-    const denied = adminOnly();
-    if (denied) return denied;
-    const existing = regulations.find((r) => r.id === Number(params.regulationId));
-    if (!existing) return apiError(404, 'not_found', 'Edital não encontrado.');
-    if (existing.status !== 'DRAFT') {
-      return apiError(409, 'regulation_not_draft', 'Somente minutas podem ser publicadas.');
-    }
-    const editionId = existing.edition.id;
-    const edition = evaluationSetup.editions.find((e) => e.id === editionId)!;
-    if (edition.status === 'CLOSED') {
-      return apiError(409, 'edition_closed', 'A edição está encerrada e não pode ser alterada.');
-    }
-    if (edition.status === 'SETUP') {
-      const total = evaluationSetup.stages
-        .filter((s) => s.edition_id === editionId && s.scored)
-        .reduce((sum, s) => sum + cents(s.max_score), 0);
-      const pending = editionEvaluators.some(
-        (e) => e.edition_id === editionId && e.invitation?.status !== 'ACCEPTED',
-      );
-      if (total !== 1000 || pending) {
-        return apiError(
-          409,
-          'edition_not_ready',
-          'A edição ainda tem pendências de configuração para publicar.',
-        );
-      }
-    }
-    const now = new Date().toISOString();
-    const published: Regulation = {
-      ...existing,
-      status: 'PUBLISHED',
-      published_at: now,
-      published_by: sessionRef(),
-      updated_at: now,
-    };
-    regulations = regulations.map((r) => {
-      if (r.id === published.id) return published;
-      if (r.edition.id === editionId && r.status === 'PUBLISHED') {
-        return { ...r, status: 'SUPERSEDED' as const, updated_at: now };
-      }
-      return r;
-    });
-    evaluationSetup.editions = evaluationSetup.editions.map((e) =>
-      e.id === editionId
-        ? {
-            ...e,
-            status: 'PUBLISHED' as const,
-            published_at: e.published_at ?? now,
-            regulation_url: published.file.url,
-          }
-        : e,
-    );
-    return HttpResponse.json(withEdition(published));
-  }),
-
   // --- Avaliadores externos (task #24) ---
   http.get('*/api/admin/editions/:editionId/evaluators', ({ params }) => {
     const denied = adminOnly();

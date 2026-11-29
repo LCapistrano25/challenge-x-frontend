@@ -50,15 +50,6 @@ export async function createInvitation(
   return data;
 }
 
-/**
- * PROPOSTA (ainda não está no openapi): o líder cancela um convite PENDING. O enum
- * InvitationStatus já prevê CANCELLED, mas não há rota. Mesmo padrão de /respond.
- */
-export async function cancelInvitation(invitationId: number): Promise<Invitation> {
-  const { data } = await http.post<Invitation>(`/api/invitations/${invitationId}/cancel`);
-  return data;
-}
-
 /* --- Solicitações de entrada (RF25) --- */
 
 /** GET /api/teams/{team_id}/join-requests — teamsListJoinRequests (somente o líder). */
@@ -85,14 +76,6 @@ export async function respondJoinRequest(
 }
 
 /* --- Integrantes, liderança e saída --- */
-
-/**
- * PROPOSTA (ainda não está no openapi): o líder remove um integrante ("Remover" no Figma).
- * Encerra o vínculo (left_at, active=false), como na saída voluntária (RF26).
- */
-export async function removeMember(teamId: number, memberId: number): Promise<void> {
-  await http.delete(`/api/teams/${teamId}/members/${memberId}`);
-}
 
 /** POST /api/teams/{team_id}/leadership-transfer — teamsTransferLeadership (RF27). */
 export async function transferLeadership(teamId: number, memberId: number): Promise<Team> {

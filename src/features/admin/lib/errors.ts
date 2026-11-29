@@ -10,9 +10,7 @@ const MESSAGES: Record<string, string> = {
   stage_criteria_sum_mismatch: 'A soma dos critérios não confere com a pontuação da etapa.',
   tiebreak_order_taken: 'Já existe critério nesta posição de desempate.',
   // Editais e avaliadores (task #24; códigos da proposta em docs/api/propostas).
-  regulation_published: 'A versão publicada é preservada; crie uma nova versão para alterar.',
   draft_exists: 'Já existe uma minuta em aberto nesta edição; edite-a ou publique-a antes.',
-  regulation_not_draft: 'Somente minutas podem ser publicadas.',
   edition_not_ready: 'A edição ainda tem pendências de configuração para publicar.',
   unsupported_file_type: 'Formato não aceito. Envie o edital em PDF.',
   file_too_large: 'O arquivo passa do limite de 10 MB.',

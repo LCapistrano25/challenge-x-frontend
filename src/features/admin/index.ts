@@ -10,10 +10,6 @@ export { EditionDetailPage } from './pages/EditionDetailPage';
 export { TeachersPage } from './pages/TeachersPage';
 export type { Teacher, TeacherUpdate } from './api/teachers.api';
 export { StageFormPage } from './pages/StageFormPage';
-export { RegulationsPage } from './pages/RegulationsPage';
-export { RegulationFormPage } from './pages/RegulationFormPage';
-export { RegulationViewPage } from './pages/RegulationViewPage';
-export { RegulationPublishPage } from './pages/RegulationPublishPage';
 export { EvaluatorsPage } from './pages/EvaluatorsPage';
 export { EvaluatorInvitePage } from './pages/EvaluatorInvitePage';
 export { EvaluatorManagePage } from './pages/EvaluatorManagePage';
@@ -58,7 +54,6 @@ export type {
   EvaluatorInvitationCreate,
   ExternalEvaluator,
   InvitationStatus,
-  Regulation,
 } from './types';
 export type { Category, Challenge, Sdg } from './api/editions.api';
 export { UsersPage } from './pages/UsersPage';

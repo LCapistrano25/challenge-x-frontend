@@ -2,7 +2,6 @@ import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
 import { getApiError } from '@/shared/lib/api-error';
 import {
-  cancelJoinRequest,
   createJoinRequest,
   createTeam,
   fetchAvailableTeams,
@@ -47,9 +46,6 @@ describe('teams.api (API simulada)', () => {
 
     const pending = await fetchMyJoinRequests('PENDING');
     expect(pending.map((r) => r.team.id)).toEqual(expect.arrayContaining([21, 23]));
-
-    expect((await cancelJoinRequest(request.id)).status).toBe('CANCELLED');
-    expect((await fetchMyJoinRequests('PENDING')).map((r) => r.team.id)).not.toContain(21);
   });
 
   it('cria a equipe e recusa nome repetido', async () => {

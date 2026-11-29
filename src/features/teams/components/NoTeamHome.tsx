@@ -89,9 +89,7 @@ export interface InvitationsCardProps {
   formationDeadline: string | null;
   /** Convite com resposta em andamento (desabilita os botões dele). */
   busyInvitationId?: number | null;
-  cancellingRequest?: boolean;
   onRespond: (invitation: Invitation, status: 'ACCEPTED' | 'DECLINED') => void;
-  onCancelRequest: (request: JoinRequest) => void;
 }
 
 /** Figma 551:11784 — "Convites e solicitações". */
@@ -100,9 +98,7 @@ export function InvitationsCard({
   sentRequest,
   formationDeadline,
   busyInvitationId,
-  cancellingRequest,
   onRespond,
-  onCancelRequest,
 }: InvitationsCardProps) {
   return (
     <section className={styles.card} aria-labelledby="invitations-title">
@@ -176,14 +172,6 @@ export function InvitationsCard({
             </p>
             <p className={styles.caption}>{describeSentRequest(sentRequest)}</p>
           </div>
-          <Button
-            variant="ghost"
-            size="large"
-            loading={cancellingRequest}
-            onClick={() => onCancelRequest(sentRequest)}
-          >
-            Cancelar solicitação
-          </Button>
         </div>
       )}
     </section>

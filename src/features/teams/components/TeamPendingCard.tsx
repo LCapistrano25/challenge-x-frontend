@@ -1,6 +1,6 @@
 import { Fragment } from 'react';
 import { Avatar, Button, notify } from '@/shared/ui';
-import { useCancelInvitation, useRespondJoinRequest } from '../hooks/useMyTeam';
+import { useRespondJoinRequest } from '../hooks/useMyTeam';
 import {
   describeInvitationMeta,
   describeJoinRequestMeta,
@@ -15,7 +15,7 @@ export interface TeamPendingCardProps {
   teamId: number;
   joinRequests: JoinRequest[];
   invitations: Invitation[];
-  /** Aprovar exige formação aberta e vaga; recusar e cancelar seguem liberados. */
+  /** Aprovar exige formação aberta e vaga; recusar segue liberado. */
   approveDisabled?: boolean;
   loading?: boolean;
 }
@@ -29,7 +29,6 @@ export function TeamPendingCard({
   loading,
 }: TeamPendingCardProps) {
   const respond = useRespondJoinRequest(teamId);
-  const cancel = useCancelInvitation(teamId);
   const total = joinRequests.length + invitations.length;
 
   function answer(request: JoinRequest, status: 'APPROVED' | 'REJECTED') {
@@ -48,16 +47,7 @@ export function TeamPendingCard({
     );
   }
 
-  function cancelInvitation(invitation: Invitation) {
-    cancel.mutate(invitation.id, {
-      onSuccess: () => notify.success(`Convite para ${invitationLabel(invitation)} cancelado.`),
-      onError: (error) =>
-        notify.error(describeMyTeamError(error, 'Não foi possível cancelar o convite.')),
-    });
-  }
-
   const busyRequest = respond.isPending ? respond.variables?.id : undefined;
-  const busyInvitation = cancel.isPending ? cancel.variables : undefined;
 
   return (
     <section className={styles.card} aria-labelledby="team-pending">
@@ -126,16 +116,6 @@ export function TeamPendingCard({
                     </span>
                   </div>
                 </div>
-                <Button
-                  variant="ghost"
-                  size="large"
-                  className={styles.action}
-                  onClick={() => cancelInvitation(invitation)}
-                  loading={busyInvitation === invitation.id}
-                  aria-label={`Cancelar convite para ${invitationLabel(invitation)}`}
-                >
-                  Cancelar
-                </Button>
               </li>
             </Fragment>
           ))}

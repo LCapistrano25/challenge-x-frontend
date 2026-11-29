@@ -108,40 +108,6 @@ export interface StageCriteriaItem {
 /* Editais (RF09) — contrato proposto: docs/api/propostas/editais-e-avaliadores.md             */
 /* ------------------------------------------------------------------------------------------ */
 
-/** Situação da versão do edital: minuta, publicada ou substituída por uma versão mais nova. */
-export type RegulationStatus = 'DRAFT' | 'PUBLISHED' | 'SUPERSEDED';
-
-/** Edição resumida, como em EditionSummary. */
-export interface EditionRef {
-  id: number;
-  year: number;
-  semester: 1 | 2;
-  name: string | null;
-  status: AdminEditionStatus;
-}
-
-export interface RegulationFile {
-  name: string;
-  size_bytes: number;
-  /** Download autenticado do PDF (GET). */
-  url: string;
-}
-
-/** Versão de edital (proposta). A versão publicada nunca é alterada. */
-export interface Regulation {
-  id: number;
-  edition: EditionRef;
-  title: string;
-  description: string;
-  version: number;
-  status: RegulationStatus;
-  file: RegulationFile;
-  created_at: string;
-  updated_at: string;
-  published_at: string | null;
-  published_by: { id: number; name: string } | null;
-}
-
 /* ------------------------------------------------------------------------------------------ */
 /* Avaliadores externos (RF11)                                                                 */
 /* ------------------------------------------------------------------------------------------ */
@@ -216,6 +182,15 @@ export interface EditionEvaluatorUpdate {
   course_id?: number | null;
   specialty?: string | null;
   active?: boolean;
+}
+
+/** Edição resumida, como em EditionSummary. */
+export interface EditionRef {
+  id: number;
+  year: number;
+  semester: 1 | 2;
+  name: string | null;
+  status: AdminEditionStatus;
 }
 
 /** ExternalEvaluatorAdmin (GET /api/admin/external-evaluators). */

@@ -17,7 +17,6 @@ import {
   useCreateLeadershipRequest,
   useLeadershipRequests,
   useLeaveTeam,
-  useRemoveMember,
   useTeam,
   useTeamInvitations,
   useTeamJoinRequests,
@@ -45,7 +44,7 @@ import {
   getFormationWindow,
   type FormationWindow,
 } from '../lib/team-formation';
-import type { Team, TeamMember } from '../types';
+import type { Team } from '../types';
 import styles from '../components/MyTeam.module.css';
 
 const SUBTITLE: Record<TeamViewMode, string> = {
@@ -165,7 +164,6 @@ function MyTeamContent({ team, mode, formation, maxMembers }: MyTeamContentProps
   const invitations = useTeamInvitations(team.id, { enabled: leader });
   const joinRequests = useTeamJoinRequests(team.id, { enabled: leader });
   const leadershipRequests = useLeadershipRequests(team.id, { enabled: leaderless });
-  const removeMember = useRemoveMember(team.id);
   const leaveTeam = useLeaveTeam(team.id);
   const requestLeadership = useCreateLeadershipRequest(team.id);
 
@@ -175,7 +173,6 @@ function MyTeamContent({ team, mode, formation, maxMembers }: MyTeamContentProps
   const [leaveBelowMinMsg, setLeaveBelowMinMsg] = useState<string | null>(null);
   const [mustTransferOpen, setMustTransferOpen] = useState(false);
   const [leadershipOpen, setLeadershipOpen] = useState(false);
-  const [removing, setRemoving] = useState<TeamMember | null>(null);
 
   const currentLeader = findLeader(team);
   const self = useMemo(
@@ -246,21 +243,6 @@ function MyTeamContent({ team, mode, formation, maxMembers }: MyTeamContentProps
     });
   }
 
-  function confirmRemove() {
-    if (!removing) return;
-    const member = removing;
-    removeMember.mutate(member.id, {
-      onSuccess: () => {
-        notify.success(`${member.student.name} foi removido da equipe.`);
-        setRemoving(null);
-      },
-      onError: (error) => {
-        setRemoving(null);
-        notify.error(describeMyTeamError(error, 'Não foi possível remover o integrante.'));
-      },
-    });
-  }
-
   function confirmLeadershipRequest(justification?: string) {
     requestLeadership.mutate(justification ?? '', {
       onSuccess: () => {
@@ -304,8 +286,6 @@ function MyTeamContent({ team, mode, formation, maxMembers }: MyTeamContentProps
             maxMembers={maxMembers}
             selfMemberId={self?.id}
             manage={leader}
-            removeDisabled={leaveLocked || removeMember.isPending}
-            onRemove={setRemoving}
           />
           {leader && (
             <LeaderPermissionsCard
@@ -386,16 +366,6 @@ function MyTeamContent({ team, mode, formation, maxMembers }: MyTeamContentProps
               setMustTransferOpen(false);
               setTransferOpen(true);
             }}
-          />
-          <ConfirmDialog
-            open={removing !== null}
-            onOpenChange={(open) => !open && setRemoving(null)}
-            title={`Remover ${removing?.student.name ?? 'integrante'}?`}
-            description="O estudante deixará a equipe e a vaga ficará disponível. Os envios já feitos continuam vinculados à equipe."
-            confirmLabel="Remover"
-            tone="danger"
-            loading={removeMember.isPending}
-            onConfirm={confirmRemove}
           />
         </>
       )}
