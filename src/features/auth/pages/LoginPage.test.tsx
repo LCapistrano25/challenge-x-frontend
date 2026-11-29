@@ -166,8 +166,7 @@ describe('LoginPage: administrador', () => {
     fireEvent.change(screen.getByLabelText('Senha'), { target: { value: '123456' } });
     fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
 
-    // /admin é lazy: a primeira carga do módulo da área passa do 1 s padrão do waitFor.
-    await waitFor(() => expect(router.state.location.pathname).toBe('/admin'), { timeout: 10_000 });
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin'));
   });
 
   it('avaliador não entra pelo /admin/login', async () => {
