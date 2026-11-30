@@ -89,6 +89,7 @@ import type {
   StageCriteriaItem,
 } from '@/features/admin';
 import { buildFinalistsMock, resetFinalists } from './fixtures/finalists';
+import { adminFinalPhaseHandlers, resetFinalPhaseMock } from './fixtures/admin-final-phase';
 import type { MemberNoteCreate } from '@/features/evaluations';
 import { adminOpsHandlers, resetAdminOpsMock } from './admin-ops';
 import type { SupportTicket, SupportTicketCreate } from '@/features/support';
@@ -1839,6 +1840,7 @@ export const handlers = [
 
   ...adminEditionHandlers({ setup: () => evaluationSetup, courses, deny: adminOnly }),
   ...adminTeacherHandlers({ courses, deny: adminOnly }),
+  ...adminFinalPhaseHandlers(adminOnly),
   // Por último: as rotas genéricas /api/admin/{kind} não podem cobrir as específicas.
   ...adminOpsHandlers,
 ];
@@ -1848,6 +1850,7 @@ export function resetMockSession() {
   session = null;
   resetTeacherMock();
   resetFinalists();
+  resetFinalPhaseMock();
   resetAdminTeamsMock();
   for (const email of Object.keys(users)) delete users[email];
   Object.assign(users, structuredClone(initialUsers));

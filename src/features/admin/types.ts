@@ -212,3 +212,40 @@ export interface AdminTeamListItem {
 export interface TeamDisqualifyInput {
   reason: string;
 }
+
+/* --- Fase final: formulário dos avaliadores externos e resultado --- */
+
+/** FinalFormWrite — PUT /api/admin/editions/{edition_id}/final-form */
+export interface FinalFormWrite {
+  title: string | null;
+  questions: {
+    order: number;
+    prompt: string;
+    kind: 'SCORE' | 'CONCEPT' | 'TEXT';
+    max_score: string | null;
+  }[];
+}
+
+/** ResultRow */
+export interface ResultRow {
+  project: { id: number; title: string };
+  team: { id: number; name: string; code: string };
+  course: { id: number; name: string };
+  category: { id: number; name: string } | null;
+  /** Decimal em texto, 0 a 10. */
+  final_score: string;
+  course_rank: number;
+  finalist: boolean;
+  category_rank: number | null;
+  award: 1 | 2 | 3 | null;
+}
+
+export type ResultExclusionReason = 'DISQUALIFIED' | 'NO_CHALLENGE' | 'PENDING_SCORE';
+
+/** EditionResults */
+export interface EditionResults {
+  edition_id: number;
+  approved_at: string | null;
+  results: ResultRow[];
+  excluded: { project_id: number; team_id: number; reason: ResultExclusionReason }[];
+}

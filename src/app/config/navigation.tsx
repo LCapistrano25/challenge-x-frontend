@@ -4,7 +4,9 @@ import {
   IconArchive,
   IconBoard,
   IconCalendar,
+  IconCheckCircle,
   IconClipboard,
+  IconFile,
   IconFlag,
   IconHome,
   IconUser,
@@ -144,5 +146,7 @@ export const NAV_ITEMS: Record<NavigationProfile, NavItem[]> = {
     { to: '/admin/etapas', label: 'Etapas', icon: <IconCalendar /> },
     { to: '/admin/criterios-rubricas', label: 'Critérios e rubricas', icon: <IconClipboard /> },
     { to: '/admin/avaliadores', label: 'Avaliadores externos', icon: <IconUserCheck /> },
+    { to: '/admin/avaliacao-final', label: 'Avaliação final', icon: <IconFile /> },
+    { to: '/admin/resultado', label: 'Resultado', icon: <IconCheckCircle /> },
   ],
 };
