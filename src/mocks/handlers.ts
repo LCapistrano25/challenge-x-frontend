@@ -706,11 +706,9 @@ export const handlers = [
   http.get('*/api/teams', ({ request }) => {
     const url = new URL(request.url);
     const search = normalize(url.searchParams.get('search') ?? '').trim();
-    const area = url.searchParams.get('interest_area');
     const items = mockTeams
       .map(toTeamListing)
       .filter((team) => team.available_slots > 0)
-      .filter((team) => !area || team.interest_area === area)
       .filter((team) => {
         if (!search) return true;
         const text = [

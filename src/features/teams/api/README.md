@@ -20,13 +20,7 @@ Implementar chamadas usando `http` de `@/shared/lib/http`. Consultar `docs/API-I
 
 O Figma pede dados que o contrato ainda não tem. A tela já trata a ausência deles:
 
-1. **`TeamCreate.interest_area` e `TeamCreate.description`** — área de interesse (obrigatória) e apresentação (até 300 caracteres). Hoje o schema tem `additionalProperties: false`; o front já envia os dois campos.
-2. **`TeamListing.description`, `TeamListing.interest_area` e `TeamListing.leader`** (`{ name, course }`) — apresentação, área e líder no cartão. Sem `leader`, o cartão mostra "Equipe <código>".
-3. **Parâmetro `interest_area` em `GET /api/teams`** — filtro "Área de interesse". Lista de valores em `lib/team-formation.ts` (`InterestArea`), a confirmar.
-4. **Cancelamento da solicitação pelo aluno** — `RequestStatus` já tem `CANCELLED`, mas não há rota. Sugestão: `POST /api/join-requests/{join_request_id}/cancel`, 409 `request_not_pending` se não estiver PENDING.
-5. **Busca por código** — confirmar que `search` de `GET /api/teams` também procura em `Team.code` (ou criar uma rota de consulta por código).
-6. **Ordenação de `GET /api/teams`** — o Figma mostra "Mais recentes primeiro"; definir a ordenação padrão (`-created_at`).
-7. **Limite de nome** — o Figma limita o nome a 60 caracteres; o `TeamCreate.name` aceita 150.
+1 a 3. Respondidas pelo back-end em 29/11 (issue challenge-x-api#338): área de interesse e descrição não entram; `TeamListing.leader` entra. 4. **Cancelamento da solicitação pelo aluno** — `RequestStatus` já tem `CANCELLED`, mas não há rota. Sugestão: `POST /api/join-requests/{join_request_id}/cancel`, 409 `request_not_pending` se não estiver PENDING. 5. **Busca por código** — confirmar que `search` de `GET /api/teams` também procura em `Team.code` (ou criar uma rota de consulta por código). 6. **Ordenação de `GET /api/teams`** — o Figma mostra "Mais recentes primeiro"; definir a ordenação padrão (`-created_at`). 7. **Limite de nome** — o Figma limita o nome a 60 caracteres; o `TeamCreate.name` aceita 150.
 
 ### Erros tratados (409, schema `Error`)
 

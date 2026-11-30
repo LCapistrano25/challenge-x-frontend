@@ -1,6 +1,6 @@
 /**
  * Equipes simuladas para "Encontre sua equipe" (task #10), no formato de docs/api/openapi.yaml.
- * Campos marcados como PROPOSTA nos tipos (description, interest_area, leader) também aparecem
+ * Campos marcados como PROPOSTA nos tipos (description, leader) também aparecem
  * aqui para a tela ficar igual ao Figma; não são contrato aprovado.
  */
 import type { Invitation, JoinRequest, TeamListing } from '@/features/teams';
@@ -33,7 +33,6 @@ export function buildMockTeams(): MockTeam[] {
       member_count: 4,
       courses: [AGRO, ES],
       description: 'Soluções digitais para aproximar a agricultura familiar da comunidade.',
-      interest_area: 'TECHNOLOGY',
       leader: { name: 'Marina Rocha', course: AGRO },
       created_at: daysAgo(1),
     },
@@ -44,7 +43,6 @@ export function buildMockTeams(): MockTeam[] {
       member_count: 5,
       courses: [ARQ, SI],
       description: 'Mapeamento colaborativo de espaços e serviços acessíveis no entorno do campus.',
-      interest_area: 'SOCIAL',
       leader: { name: 'Pedro Alves', course: ARQ },
       created_at: daysAgo(2),
     },
@@ -55,7 +53,6 @@ export function buildMockTeams(): MockTeam[] {
       member_count: 3,
       courses: [AMB, ADM],
       description: 'Redução de resíduos e incentivo ao consumo consciente na universidade.',
-      interest_area: 'ENVIRONMENT',
       leader: { name: 'Luiza Costa', course: AMB },
       created_at: daysAgo(3),
     },
@@ -67,7 +64,6 @@ export function buildMockTeams(): MockTeam[] {
       member_count: 6,
       courses: [PSI, ES],
       description: 'Apoio à saúde mental de estudantes com acolhimento digital.',
-      interest_area: 'HEALTH',
       leader: { name: 'Carla Nunes', course: PSI },
       created_at: daysAgo(4),
     },
@@ -82,7 +78,6 @@ export const toTeamListing = (team: MockTeam): TeamListing => ({
   available_slots: Math.max(0, MOCK_MAX_MEMBERS - team.member_count),
   courses: team.courses,
   description: team.description,
-  interest_area: team.interest_area,
   leader: team.leader,
 });
 

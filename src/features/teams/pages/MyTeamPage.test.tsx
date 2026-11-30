@@ -274,3 +274,29 @@ describe('MyTeamPage — mudancas-equipes', () => {
     expect(screen.getByRole('button', { name: 'Sair da equipe' })).toBeDisabled();
   });
 });
+
+describe('MyTeamPage — equipe desclassificada', () => {
+  it('avisa e não oferece ações de equipe', async () => {
+    const dashboard = buildStudentDashboard();
+    const team = {
+      ...dashboard.team!,
+      status: 'DISQUALIFIED',
+      disqualification_reason: 'Descumpriu o edital.',
+    };
+    server.use(
+      mswHttp.get('*/api/me/dashboard', () =>
+        HttpResponse.json({ ...dashboard, team, is_leader: true }),
+      ),
+      mswHttp.get('*/api/teams/:teamId', () => HttpResponse.json(team)),
+    );
+
+    renderPage();
+
+    expect(await screen.findByText('Equipe desclassificada')).toBeInTheDocument();
+    expect(screen.getByText(/Descumpriu o edital\./)).toBeInTheDocument();
+    expect(screen.queryByText(/A equipe pode ter até/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /Editar|Transferir|Sair|Convidar/ }),
+    ).not.toBeInTheDocument();
+  });
+});

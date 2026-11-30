@@ -30,7 +30,6 @@ function normalizeTeamListing(item: RawTeamListing): TeamListing {
     available_slots: item.available_slots ?? item.available_vacancies ?? 0,
     courses: Array.isArray(item.courses) ? item.courses : [],
     description: item.description ?? null,
-    interest_area: item.interest_area ?? null,
     leader: item.leader ?? null,
   };
 }
@@ -53,7 +52,6 @@ export async function fetchAvailableTeams(
   if (Array.isArray(data)) {
     const query = params.search?.trim() ?? '';
     const filtered = data.map(normalizeTeamListing).filter((team) => {
-      if (params.interest_area && team.interest_area !== params.interest_area) return false;
       if (!query) return true;
       const needle = normalizeText(query);
       return (
@@ -85,7 +83,6 @@ export async function fetchAvailableTeams(
 
 /**
  * POST /api/teams — teamsCreate (RF21). O criador vira LEADER e a API gera o código.
- * `interest_area` e `description` são PROPOSTA: o TeamCreate do openapi só tem `name`.
  */
 export async function createTeam(input: TeamCreate): Promise<Team> {
   const { data } = await http.post<Team>('/api/teams', input);

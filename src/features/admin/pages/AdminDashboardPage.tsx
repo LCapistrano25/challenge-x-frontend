@@ -17,7 +17,17 @@ const day = (iso: string) => formatDay(toDateInput(iso));
  */
 export function AdminDashboardPage() {
   const { user } = useAuth();
-  const { edition, editions, isLoading, isError, refetch } = useAdminEdition();
+  const {
+    edition: fallback,
+    selectedId,
+    editions,
+    isLoading,
+    isError,
+    refetch,
+  } = useAdminEdition();
+  // Sem escolha do usuário, o painel acompanha a edição em andamento, não a em configuração.
+  const edition =
+    (selectedId === null && editions.find((item) => item.status === 'PUBLISHED')) || fallback;
   const setup = useEvaluationSetup(edition?.id);
   const teams = useAdminTeams({ edition_id: edition?.id, page_size: 100 });
   usePageHeader('Painel Administrativo', 'Gestão da edição e acompanhamento geral.');

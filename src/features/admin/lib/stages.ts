@@ -168,8 +168,8 @@ export function stageToForm(stage: Stage, criterionIds: string[]): StageFormValu
   };
 }
 
-/** A etapa FINAL não compõe a nota (P-20); as demais são pontuadas. */
-export const isScoredKind = (kind: StageKind) => kind !== 'FINAL';
+/** Só a etapa de entrega compõe a nota; FORMATION e FINAL vão com `scored: false`. */
+export const isScoredKind = (kind: StageKind) => kind === 'SUBMISSION';
 
 export interface StageValidationContext {
   /** Demais etapas da edição (sem a que está sendo editada). */

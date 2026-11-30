@@ -66,6 +66,7 @@ export function useAdminEdition() {
   return {
     editions,
     edition,
+    selectedId,
     isLoading: query.isPending,
     isError: query.isError,
     error: query.error,

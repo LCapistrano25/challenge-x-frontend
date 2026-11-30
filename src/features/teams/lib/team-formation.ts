@@ -1,7 +1,6 @@
-import type { SelectOption } from '@/shared/ui';
 import { getApiError } from '@/shared/lib/api-error';
 import type { StageSchedule } from '@/shared/types/api';
-import type { InterestArea, TeamCreate, TeamListing } from '../types';
+import type { TeamCreate, TeamListing } from '../types';
 import { daysUntil } from './formation-deadline';
 
 /* --- Regras da formação (task #10) --- */
@@ -11,24 +10,6 @@ export const TEAM_NAME_MAX = 60;
 export const TEAM_DESCRIPTION_MAX = 300;
 /** Limite padrão de integrantes (Figma: "até 6 estudantes"). O valor real é Edition.max_members. */
 export const DEFAULT_MAX_MEMBERS = 6;
-
-const INTEREST_AREA_LABEL: Record<InterestArea, string> = {
-  TECHNOLOGY: 'Tecnologia',
-  HEALTH: 'Saúde e bem-estar',
-  EDUCATION: 'Educação',
-  ENVIRONMENT: 'Meio ambiente',
-  SOCIAL: 'Impacto social',
-  BUSINESS: 'Negócios e empreendedorismo',
-};
-
-export const INTEREST_AREA_OPTIONS: SelectOption[] = Object.entries(INTEREST_AREA_LABEL).map(
-  ([value, label]) => ({ value, label }),
-);
-
-export const isInterestArea = (value: string): value is InterestArea =>
-  value in INTEREST_AREA_LABEL;
-
-export const describeInterestArea = (area: InterestArea) => INTEREST_AREA_LABEL[area];
 
 /* --- Criar equipe --- */
 

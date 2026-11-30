@@ -22,8 +22,8 @@ export function LeaderPermissionsCard({
         Permissões e participação
       </h2>
       <p className={styles.text}>
-        Como líder, você pode editar a equipe, convidar e remover integrantes, aprovar solicitações
-        e cadastrar o projeto. Participantes podem consultar os dados e colaborar nas entregas, sem
+        Como líder, você pode editar a equipe, convidar integrantes, aprovar solicitações e
+        cadastrar o projeto. Participantes podem consultar os dados e colaborar nas entregas, sem
         gerenciar integrantes.
       </p>
       <div className={styles.row}>

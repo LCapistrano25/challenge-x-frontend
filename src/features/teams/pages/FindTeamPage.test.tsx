@@ -59,6 +59,13 @@ const teamCard = async (name: string) => within(await screen.findByRole('listite
 describe('FindTeamPage', () => {
   beforeEach(() => server.use(withoutTeam()));
 
+  it('não oferece filtro por área de interesse (fora do contrato)', async () => {
+    renderPage();
+
+    expect(await screen.findByLabelText('Buscar equipe')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Área de interesse')).not.toBeInTheDocument();
+  });
+
   it('mostra orientação, formulários e equipes com vagas como no Figma', async () => {
     renderPage();
 

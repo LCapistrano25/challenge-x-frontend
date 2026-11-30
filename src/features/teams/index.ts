@@ -42,7 +42,6 @@ export type {
   UserSummary,
   DashboardStage,
   IncompleteRequirement,
-  InterestArea,
   JoinRequest,
   MemberRole,
   PendingAction,

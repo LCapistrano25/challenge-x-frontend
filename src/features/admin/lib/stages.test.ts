@@ -185,3 +185,25 @@ describe('formToStagePayload', () => {
     });
   });
 });
+
+describe('etapa de formação (não pontuada)', () => {
+  const values = {
+    name: 'Formação de equipes',
+    order: '1',
+    kind: 'FORMATION' as const,
+    startDay: '2027-01-01',
+    endDay: '2027-01-31',
+    evaluationDay: '',
+    maxScore: '',
+    criterionIds: [],
+  };
+
+  it('não exige pontuação, critérios nem avaliação, e envia scored=false', () => {
+    expect(validateStageForm(values, { others: [] }).errors).toEqual({});
+    expect(formToStagePayload(values)).toMatchObject({
+      scored: false,
+      max_score: null,
+      evaluation_ends_at: null,
+    });
+  });
+});

@@ -10,7 +10,8 @@ const MEMBER_TONES: AvatarTone[] = ['pink', 'blue', 'orange', 'green'];
 
 export interface MyTeamMembersCardProps {
   members: TeamMember[];
-  maxMembers: number;
+  /** Ausente quando a equipe não aceita integrantes (esconde o quadro de vagas). */
+  maxMembers?: number;
   /** Vínculo do próprio aluno (marca "(você)"). */
   selfMemberId?: number | null;
   /** Visão do líder: marca o líder como "Responsável" (o contrato não prevê remover integrante). */
@@ -63,13 +64,15 @@ export function MyTeamMembersCard({
         })}
       </ul>
 
-      <div className={styles.slots}>
-        <p className={styles.slotsTitle}>{describeSlotsTitle(members.length, maxMembers)}</p>
-        <p>
-          A equipe pode ter até {maxMembers} integrantes. Convites enviados não reservam vagas até
-          serem aceitos.
-        </p>
-      </div>
+      {maxMembers !== undefined && (
+        <div className={styles.slots}>
+          <p className={styles.slotsTitle}>{describeSlotsTitle(members.length, maxMembers)}</p>
+          <p>
+            A equipe pode ter até {maxMembers} integrantes. Convites enviados não reservam vagas até
+            serem aceitos.
+          </p>
+        </div>
+      )}
     </section>
   );
 }

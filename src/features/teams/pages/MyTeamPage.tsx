@@ -92,7 +92,9 @@ export function MyTeamPage() {
   const team = teamQuery.data ?? dashboardTeam;
   const mode = team ? getTeamViewMode(team, dashboard.data?.is_leader === true) : 'MEMBER';
 
-  usePageHeader('Minha equipe', team ? SUBTITLE[mode] : undefined);
+  const disqualified = team?.status === 'DISQUALIFIED';
+
+  usePageHeader('Minha equipe', team && !disqualified ? SUBTITLE[mode] : undefined);
 
   if (dashboard.isPending) {
     return (
@@ -133,6 +135,8 @@ export function MyTeamPage() {
     );
   }
 
+  if (disqualified) return <DisqualifiedTeam team={team} />;
+
   const formation = getFormationWindow(dashboard.data.stages.map((item) => item.stage));
   const maxMembers = dashboard.data.max_members ?? DEFAULT_MAX_MEMBERS;
 
@@ -145,6 +149,20 @@ export function MyTeamPage() {
       formation={formation}
       maxMembers={maxMembers}
     />
+  );
+}
+
+/** Equipe desclassificada: só consulta (a API recusa as ações com 409 team_disqualified). */
+function DisqualifiedTeam({ team }: { team: Team }) {
+  return (
+    <div className={`page-flush ${styles.page}`}>
+      <Alert tone="danger" title="Equipe desclassificada">
+        A equipe {team.name} não participa mais desta edição e não pode ser alterada.
+        {team.disqualification_reason && ` Motivo: ${team.disqualification_reason}`}
+      </Alert>
+      <MyTeamMembersCard members={team.members} />
+      <Footer />
+    </div>
   );
 }
 

@@ -22,11 +22,8 @@ describe('teams.api (API simulada)', () => {
     expect(page.results.every((team) => team.available_slots > 0)).toBe(true);
   });
 
-  it('busca por nome e filtra por área', async () => {
+  it('busca por nome', async () => {
     expect((await fetchAvailableTeams({ search: 'eco' })).results).toHaveLength(1);
-    expect(
-      (await fetchAvailableTeams({ interest_area: 'SOCIAL' })).results.map((t) => t.name),
-    ).toEqual(['Cidade em Rede']);
   });
 
   it('localiza a equipe pelo código e ignora equipe lotada', async () => {
@@ -92,7 +89,6 @@ describe('teams.api (API simulada)', () => {
           available_slots: 4,
           courses: [],
           description: null,
-          interest_area: null,
           leader: null,
         },
       ],
