@@ -13,6 +13,7 @@ import {
   formatTotal,
   initialValues,
   maxTotal,
+  stageGrade,
   toEvaluationWrite,
   totalScore,
   validateScores,
@@ -27,6 +28,9 @@ type View = 'auto' | 'published' | 'details';
 
 /** Máximo da etapa pelo contrato; a soma dos critérios só cobre etapa sem `max_score`. */
 const maxOf = (form: EvaluationForm) => Number(form.stage.max_score) || maxTotal(form.criteria);
+/** `Evaluation.total` é a soma dos pontos; a tela mostra a nota proporcional ao valor da etapa. */
+const gradeOf = (form: EvaluationForm, points: number) =>
+  stageGrade(points, form.criteria, maxOf(form));
 
 /**
  * Avaliação da etapa de um projeto (Figma: Professor › Avaliação), RF38.
@@ -96,7 +100,8 @@ export function DeliveryEvaluationPage() {
   const evaluated = data.evaluation?.status === 'FINALIZED';
   const readOnly = view === 'details' || (view === 'auto' && evaluated);
   const max = maxOf(data);
-  const total = readOnly ? Number(data.evaluation?.total ?? 0) : totalScore(data.criteria, values);
+  const points = readOnly ? Number(data.evaluation?.total ?? 0) : totalScore(data.criteria, values);
+  const total = gradeOf(data, points);
 
   function handleScore(criterionId: string, value: string) {
     setValues((current) => ({ ...current, [criterionId]: value }));
@@ -148,7 +153,10 @@ export function DeliveryEvaluationPage() {
               <h2>Rubrica da etapa</h2>
               <span className={styles.pill}>{readOnly ? 'Concluído' : 'Rascunho'}</span>
             </div>
-            <p className={styles.hint}>Preencha uma nota entre 0 e o máximo de cada critério.</p>
+            <p className={styles.hint}>
+              Preencha uma nota entre 0 e o máximo de cada critério. O total é proporcional ao valor
+              da etapa.
+            </p>
             <EvaluationRubric
               criteria={data.criteria}
               values={values}
@@ -236,7 +244,7 @@ function PublishedSummary({
           </div>
           <div>
             <dt>Nota publicada</dt>
-            <dd>{formatTotal(Number(form.evaluation?.total ?? 0), max)}</dd>
+            <dd>{formatTotal(gradeOf(form, Number(form.evaluation?.total ?? 0)), max)}</dd>
           </div>
           <div>
             <dt>Feedback</dt>

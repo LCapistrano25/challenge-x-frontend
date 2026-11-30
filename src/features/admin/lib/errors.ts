@@ -7,7 +7,6 @@ const MESSAGES: Record<string, string> = {
   stage_position_taken: 'Já existe etapa nesta posição.',
   criterion_name_taken: 'Já existe critério com este nome.',
   criterion_in_use_by_evaluations: 'Há avaliações iniciadas em etapa que usa o critério.',
-  stage_criteria_sum_mismatch: 'A soma dos critérios não confere com a pontuação da etapa.',
   tiebreak_order_taken: 'Já existe critério nesta posição de desempate.',
   // Editais e avaliadores (task #24; códigos da proposta em docs/api/propostas).
   draft_exists: 'Já existe uma minuta em aberto nesta edição; edite-a ou publique-a antes.',

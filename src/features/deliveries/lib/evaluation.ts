@@ -55,6 +55,12 @@ export function totalScore(criteria: EvaluationCriterion[], values: Record<strin
 export const maxTotal = (criteria: EvaluationCriterion[]) =>
   round2(criteria.reduce((sum, criterion) => sum + Number(criterion.max_score), 0));
 
+/** Nota da etapa (D-02): (soma dos pontos / soma dos máximos) × valor da etapa. */
+export function stageGrade(total: number, criteria: EvaluationCriterion[], stageMax: number) {
+  const max = maxTotal(criteria);
+  return max > 0 ? round2((total / max) * stageMax) : 0;
+}
+
 /** Notas já salvas (ou vazias) no formato digitado, por critério. */
 export function initialValues(form: EvaluationForm): Record<string, string> {
   return Object.fromEntries(

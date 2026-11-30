@@ -178,16 +178,11 @@ describe('Configuração da avaliação (administração)', () => {
     ).toBeInTheDocument();
     expect(save).toBeDisabled();
 
-    // A etapa não pode ficar abaixo da soma dos próprios critérios.
-    fireEvent.change(screen.getByLabelText('Ideação *'), { target: { value: '1,5' } });
-    expect(await screen.findByText('Os critérios desta etapa somam 2,0.')).toBeInTheDocument();
-    expect(save).toBeDisabled();
-
     await userEvent.click(screen.getByRole('button', { name: 'Descartar alterações' }));
     expect(screen.getByLabelText('Entrega *')).toHaveValue('3,0');
   });
 
-  it('critérios: a soma não passa do limite da etapa; salva dentro do limite', async () => {
+  it('critérios: o peso pode passar do valor da etapa (D-02)', async () => {
     const user = userEvent.setup({ delay: null });
     renderAt('/admin/criterios-rubricas');
 
@@ -199,24 +194,15 @@ describe('Configuração da avaliação (administração)', () => {
     expect(screen.getByText('Critério selecionado: Clareza da apresentação')).toBeInTheDocument();
     const max = screen.getByLabelText('Pontuação máxima *');
     expect(max).toHaveValue('0,8');
-    expect(screen.getByText(/A soma dos critérios de Apresentação deve respeitar/)).toBeVisible();
+    expect(screen.getByText(/funciona como peso na nota da etapa/)).toBeVisible();
 
     await user.clear(max);
-    await user.type(max, '1,0');
-    await user.click(screen.getByRole('button', { name: 'Salvar critério' }));
-    expect(
-      await screen.findByText(
-        'A soma dos critérios de Apresentação passaria do limite da etapa (2,2 de 2,0).',
-      ),
-    ).toBeInTheDocument();
-
-    await user.clear(max);
-    await user.type(max, '0,7');
+    await user.type(max, '10');
     await user.click(screen.getByRole('button', { name: 'Salvar critério' }));
     await waitFor(() =>
       expect(screen.queryByRole('button', { name: 'Salvar critério' })).not.toBeInTheDocument(),
     );
-    expect(await rowOf('Clareza da apresentação').findByText('0,7')).toBeInTheDocument();
+    expect(await rowOf('Clareza da apresentação').findByText('10,0')).toBeInTheDocument();
 
     await user.selectOptions(screen.getByLabelText('Filtrar por'), '73');
     expect(screen.getByText('1–1 de 1 critério')).toBeInTheDocument();

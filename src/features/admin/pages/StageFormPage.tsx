@@ -18,12 +18,12 @@ import {
   useSetStageCriteria,
   useUpdateStage,
 } from '../hooks/useEvaluationSetup';
-import { planStageCriteria, sameStageCriteria, stageCriteriaTotal } from '../lib/criteria';
+import { planStageCriteria, sameStageCriteria } from '../lib/criteria';
 import { distributionFormula } from '../lib/distribution';
 import { formatDay, formatPeriod } from '../lib/dates';
 import { isEditionEditable, lockedReason } from '../lib/editions';
 import { describeSetupError } from '../lib/errors';
-import { TOTAL_CENTS, formatPoints, parsePoints, pointsLabel, toCents } from '../lib/score';
+import { TOTAL_CENTS, formatPoints, pointsLabel, toCents } from '../lib/score';
 import {
   STAGE_KIND_OPTIONS,
   STAGE_STATUS_LABEL,
@@ -147,10 +147,7 @@ function StageForm({ edition, setup, stage, initial, crumbs, description }: Stag
 
   const editable = isEditionEditable(edition);
   const scored = isScoredKind(values.kind);
-  const criteriaTotal = stageCriteriaTotal(
-    currentCriteria.filter((item) => values.criterionIds.includes(String(item.criterion.id))),
-  );
-  const validation = validateStageForm(values, { others, criteriaTotal });
+  const validation = validateStageForm(values, { others });
   const valid = Object.keys(validation.errors).length === 0;
   const dirty = JSON.stringify(values) !== JSON.stringify(saved);
   const datesDirty = DATE_FIELDS.some((field) => values[field] !== saved[field]);
@@ -177,12 +174,7 @@ function StageForm({ edition, setup, stage, initial, crumbs, description }: Stag
 
     const payload = formToStagePayload(values);
     const selected = values.criterionIds.map(Number);
-    const points = parsePoints(values.maxScore) ?? 0;
-    const plan = scored ? planStageCriteria(selected, currentCriteria, points) : { items: [] };
-    if ('error' in plan) {
-      setSubmitError(plan.error);
-      return;
-    }
+    const items = scored ? planStageCriteria(selected, currentCriteria) : [];
 
     let savedStage: Stage;
     try {
@@ -194,9 +186,9 @@ function StageForm({ edition, setup, stage, initial, crumbs, description }: Stag
       return;
     }
 
-    if (scored && !sameStageCriteria(plan.items, currentCriteria)) {
+    if (scored && !sameStageCriteria(items, currentCriteria)) {
       try {
-        await setStageCriteria.mutateAsync([{ stageId: savedStage.id, items: plan.items }]);
+        await setStageCriteria.mutateAsync([{ stageId: savedStage.id, items }]);
       } catch (error) {
         notify.error(
           `Etapa salva, mas os critérios não foram vinculados: ${describeSetupError(
@@ -284,7 +276,7 @@ function StageForm({ edition, setup, stage, initial, crumbs, description }: Stag
       error={errorFor('criterionIds')}
       hint={
         values.criterionIds.length > 1
-          ? 'Os pontos de cada critério são ajustados em Critérios de avaliação.'
+          ? 'O peso de cada critério é ajustado em Critérios de avaliação.'
           : undefined
       }
       onChange={(next) => update('criterionIds', next)}

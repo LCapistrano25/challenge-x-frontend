@@ -30,13 +30,11 @@ export interface DistributionCheck {
 }
 
 /**
- * Pontuações da distribuição: cada etapa > 0 e acima da soma dos próprios critérios; o total
- * precisa ser exatamente 10,0 para salvar (RF09).
+ * Pontuações da distribuição: cada etapa > 0 e total exatamente 10,0 para salvar (RF09).
  */
 export function checkDistribution(
   stages: readonly Stage[],
   values: Record<number, string>,
-  criteriaTotals: ReadonlyMap<number, number>,
   changedId?: number,
 ): DistributionCheck {
   const errors: Record<number, string> = {};
@@ -47,13 +45,7 @@ export function checkDistribution(
     if (raw.trim() === '') errors[stage.id] = 'Informe a pontuação.';
     else if (points === null) errors[stage.id] = INVALID_POINTS;
     else if (points <= 0) errors[stage.id] = 'Use um número maior que zero.';
-    else {
-      totalCents += toCents(points);
-      const criteria = criteriaTotals.get(stage.id) ?? 0;
-      if (toCents(points) < toCents(criteria)) {
-        errors[stage.id] = `Os critérios desta etapa somam ${formatPoints(criteria)}.`;
-      }
-    }
+    else totalCents += toCents(points);
   }
 
   const total = fromCents(totalCents);

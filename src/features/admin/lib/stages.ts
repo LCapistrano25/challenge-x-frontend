@@ -174,8 +174,6 @@ export const isScoredKind = (kind: StageKind) => kind !== 'FINAL';
 export interface StageValidationContext {
   /** Demais etapas da edição (sem a que está sendo editada). */
   others: readonly Stage[];
-  /** Soma dos critérios já vinculados à etapa em edição. */
-  criteriaTotal?: number;
 }
 
 export interface StageValidation {
@@ -193,7 +191,7 @@ export interface StageValidation {
  */
 export function validateStageForm(
   values: StageFormValues,
-  { others, criteriaTotal = 0 }: StageValidationContext,
+  { others }: StageValidationContext,
 ): StageValidation {
   const errors: StageFormErrors = {};
   let chronology: string | null = null;
@@ -259,8 +257,6 @@ export function validateStageForm(
       total = fromCents(toCents(othersTotal) + toCents(points));
       if (toCents(total) > TOTAL_CENTS) {
         errors.maxScore = `A soma das etapas passaria de 10,0 (ficaria ${formatPoints(total)}).`;
-      } else if (toCents(points) < toCents(criteriaTotal)) {
-        errors.maxScore = `Os critérios desta etapa somam ${formatPoints(criteriaTotal)}.`;
       }
     }
     if (values.criterionIds.length === 0) errors.criterionIds = 'Selecione ao menos um critério.';

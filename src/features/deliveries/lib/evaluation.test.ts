@@ -7,6 +7,7 @@ import {
   initialValues,
   maxTotal,
   parseScore,
+  stageGrade,
   toEvaluationWrite,
   totalScore,
   validateScores,
@@ -51,6 +52,20 @@ describe('formatação', () => {
   it('datas', () => {
     expect(formatSentAt('2026-10-06T14:32:00')).toBe('06/10/2026 às 14h32');
     expect(formatDateOnly('2026-10-07')).toBe('07/10/2026');
+  });
+});
+
+describe('stageGrade (D-02)', () => {
+  const weights = [criterion(1, '10.00'), criterion(2, '10.00')];
+
+  it('(soma dos pontos / soma dos máximos) × valor da etapa', () => {
+    expect(stageGrade(15, weights, 3)).toBe(2.25);
+    expect(stageGrade(20, weights, 3)).toBe(3);
+    expect(stageGrade(1, [criterion(1, '3.00')], 2)).toBe(0.67);
+  });
+
+  it('sem critérios não divide por zero', () => {
+    expect(stageGrade(0, [], 3)).toBe(0);
   });
 });
 

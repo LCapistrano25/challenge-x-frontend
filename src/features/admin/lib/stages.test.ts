@@ -117,7 +117,7 @@ describe('validateStageForm', () => {
   const others = [ideation, development, presentation];
 
   it('aceita a etapa salva', () => {
-    const result = validateStageForm(form(), { others, criteriaTotal: 3 });
+    const result = validateStageForm(form(), { others });
     expect(result.errors).toEqual({});
     expect(result.chronology).toBeNull();
     expect(result.total).toBe(10);
@@ -142,13 +142,10 @@ describe('validateStageForm', () => {
     expect(after.errors.endDay).toBe('Deve ocorrer antes de 14/06/2027 (início de Apresentação).');
   });
 
-  it('bloqueia total acima de 10,0 e pontuação abaixo dos critérios', () => {
+  it('bloqueia total acima de 10,0', () => {
     expect(validateStageForm(form({ maxScore: '3,5' }), { others }).errors.maxScore).toBe(
       'A soma das etapas passaria de 10,0 (ficaria 10,5).',
     );
-    expect(
-      validateStageForm(form({ maxScore: '2,5' }), { others, criteriaTotal: 3 }).errors.maxScore,
-    ).toBe('Os critérios desta etapa somam 3,0.');
   });
 
   it('exige posição livre, nome e critérios', () => {

@@ -449,13 +449,6 @@ function checkStage(candidate: Stage) {
       'As etapas pontuadas da edição passariam de 10 pontos.',
     );
   }
-  const criteria = (evaluationSetup.links[candidate.id] ?? []).reduce(
-    (sum, item) => sum + cents(item.max_score),
-    0,
-  );
-  if (candidate.scored && criteria > cents(candidate.max_score)) {
-    return setupValidationError('max_score', 'Os critérios da etapa somam mais que este valor.');
-  }
   return null;
 }
 
@@ -1667,10 +1660,6 @@ export const handlers = [
     if (!target.scored) return setupValidationError('items', 'A etapa não é pontuada.');
     if (items.some((item) => cents(item.max_score) <= 0)) {
       return setupValidationError('items', 'A pontuação de cada critério deve ser maior que zero.');
-    }
-    const sum = items.reduce((total, item) => total + cents(item.max_score), 0);
-    if (sum > cents(target.max_score)) {
-      return setupValidationError('max_score', 'Os critérios passariam do valor da etapa.');
     }
     evaluationSetup.links = { ...evaluationSetup.links, [stageId]: items };
     return HttpResponse.json(toStageCriteria(evaluationSetup, stageId));

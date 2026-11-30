@@ -10,7 +10,6 @@ const stages = [
   stage(3, 3, 'Entrega', '3.00'),
   stage(4, 4, 'Apresentação', '2.00'),
 ];
-const noCriteria = new Map<number, number>();
 
 describe('pontos', () => {
   it('lê e formata no padrão brasileiro', () => {
@@ -26,18 +25,13 @@ describe('pontos', () => {
 
 describe('checkDistribution', () => {
   it('soma exata libera o salvamento', () => {
-    const check = checkDistribution(stages, { 1: '2,0', 2: '3,0', 3: '3,0', 4: '2,0' }, noCriteria);
+    const check = checkDistribution(stages, { 1: '2,0', 2: '3,0', 3: '3,0', 4: '2,0' });
     expect(check).toMatchObject({ exact: true, total: 10, problem: null, errors: {} });
     expect(distributionFormula(stages)).toBe('2,0 + 3,0 + 3,0 + 2,0 = 10,0');
   });
 
   it('bloqueia soma acima de 10,0 e marca o campo alterado (Figma: Entrega 3,5)', () => {
-    const check = checkDistribution(
-      stages,
-      { 1: '2,0', 2: '3,0', 3: '3,5', 4: '2,0' },
-      noCriteria,
-      3,
-    );
+    const check = checkDistribution(stages, { 1: '2,0', 2: '3,0', 3: '3,5', 4: '2,0' }, 3);
     expect(check.exact).toBe(false);
     expect(check.errors).toEqual({ 3: 'A soma excede o total.' });
     expect(check.problem).toEqual({
@@ -47,23 +41,10 @@ describe('checkDistribution', () => {
     });
   });
 
-  it('bloqueia soma abaixo de 10,0 e pontuação menor que os critérios da etapa', () => {
-    const below = checkDistribution(
-      stages,
-      { 1: '2,0', 2: '3,0', 3: '2,0', 4: '2,0' },
-      noCriteria,
-      3,
-    );
+  it('bloqueia soma abaixo de 10,0', () => {
+    const below = checkDistribution(stages, { 1: '2,0', 2: '3,0', 3: '2,0', 4: '2,0' }, 3);
     expect(below.problem?.title).toBe('Não é possível salvar: soma de 9,0 pontos');
     expect(below.errors[3]).toBe('A soma está abaixo do total.');
-
-    const criteria = checkDistribution(
-      stages,
-      { 1: '2,0', 2: '3,5', 3: '2,5', 4: '2,0' },
-      new Map([[3, 3]]),
-    );
-    expect(criteria.exact).toBe(false);
-    expect(criteria.errors[3]).toBe('Os critérios desta etapa somam 3,0.');
   });
 });
 
