@@ -1,6 +1,6 @@
 import { http } from '@/shared/lib/http';
 import type { Paginated } from '@/shared/types/api';
-import type { AdminTeamDetail, AdminTeamListItem, TeamDisqualifyInput } from '../types';
+import type { AdminTeamListItem, TeamDisqualifyInput } from '../types';
 
 export interface AdminTeamsQuery {
   edition_id?: number;
@@ -15,12 +15,6 @@ export async function fetchAdminTeams(
   params: AdminTeamsQuery = {},
 ): Promise<Paginated<AdminTeamListItem>> {
   const { data } = await http.get<Paginated<AdminTeamListItem>>('/api/admin/teams', { params });
-  return data;
-}
-
-/** GET /api/admin/teams/{id} — detalhe da equipe para a administração (RF13, PROPOSTO). */
-export async function fetchAdminTeam(teamId: number): Promise<AdminTeamDetail> {
-  const { data } = await http.get<AdminTeamDetail>(`/api/admin/teams/${teamId}`);
   return data;
 }
 

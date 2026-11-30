@@ -44,9 +44,8 @@ import {
   buildTeacherLeadershipRequests,
   buildTeacherMemberNotes,
 } from './fixtures/teacher-members';
-import { buildAdminOverview } from './fixtures/admin-dashboard';
 import {
-  buildAdminTeamDetail,
+  buildAdminTeam,
   buildAdminTeams,
   disqualifyAdminTeam,
   resetAdminTeamsMock,
@@ -84,8 +83,7 @@ import {
 import type {
   CriterionCreate,
   EditionEvaluator,
-  EvaluatorAssignmentItem,
-  EvaluatorInvitationCreate,
+  ExternalEvaluatorCreate,
   Stage,
   StageCreate,
   StageCriteriaItem,
@@ -389,9 +387,6 @@ function saveLink(updated: EditionEvaluator) {
   return updated;
 }
 
-/** Responsável no formato { id, name } da proposta. */
-const sessionRef = () => ({ id: Number(session?.id) || 1, name: session?.name ?? 'Administração' });
-
 const catalogPerson = (userId: number) =>
   personOf(userId) ?? extraEvaluators.find((p) => p.user_id === userId);
 
@@ -472,6 +467,15 @@ function resetEmailDomains() {
 }
 
 export const handlers = [
+  // Detalhe da equipe para a administração; os demais perfis seguem para os handlers abaixo.
+  http.get('*/api/teams/:teamId', ({ params }) => {
+    if (session?.role !== 'ADMIN') return;
+    const team = buildAdminTeam(Number(params.teamId));
+    return team ? HttpResponse.json(team) : apiError(404, 'not_found', 'Equipe não encontrada.');
+  }),
+  http.get('*/api/teams/:teamId/project', () =>
+    session?.role === 'ADMIN' ? apiError(404, 'not_found', 'Projeto não encontrado.') : undefined,
+  ),
   // Lista de cursos para o cadastro (GET /api/courses).
   http.get('*/api/courses', () => HttpResponse.json(courses)),
 
@@ -1519,12 +1523,6 @@ export const handlers = [
   }),
 
   // Painel administrativo (RF20, PROPOSTO): visão geral da edição em preparação.
-  http.get('*/api/admin/overview', () => {
-    if (!session || session.role !== 'ADMIN') {
-      return apiError(403, 'forbidden', 'Acesso restrito a administradores.');
-    }
-    return HttpResponse.json(buildAdminOverview());
-  }),
 
   // Equipes e Projetos (administração, RF13).
   http.get('*/api/admin/teams', ({ request }) => {
@@ -1537,20 +1535,9 @@ export const handlers = [
     const search = normalize(url.searchParams.get('search') ?? '').trim();
     const items = buildAdminTeams().filter((team) => {
       if (!search) return true;
-      return normalize(`${team.name} ${team.project?.title ?? ''} ${team.course ?? ''}`).includes(
-        search,
-      );
+      return normalize(`${team.name} ${team.project?.title ?? ''}`).includes(search);
     });
     return HttpResponse.json(paginate(items, url));
-  }),
-  http.get('*/api/admin/teams/:teamId', ({ params }) => {
-    if (!session || session.role !== 'ADMIN') {
-      return apiError(403, 'forbidden', 'Acesso restrito a administradores.');
-    }
-    const detail = buildAdminTeamDetail(Number(params.teamId));
-    return detail
-      ? HttpResponse.json(detail)
-      : apiError(404, 'not_found', 'Equipe não encontrada.');
   }),
   http.post('*/api/admin/teams/:teamId/disqualify', async ({ params, request }) => {
     if (!session || session.role !== 'ADMIN') {
@@ -1562,8 +1549,7 @@ export const handlers = [
     }
     const result = disqualifyAdminTeam(Number(params.teamId), body.reason.trim());
     if (!result.ok) return apiError(result.status, result.code, result.message);
-    const detail = buildAdminTeamDetail(Number(params.teamId));
-    return HttpResponse.json(detail);
+    return HttpResponse.json(buildAdminTeam(Number(params.teamId)));
   }),
 
   http.get('*/api/admin/email-domains', ({ request }) => {
@@ -1783,79 +1769,39 @@ export const handlers = [
         name: person.name,
         email: person.email,
         institution: person.institution,
-        phone: person.phone,
-        role_title: person.role_title,
       },
       course: course ? { id: course.id, name: course.name } : null,
-      specialty: null,
-      active: true,
-      invitation: {
-        status: 'PENDING',
-        sent_at: now,
-        responded_at: null,
-        sent_by: sessionRef(),
-      },
-      assignments: [],
       created_at: now,
       updated_at: now,
     };
     editionEvaluators = [...editionEvaluators, created];
     return HttpResponse.json(created, { status: 201 });
   }),
-  http.post(
-    '*/api/admin/editions/:editionId/evaluator-invitations',
-    async ({ params, request }) => {
-      const editionId = Number(params.editionId);
-      const denied = adminOnly();
-      if (denied) return denied;
-      const edition = evaluationSetup.editions.find((e) => e.id === editionId);
-      if (!edition) return apiError(404, 'not_found', 'Edição não encontrada.');
-      if (edition.status === 'CLOSED') {
-        return apiError(409, 'edition_closed', 'A edição está encerrada e não pode ser alterada.');
-      }
-      const body = (await request.json()) as EvaluatorInvitationCreate;
-      const email = body.email.trim().toLowerCase();
-      const known = buildCatalog(editionEvaluators, evaluationSetup.editions, extraEvaluators).some(
-        (p) => p.email.toLowerCase() === email,
-      );
-      if (known || users[email]) {
-        return apiError(409, 'email_taken', 'Já existe usuário com este e-mail.');
-      }
-      if (!body.name?.trim()) return setupValidationError('name', 'Informe o nome completo.');
-      if (!body.institution?.trim()) {
-        return setupValidationError('institution', 'Informe a instituição ou organização.');
-      }
-      const person: CatalogPerson = {
-        user_id: nextRegistryId++,
-        name: body.name.trim(),
-        email,
-        institution: body.institution.trim(),
-        phone: body.phone,
-        role_title: body.role_title,
-      };
-      extraEvaluators = [...extraEvaluators, person];
-      const now = new Date().toISOString();
-      const created: EditionEvaluator = {
-        id: nextRegistryId++,
-        edition_id: editionId,
-        evaluator: { ...person },
-        course: null,
-        specialty: body.specialty,
-        active: true,
-        invitation: {
-          status: 'PENDING',
-          sent_at: now,
-          responded_at: null,
-          sent_by: sessionRef(),
-        },
-        assignments: [],
-        created_at: now,
-        updated_at: now,
-      };
-      editionEvaluators = [...editionEvaluators, created];
-      return HttpResponse.json(created, { status: 201 });
-    },
-  ),
+  http.post('*/api/auth/external-evaluators', async ({ request }) => {
+    const denied = adminOnly();
+    if (denied) return denied;
+    const body = (await request.json()) as ExternalEvaluatorCreate;
+    const email = body.email.trim().toLowerCase();
+    const known = buildCatalog(editionEvaluators, evaluationSetup.editions, extraEvaluators).some(
+      (p) => p.email.toLowerCase() === email,
+    );
+    if (known || users[email]) {
+      return apiError(409, 'email_taken', 'Já existe usuário com este e-mail.');
+    }
+    const person: CatalogPerson = {
+      user_id: nextRegistryId++,
+      name: body.name,
+      email,
+      institution: body.institution ?? '',
+      phone: null,
+      role_title: null,
+    };
+    extraEvaluators = [...extraEvaluators, person];
+    return HttpResponse.json(
+      { external_evaluator: { user_id: person.user_id, email } },
+      { status: 201 },
+    );
+  }),
   http.patch(
     '*/api/admin/editions/:editionId/evaluators/:evaluatorId',
     async ({ params, request }) => {
@@ -1868,97 +1814,18 @@ export const handlers = [
       if (edition.status === 'CLOSED') {
         return apiError(409, 'edition_closed', 'A edição está encerrada e não pode ser alterada.');
       }
-      const body = (await request.json()) as {
-        course_id?: number | null;
-        specialty?: string | null;
-        active?: boolean;
-      };
-      const course =
-        body.course_id === undefined
-          ? existing.course
-          : (ADMIN_COURSES.filter((c) => c.id === body.course_id).map((c) => ({
-              id: c.id,
-              name: c.name,
-            }))[0] ?? null);
+      const body = (await request.json()) as { course_id: number | null };
+      const found = ADMIN_COURSES.find((c) => c.id === body.course_id);
       return HttpResponse.json(
         saveLink({
           ...existing,
-          course,
-          specialty: body.specialty === undefined ? existing.specialty : body.specialty,
-          active: body.active ?? existing.active,
+          course: found ? { id: found.id, name: found.name } : null,
           updated_at: new Date().toISOString(),
         }),
       );
     },
   ),
-  http.post(
-    '*/api/admin/editions/:editionId/evaluators/:evaluatorId/invitation/resend',
-    ({ params }) => {
-      const denied = adminOnly();
-      if (denied) return denied;
-      const existing = evaluatorLink(Number(params.editionId), Number(params.evaluatorId));
-      if (!existing) return apiError(404, 'not_found', 'Vínculo não encontrado.');
-      const now = new Date().toISOString();
-      const invitation = existing.invitation ?? {
-        status: 'ACCEPTED' as const,
-        sent_at: existing.created_at,
-        responded_at: existing.created_at,
-        sent_by: null,
-      };
-      return HttpResponse.json(
-        saveLink({
-          ...existing,
-          invitation:
-            invitation.status === 'ACCEPTED'
-              ? invitation
-              : {
-                  ...invitation,
-                  status: 'PENDING',
-                  sent_at: now,
-                  responded_at: null,
-                  sent_by: sessionRef(),
-                },
-          updated_at: now,
-        }),
-      );
-    },
-  ),
-  http.put(
-    '*/api/admin/editions/:editionId/evaluators/:evaluatorId/assignments',
-    async ({ params, request }) => {
-      const editionId = Number(params.editionId);
-      const denied = adminOnly();
-      if (denied) return denied;
-      const existing = evaluatorLink(editionId, Number(params.evaluatorId));
-      if (!existing) return apiError(404, 'not_found', 'Vínculo não encontrado.');
-      if ((existing.invitation?.status ?? 'ACCEPTED') !== 'ACCEPTED') {
-        return apiError(
-          409,
-          'invitation_not_accepted',
-          'As atribuições só são liberadas depois do aceite do convite.',
-        );
-      }
-      const { items } = (await request.json()) as { items: EvaluatorAssignmentItem[] };
-      const assignments = [];
-      for (const item of items) {
-        const team = adminTeams.find((t) => t.id === item.team_id && t.edition_id === editionId);
-        const stage = evaluationSetup.stages.find(
-          (s) => s.id === item.stage_id && s.edition_id === editionId,
-        );
-        if (!team || !stage) {
-          return setupValidationError('items', 'Equipe ou etapa não pertence à edição.');
-        }
-        assignments.push({
-          id: nextRegistryId++,
-          team: { id: team.id, name: team.name },
-          project: team.project,
-          stage: { id: stage.id, name: stage.name },
-        });
-      }
-      saveLink({ ...existing, assignments, updated_at: new Date().toISOString() });
-      return HttpResponse.json(assignments);
-    },
-  ),
+
   http.get('*/api/admin/external-evaluators', ({ request }) => {
     const denied = adminOnly();
     if (denied) return denied;

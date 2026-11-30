@@ -42,35 +42,16 @@ describe('AdminDashboardPage — painel administrativo (RF20)', () => {
     http.post('/api/auth/sessions/password', { email: 'admin@exemplo.com', password: '123456' }),
   );
 
-  it('mostra métricas, ações rápidas, cronograma e pendências', async () => {
+  it('monta o painel com edições, etapas e equipes', async () => {
     renderPage();
 
-    // Métricas.
-    expect(await screen.findByText('Total de projetos')).toBeInTheDocument();
-    expect(screen.getByText('128 acadêmicos vinculados')).toBeInTheDocument();
-
-    // Ações rápidas.
-    expect(screen.getByRole('link', { name: 'Criar edição' })).toHaveAttribute(
+    const teams = within(await screen.findByRole('region', { name: 'Equipes e projetos' }));
+    expect(teams.getByRole('link', { name: 'Ver todas' })).toHaveAttribute(
       'href',
-      '/admin/etapas',
+      '/admin/equipes',
     );
-    expect(
-      within(screen.getByRole('region', { name: 'Equipes e projetos' })).getByRole('link', {
-        name: 'Ver todas',
-      }),
-    ).toHaveAttribute('href', '/admin/equipes');
-    expect(screen.getByRole('button', { name: 'Publicar edital' })).toBeDisabled();
-
-    // Gestão da edição: progresso + cronograma + pontuação.
-    const management = within(screen.getByRole('region', { name: 'Gestão da edição' }));
-    expect(
-      management.getByText('9 de 12 requisitos concluídos', { exact: false }),
-    ).toBeInTheDocument();
-    expect(management.getByText('Abertura das inscrições')).toBeInTheDocument();
-    expect(management.getByText(/Pontuação válida: 10 de 10 pontos/)).toBeInTheDocument();
-
-    // Pendências.
-    const pend = within(screen.getByRole('region', { name: 'Pendências' }));
-    expect(pend.getByText('Publicar o edital da edição 2027')).toBeInTheDocument();
+    expect(screen.getByLabelText('Edição atual')).toBeInTheDocument();
+    expect(screen.getByText('Acadêmicos vinculados')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Gerenciar edição' })).toBeInTheDocument();
   });
 });

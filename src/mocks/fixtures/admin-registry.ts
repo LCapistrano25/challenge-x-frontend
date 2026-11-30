@@ -4,7 +4,6 @@ import type {
   AdminTeam,
   EditionEvaluator,
   ExternalEvaluator,
-  InvitationStatus,
 } from '@/features/admin';
 import { SETUP_EDITION_ID } from './evaluation-setup';
 
@@ -13,8 +12,6 @@ import { SETUP_EDITION_ID } from './evaluation-setup';
  * ExternalEvaluatorAdmin, AdminTeamListItem e Course; convite e atribuições ainda seguem a
  * proposta em docs/api/propostas/editais-e-avaliadores.md.
  */
-
-const ADMIN = { id: 1, name: 'Coordenação do Desafio X' };
 
 const ref = (edition: AdminEdition) => ({
   id: edition.id,
@@ -147,13 +144,7 @@ const PEOPLE: Person[] = [
 
 export const personOf = (userId: number) => PEOPLE.find((person) => person.user_id === userId);
 
-function linked(
-  id: number,
-  person: Person,
-  specialty: string,
-  status: InvitationStatus,
-  assignments: EditionEvaluator['assignments'] = [],
-): EditionEvaluator {
+function linked(id: number, person: Person): EditionEvaluator {
   return {
     id,
     edition_id: SETUP_EDITION_ID,
@@ -162,39 +153,13 @@ function linked(
       name: person.name,
       email: person.email,
       institution: person.institution,
-      phone: person.phone,
-      role_title: person.role_title,
     },
     course: null,
-    specialty,
-    active: true,
-    invitation: {
-      status,
-      sent_at: '2026-11-04T13:00:00Z',
-      responded_at: status === 'PENDING' ? null : '2026-11-08T15:20:00Z',
-      sent_by: ADMIN,
-    },
-    assignments,
     created_at: '2026-11-04T13:00:00Z',
     updated_at: '2026-11-08T15:20:00Z',
   };
 }
 
-const assignment = (
-  id: number,
-  teamId: number,
-  team: string,
-  project: string,
-  stageId: number,
-  stage: string,
-) => ({
-  id,
-  team: { id: teamId, name: team },
-  project: { id: teamId + 1000, title: project },
-  stage: { id: stageId, name: stage },
-});
-
-/** Edição 2027: 4 convites aceitos (com atribuições) e 4 pendentes; 2026 sem vínculos. */
 export function buildEditionEvaluators(): EditionEvaluator[] {
   const [ana, bruno, camila, diego, elisa, fabio, giovana, henrique] = PEOPLE as [
     Person,
@@ -206,25 +171,9 @@ export function buildEditionEvaluators(): EditionEvaluator[] {
     Person,
     Person,
   ];
-  return [
-    linked(601, ana, 'Saúde coletiva', 'ACCEPTED', [
-      assignment(1, 81, 'Conecta', 'Rede de apoio a cuidadores', 74, 'Apresentação'),
-    ]),
-    linked(602, bruno, 'Inovação e empreendedorismo', 'ACCEPTED', [
-      assignment(2, 82, 'Aurora', 'Energia solar comunitária', 72, 'Desenvolvimento'),
-      assignment(3, 85, 'Trilha', 'Mobilidade para o campus', 72, 'Desenvolvimento'),
-    ]),
-    linked(603, camila, 'Sustentabilidade e meio ambiente', 'ACCEPTED', [
-      assignment(4, 83, 'Raízes', 'Hortas urbanas nas escolas', 73, 'Entrega'),
-    ]),
-    linked(604, diego, 'Tecnologia e desenvolvimento', 'ACCEPTED', [
-      assignment(5, 84, 'Maré', 'Monitoramento de enchentes', 71, 'Ideação'),
-    ]),
-    linked(605, elisa, 'Design e experiência do usuário', 'PENDING'),
-    linked(606, fabio, 'Gestão e negócios', 'PENDING'),
-    linked(607, giovana, 'Educação', 'PENDING'),
-    linked(608, henrique, 'Políticas públicas', 'PENDING'),
-  ];
+  return [ana, bruno, camila, diego, elisa, fabio, giovana, henrique].map((person, index) =>
+    linked(601 + index, person),
+  );
 }
 
 /** Catálogo GET /api/admin/external-evaluators a partir dos vínculos atuais. */

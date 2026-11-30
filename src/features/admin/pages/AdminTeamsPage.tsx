@@ -18,15 +18,15 @@ import {
   TextField,
 } from '@/shared/ui';
 import { useAdminTeams } from '../hooks/useAdminTeams';
-import { SITUATION_LABEL, SITUATION_TONE } from '../lib/teams';
-import type { AdminTeamListItem, AdminTeamSituation } from '../types';
+import { SITUATION_LABEL, SITUATION_TONE, teamStanding, type TeamStanding } from '../lib/teams';
+import type { AdminTeamListItem } from '../types';
 import styles from './AdminTeams.module.css';
 
 const PAGE_SIZE = 6;
 
 const normalize = (text: string) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
-const SITUATIONS: AdminTeamSituation[] = ['PRE_REGISTERED', 'PENDING', 'VALIDATED', 'DISQUALIFIED'];
+const SITUATIONS = Object.keys(SITUATION_LABEL) as TeamStanding[];
 
 /**
  * Equipes e Projetos — listagem (Figma: 04 - Administrador › "Equipes e Projetos", RF13).
@@ -40,32 +40,25 @@ export function AdminTeamsPage() {
 
   const { data, isLoading, isError, refetch } = useAdminTeams({ page_size: 100 });
   const [query, setQuery] = useState('');
-  const [course, setCourse] = useState('');
   const [situation, setSituation] = useState('');
   const [page, setPage] = useState(1);
 
   const teams = useMemo(() => data?.results ?? [], [data]);
-  const courses = useMemo(
-    () => [...new Set(teams.map((t) => t.course).filter((c): c is string => !!c))].sort(),
-    [teams],
-  );
-
   const filtered = useMemo(() => {
     const term = normalize(query.trim());
     return teams.filter((t) => {
-      if (course && t.course !== course) return false;
-      if (situation && t.situation !== situation) return false;
+      if (situation && teamStanding(t) !== situation) return false;
       if (!term) return true;
-      return normalize(`${t.name} ${t.project?.title ?? ''} ${t.course ?? ''}`).includes(term);
+      return normalize(`${t.name} ${t.project?.title ?? ''}`).includes(term);
     });
-  }, [teams, query, course, situation]);
+  }, [teams, query, situation]);
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount);
   const visible = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   const memberTotal = teams.reduce((sum, t) => sum + t.member_count, 0);
-  const pendingCount = teams.filter((t) => t.situation === 'PENDING').length;
+  const projectCount = teams.filter((t) => t.project).length;
 
   function onFilter(setter: (value: string) => void, value: string) {
     setter(value);
@@ -98,30 +91,15 @@ export function AdminTeamsPage() {
       </nav>
 
       <dl className={styles.metrics}>
-        <Metric
-          label="Equipes pré-cadastradas"
-          value={teams.length}
-          caption="Edição em configuração"
-        />
-        <Metric
-          label="Acadêmicos vinculados"
-          value={memberTotal}
-          caption={`${courses.length} cursos participantes`}
-        />
-        <Metric
-          label="Pendências de cadastro"
-          value={pendingCount}
-          caption="Aguardam complementação de dados"
-        />
+        <Metric label="Equipes" value={teams.length} caption="Todas as edições listadas" />
+        <Metric label="Acadêmicos vinculados" value={memberTotal} caption="Integrantes ativos" />
+        <Metric label="Projetos" value={projectCount} caption="Equipes com projeto cadastrado" />
       </dl>
 
       <section className={styles.card} aria-label="Equipes da edição">
         <header className={styles.cardHead}>
           <div>
             <h3 className={styles.cardTitle}>Equipes da edição</h3>
-            <p className={styles.cardMeta}>
-              Pré-cadastros de 2027; inscrições oficiais a partir de 01/03/2027.
-            </p>
           </div>
         </header>
 
@@ -132,15 +110,6 @@ export function AdminTeamsPage() {
             placeholder="Buscar equipe ou projeto"
             value={query}
             onChange={(event) => onFilter(setQuery, event.target.value)}
-          />
-          <Select
-            label="Filtrar por curso"
-            value={course}
-            onChange={(event) => onFilter(setCourse, event.target.value)}
-            options={[
-              { value: '', label: 'Todos os cursos' },
-              ...courses.map((c) => ({ value: c, label: c })),
-            ]}
           />
           <Select
             label="Filtrar por situação"
@@ -165,7 +134,6 @@ export function AdminTeamsPage() {
                 <TableRow>
                   <TableHeader>Equipe</TableHeader>
                   <TableHeader>Projeto</TableHeader>
-                  <TableHeader>Curso</TableHeader>
                   <TableHeader>Integrantes</TableHeader>
                   <TableHeader>Situação</TableHeader>
                   <TableHeader>Ações</TableHeader>
@@ -222,11 +190,10 @@ function TeamRow({ team }: { team: AdminTeamListItem }) {
         <span className={styles.teamName}>{team.name}</span>
       </TableCell>
       <TableCell>{team.project?.title ?? '—'}</TableCell>
-      <TableCell>{team.course ?? '—'}</TableCell>
       <TableCell>{team.member_count} integrantes</TableCell>
       <TableCell>
-        <span className={`${styles.tag} ${styles[SITUATION_TONE[team.situation]]}`}>
-          {SITUATION_LABEL[team.situation]}
+        <span className={`${styles.tag} ${styles[SITUATION_TONE[teamStanding(team)]]}`}>
+          {SITUATION_LABEL[teamStanding(team)]}
         </span>
       </TableCell>
       <TableCell>

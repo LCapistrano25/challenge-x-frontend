@@ -1,27 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  createExternalEvaluator,
   fetchActiveCourses,
   fetchEditionEvaluators,
-  fetchEditionTeams,
   fetchExternalEvaluators,
-  inviteEvaluator,
   linkEditionEvaluator,
-  resendInvitation,
-  setEvaluatorAssignments,
   updateEditionEvaluator,
 } from '../api/evaluators.api';
 import { sortEvaluators } from '../lib/evaluators';
-import type {
-  EditionEvaluatorUpdate,
-  EvaluatorAssignmentItem,
-  EvaluatorInvitationCreate,
-} from '../types';
+import type { ExternalEvaluatorCreate } from '../types';
 
 export const evaluatorKeys = {
   all: ['admin', 'evaluators'] as const,
   edition: (editionId: number) => [...evaluatorKeys.all, 'edition', editionId] as const,
   catalog: (search: string) => [...evaluatorKeys.all, 'catalog', search] as const,
-  teams: (editionId: number) => ['admin', 'teams', editionId] as const,
   courses: ['admin', 'courses', 'active'] as const,
 };
 
@@ -44,14 +36,6 @@ export function useEvaluatorCatalog(search: string, enabled: boolean) {
   });
 }
 
-export function useEditionTeams(editionId: number | undefined) {
-  return useQuery({
-    queryKey: evaluatorKeys.teams(editionId ?? 0),
-    queryFn: () => fetchEditionTeams(editionId!),
-    enabled: editionId !== undefined,
-  });
-}
-
 export function useActiveCourses() {
   return useQuery({ queryKey: evaluatorKeys.courses, queryFn: fetchActiveCourses });
 }
@@ -59,15 +43,6 @@ export function useActiveCourses() {
 function useInvalidateEvaluators() {
   const queryClient = useQueryClient();
   return () => queryClient.invalidateQueries({ queryKey: evaluatorKeys.all });
-}
-
-export function useInviteEvaluator() {
-  const invalidate = useInvalidateEvaluators();
-  return useMutation({
-    mutationFn: ({ editionId, input }: { editionId: number; input: EvaluatorInvitationCreate }) =>
-      inviteEvaluator(editionId, input),
-    onSettled: invalidate,
-  });
 }
 
 export function useLinkEvaluator() {
@@ -86,33 +61,52 @@ export function useLinkEvaluator() {
   });
 }
 
-export function useResendInvitation() {
-  const invalidate = useInvalidateEvaluators();
-  return useMutation({
-    mutationFn: ({ editionId, evaluatorId }: { editionId: number; evaluatorId: number }) =>
-      resendInvitation(editionId, evaluatorId),
-    onSettled: invalidate,
-  });
+/** A conta foi criada, mas o vínculo com a edição falhou. */
+export class EvaluatorLinkError extends Error {
+  constructor(cause: unknown) {
+    super('evaluator_link_failed', { cause });
+  }
 }
 
-/** Salva o vínculo e, se liberadas, as atribuições (nessa ordem). */
-export function useSaveEvaluatorLink() {
+/** Cria a conta e vincula à edição (duas rotas). */
+export function useCreateEvaluator() {
   const invalidate = useInvalidateEvaluators();
   return useMutation({
     mutationFn: async ({
       editionId,
+      courseId,
+      input,
+    }: {
+      editionId: number;
+      courseId: number | null;
+      input: ExternalEvaluatorCreate;
+    }) => {
+      const evaluatorId = await createExternalEvaluator(input);
+      try {
+        return await linkEditionEvaluator(editionId, {
+          evaluator_id: evaluatorId,
+          course_id: courseId,
+        });
+      } catch (error) {
+        throw new EvaluatorLinkError(error);
+      }
+    },
+    onSettled: invalidate,
+  });
+}
+
+export function useUpdateEvaluatorLink() {
+  const invalidate = useInvalidateEvaluators();
+  return useMutation({
+    mutationFn: ({
+      editionId,
       evaluatorId,
-      link,
-      assignments,
+      courseId,
     }: {
       editionId: number;
       evaluatorId: number;
-      link: EditionEvaluatorUpdate | null;
-      assignments: EvaluatorAssignmentItem[] | null;
-    }) => {
-      if (link) await updateEditionEvaluator(editionId, evaluatorId, link);
-      if (assignments) await setEvaluatorAssignments(editionId, evaluatorId, assignments);
-    },
+      courseId: number | null;
+    }) => updateEditionEvaluator(editionId, evaluatorId, { course_id: courseId }),
     onSettled: invalidate,
   });
 }

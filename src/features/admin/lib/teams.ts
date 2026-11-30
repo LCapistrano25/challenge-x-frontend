@@ -1,21 +1,34 @@
 import { getApiError } from '@/shared/lib/api-error';
-import type { AdminTeamSituation } from '../types';
+import type { AdminTeamListItem } from '../types';
 
 export type SituationTone = 'neutral' | 'progress' | 'success' | 'danger';
 
-export const SITUATION_LABEL: Record<AdminTeamSituation, string> = {
-  PRE_REGISTERED: 'Pré-cadastro',
-  PENDING: 'Pendente',
-  VALIDATED: 'Inscrição validada',
+export type TeamStanding =
+  NonNullable<AdminTeamListItem['situation']> | 'DISQUALIFIED' | 'DISBANDED' | 'UNCHECKED';
+
+export const SITUATION_LABEL: Record<TeamStanding, string> = {
+  UNCHECKED: 'Em formação',
+  COMPLETE: 'Completa',
+  INCOMPLETE: 'Incompleta',
+  REQUIREMENTS_NOT_MET: 'Requisitos não atendidos',
   DISQUALIFIED: 'Desclassificada',
+  DISBANDED: 'Desfeita',
 };
 
-export const SITUATION_TONE: Record<AdminTeamSituation, SituationTone> = {
-  PRE_REGISTERED: 'neutral',
-  PENDING: 'progress',
-  VALIDATED: 'success',
+export const SITUATION_TONE: Record<TeamStanding, SituationTone> = {
+  UNCHECKED: 'neutral',
+  COMPLETE: 'success',
+  INCOMPLETE: 'progress',
+  REQUIREMENTS_NOT_MET: 'progress',
   DISQUALIFIED: 'danger',
+  DISBANDED: 'neutral',
 };
+
+/** O status (desclassificada, desfeita) prevalece; sem situação apurada, está em formação. */
+export const teamStanding = (team: {
+  status: AdminTeamListItem['status'];
+  situation: AdminTeamListItem['situation'];
+}): TeamStanding => (team.status === 'ACTIVE' ? (team.situation ?? 'UNCHECKED') : team.status);
 
 export function describeDisqualifyError(error: unknown) {
   const apiError = getApiError(error);

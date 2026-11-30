@@ -49,7 +49,7 @@ export function LinkEvaluatorDialog({
         evaluatorId: chosen.user_id,
         courseId: courseId ? Number(courseId) : null,
       });
-      notify.success(`${chosen.name} vinculado à edição. O convite foi enviado.`);
+      notify.success(`${chosen.name} vinculado à edição.`);
       close(false);
     } catch {
       // A mensagem aparece no corpo do diálogo.
@@ -129,7 +129,7 @@ export function LinkEvaluatorDialog({
               label: course.name,
             })),
           ]}
-          hint="Restringe as equipes que o avaliador pode receber."
+          hint="Restringe os projetos finalistas que o avaliador recebe."
           onChange={(event) => setCourseId(event.target.value)}
         />
         {link.isError && (

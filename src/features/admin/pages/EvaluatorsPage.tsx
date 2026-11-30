@@ -7,74 +7,42 @@ import {
   EmptyState,
   IconUserPlus,
   Pagination,
-  Select,
   Spinner,
   TextField,
-  notify,
 } from '@/shared/ui';
 import { LinkEvaluatorDialog } from '../components/setup/LinkEvaluatorDialog';
-import { InvitationPill } from '../components/setup/RegistryParts';
 import registry from '../components/setup/Registry.module.css';
-import {
-  Indicator,
-  Notice,
-  SetupCard,
-  SetupContext,
-  SetupFooter,
-} from '../components/setup/SetupParts';
+import { Notice, SetupCard, SetupContext, SetupFooter } from '../components/setup/SetupParts';
 import styles from '../components/setup/Setup.module.css';
 import { useAdminEdition } from '../hooks/useAdminEdition';
-import { useEditionEvaluators, useResendInvitation } from '../hooks/useEvaluators';
+import { useEditionEvaluators } from '../hooks/useEvaluators';
 import { useSetupHeader } from '../hooks/useSetupHeader';
 import { editionLabel } from '../lib/editions';
 import { describeSetupError } from '../lib/errors';
-import {
-  EVALUATORS_PATH,
-  INVITATION_FILTER_OPTIONS,
-  assignmentsSummary,
-  evaluatorCounts,
-  filterEvaluators,
-  invitationStatus,
-} from '../lib/evaluators';
-import type { EditionEvaluator } from '../types';
+import { EVALUATORS_PATH, filterEvaluators } from '../lib/evaluators';
 
 const PAGE_SIZE = 5;
 
 /**
- * Avaliadores externos da edição (Figma: "Avaliadores - listagem" e "Avaliadores - estado
- * vazio"): convites, atribuições e o vínculo de quem já está no catálogo.
+ * Avaliadores externos da edição (RF11): vínculos, abrangência e o vínculo de quem já está no
+ * catálogo.
  */
 export function EvaluatorsPage() {
   useSetupHeader('Avaliadores externos', 'AVALIADORES');
   const editionState = useAdminEdition();
   const { edition, editions } = editionState;
   const query = useEditionEvaluators(edition?.id);
-  const resend = useResendInvitation();
   const [search, setSearch] = useState('');
-  const [invitation, setInvitation] = useState('');
   const [page, setPage] = useState(1);
   const [linking, setLinking] = useState(false);
 
   const evaluators = query.data ?? [];
-  const counts = evaluatorCounts(evaluators);
-  const filtered = filterEvaluators(evaluators, { search, invitation });
+  const filtered = filterEvaluators(evaluators, search);
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const current = Math.min(page, pageCount);
   const visible = filtered.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
   const editable = edition?.status !== 'CLOSED';
   const editionName = edition ? editionLabel(edition, editions) : '';
-
-  function handleResend(item: EditionEvaluator) {
-    if (!edition) return;
-    resend.mutate(
-      { editionId: edition.id, evaluatorId: item.evaluator.user_id },
-      {
-        onSuccess: () => notify.success(`Convite reenviado para ${item.evaluator.email}.`),
-        onError: (error) =>
-          notify.error(describeSetupError(error, 'Não foi possível reenviar o convite.')),
-      },
-    );
-  }
 
   const linkButton = editable && (
     <Button variant="secondary" size="large" onClick={() => setLinking(true)}>
@@ -116,18 +84,14 @@ export function EvaluatorsPage() {
   } else if (evaluators.length === 0) {
     content = (
       <>
-        <SetupCard
-          title="Avaliadores da edição"
-          subtitle="0 avaliadores vinculados • 0 convites enviados"
-        >
+        <SetupCard title="Avaliadores da edição" subtitle="0 avaliadores vinculados">
           <div className={registry.empty}>
             <span className={registry.emptyIcon}>
               <IconUserPlus size={40} />
             </span>
             <h3 className={registry.emptyTitle}>Vincule os avaliadores da edição</h3>
             <p className={registry.emptyText}>
-              Cadastre um profissional externo ou vincule alguém já existente no catálogo. Depois do
-              aceite, atribua equipes e etapas de acordo com a especialidade.
+              Cadastre um profissional externo ou vincule alguém já existente no catálogo.
             </p>
             {editable && (
               <div className={registry.inlineButtons}>
@@ -140,8 +104,8 @@ export function EvaluatorsPage() {
           </div>
         </SetupCard>
         {edition.status === 'SETUP' && (
-          <Notice tone="warning" title="Vínculos necessários para concluir a configuração">
-            A edição não poderá ser publicada sem a revisão dos avaliadores.
+          <Notice tone="warning" title="Edição em configuração">
+            Vincule os avaliadores antes da etapa final.
           </Notice>
         )}
       </>
@@ -149,24 +113,6 @@ export function EvaluatorsPage() {
   } else {
     content = (
       <>
-        <div className={styles.summary}>
-          <Indicator
-            label="Vinculados à edição"
-            value={counts.linked}
-            caption="Especialidades complementares"
-          />
-          <Indicator
-            label="Convites aceitos"
-            value={counts.accepted}
-            caption="Disponíveis para atribuição"
-          />
-          <Indicator
-            label="Convites pendentes"
-            value={counts.pending}
-            caption="Aguardam confirmação"
-          />
-        </div>
-
         <SetupCard
           title={`Avaliadores de ${edition.year}`}
           subtitle={editionName}
@@ -176,29 +122,17 @@ export function EvaluatorsPage() {
             <TextField
               label="Buscar"
               type="search"
-              placeholder="Buscar nome ou organização"
+              placeholder="Buscar nome, organização ou e-mail"
               value={search}
               onChange={(event) => {
                 setSearch(event.target.value);
                 setPage(1);
               }}
             />
-            <Select
-              label="Filtrar por convite"
-              value={invitation}
-              options={[{ value: '', label: 'Todos os convites' }, ...INVITATION_FILTER_OPTIONS]}
-              onChange={(event) => {
-                setInvitation(event.target.value);
-                setPage(1);
-              }}
-            />
           </div>
 
           {filtered.length === 0 ? (
-            <EmptyState
-              title="Nenhum avaliador encontrado"
-              description="Ajuste a busca ou o filtro de convites."
-            />
+            <EmptyState title="Nenhum avaliador encontrado" description="Ajuste a busca." />
           ) : (
             <div>
               <div className={styles.tableWrap}>
@@ -207,56 +141,29 @@ export function EvaluatorsPage() {
                     <tr>
                       <th scope="col">Nome</th>
                       <th scope="col">Organização</th>
-                      <th scope="col">Edição</th>
-                      <th scope="col">Atribuições</th>
-                      <th scope="col">Convite</th>
+                      <th scope="col">E-mail</th>
+                      <th scope="col">Abrangência</th>
                       <th scope="col">Ações</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {visible.map((item) => {
-                      const status = invitationStatus(item);
-                      const manage = (
-                        <Link
-                          className={styles.link}
-                          to={`${EVALUATORS_PATH}/${item.id}`}
-                          aria-label={`Gerenciar ${item.evaluator.name}`}
-                        >
-                          Gerenciar
-                        </Link>
-                      );
-                      return (
-                        <tr key={item.id}>
-                          <td>{item.evaluator.name}</td>
-                          <td>{item.evaluator.institution ?? '—'}</td>
-                          <td>{edition.year}</td>
-                          <td className={status === 'ACCEPTED' ? undefined : styles.muted}>
-                            {assignmentsSummary(item)}
-                          </td>
-                          <td>
-                            <InvitationPill status={status} />
-                          </td>
-                          <td>
-                            {status === 'ACCEPTED' || !editable ? (
-                              manage
-                            ) : (
-                              <span className={registry.rowActions}>
-                                <button
-                                  type="button"
-                                  className={styles.link}
-                                  disabled={resend.isPending}
-                                  onClick={() => handleResend(item)}
-                                  aria-label={`Reenviar convite para ${item.evaluator.name}`}
-                                >
-                                  Reenviar convite
-                                </button>
-                                {manage}
-                              </span>
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    })}
+                    {visible.map((item) => (
+                      <tr key={item.id}>
+                        <td>{item.evaluator.name}</td>
+                        <td>{item.evaluator.institution ?? '—'}</td>
+                        <td>{item.evaluator.email}</td>
+                        <td>{item.course?.name ?? 'Todos os cursos'}</td>
+                        <td>
+                          <Link
+                            className={styles.link}
+                            to={`${EVALUATORS_PATH}/${item.id}`}
+                            aria-label={`Gerenciar ${item.evaluator.name}`}
+                          >
+                            Gerenciar
+                          </Link>
+                        </td>
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               </div>
@@ -270,16 +177,6 @@ export function EvaluatorsPage() {
             </div>
           )}
         </SetupCard>
-
-        {counts.pending > 0 && (
-          <Notice
-            tone="warning"
-            title={`${counts.pending} ${counts.pending === 1 ? 'convite precisa' : 'convites precisam'} de confirmação`}
-          >
-            Atribuições definitivas serão liberadas após o aceite do convite e a revisão dos
-            vínculos.
-          </Notice>
-        )}
       </>
     );
   }
@@ -295,7 +192,7 @@ export function EvaluatorsPage() {
         description={
           evaluators.length === 0 && edition && !query.isPending
             ? `Estado inicial dos vínculos • nenhum avaliador associado à edição ${edition.year}.`
-            : 'Gerencie os convites e as atribuições dos avaliadores vinculados à edição.'
+            : 'Gerencie os avaliadores vinculados à edição.'
         }
         action={
           editable && edition && evaluators.length > 0 ? (
@@ -308,7 +205,7 @@ export function EvaluatorsPage() {
 
       {edition && !editable && (
         <Notice tone="info" title="Vínculos somente para consulta">
-          A edição está encerrada; convites e atribuições não podem ser alterados.
+          A edição está encerrada; os vínculos não podem ser alterados.
         </Notice>
       )}
 

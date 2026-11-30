@@ -15,29 +15,11 @@ export { EvaluatorInvitePage } from './pages/EvaluatorInvitePage';
 export { EvaluatorManagePage } from './pages/EvaluatorManagePage';
 export { AdminTeamsPage } from './pages/AdminTeamsPage';
 export { AdminTeamDetailPage } from './pages/AdminTeamDetailPage';
-export { useAdminOverview, adminOverviewKey } from './hooks/useAdminOverview';
-export { fetchAdminOverview } from './api/overview.api';
-export {
-  useAdminTeams,
-  useAdminTeam,
-  useDisqualifyTeam,
-  adminTeamsKey,
-  adminTeamKey,
-} from './hooks/useAdminTeams';
+export { useAdminTeams, useDisqualifyTeam, adminTeamsKey } from './hooks/useAdminTeams';
 export type {
   AdminEdition,
   AdminEditionStatus,
-  AdminMetric,
-  AdminOverview,
-  AdminPendencia,
-  AdminQuickAction,
-  AdminTeamDelivery,
-  AdminTeamDetail,
   AdminTeamListItem,
-  AdminTeamMember,
-  AdminTeamRow,
-  AdminTeamSituation,
-  AdminTimelineStep,
   Criterion,
   TeamDisqualifyInput,
   CriterionCreate,
@@ -49,11 +31,8 @@ export type {
   AdminCourse,
   AdminTeam,
   EditionEvaluator,
-  EvaluatorAssignment,
-  EvaluatorAssignmentItem,
-  EvaluatorInvitationCreate,
+  ExternalEvaluatorCreate,
   ExternalEvaluator,
-  InvitationStatus,
 } from './types';
 export type { Category, Challenge, Sdg } from './api/editions.api';
 export { UsersPage } from './pages/UsersPage';
