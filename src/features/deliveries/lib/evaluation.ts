@@ -57,8 +57,10 @@ export const maxTotal = (criteria: EvaluationCriterion[]) =>
 
 /** Nota da etapa (D-02): (soma dos pontos / soma dos máximos) × valor da etapa. */
 export function stageGrade(total: number, criteria: EvaluationCriterion[], stageMax: number) {
-  const max = maxTotal(criteria);
-  return max > 0 ? round2((total / max) * stageMax) : 0;
+  // Em centésimos: 29/40 × 3 em ponto flutuante daria 2,17; o back-end (Decimal) dá 2,18.
+  const cents = (value: number) => Math.round(value * 100);
+  const max = cents(maxTotal(criteria));
+  return max > 0 ? Math.round((cents(total) * cents(stageMax)) / max) / 100 : 0;
 }
 
 /** Notas já salvas (ou vazias) no formato digitado, por critério. */

@@ -64,6 +64,11 @@ describe('stageGrade (D-02)', () => {
     expect(stageGrade(1, [criterion(1, '3.00')], 2)).toBe(0.67);
   });
 
+  it('arredonda meio para cima, como o back-end', () => {
+    const four = [1, 2, 3, 4].map((id) => criterion(id, '10.00'));
+    expect(stageGrade(29, four, 3)).toBe(2.18);
+  });
+
   it('sem critérios não divide por zero', () => {
     expect(stageGrade(0, [], 3)).toBe(0);
   });
