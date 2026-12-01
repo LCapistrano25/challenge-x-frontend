@@ -30,8 +30,6 @@ export function AvailableTeamCard({ team, pendingRequest, blocked }: AvailableTe
         </span>
       </div>
 
-      {team.description && <p className={styles.text}>{team.description}</p>}
-
       <div className={styles.teamProfile}>
         <div className={styles.person}>
           <Avatar name={leaderName} tone="blue" />

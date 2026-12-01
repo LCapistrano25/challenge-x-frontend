@@ -1,0 +1,184 @@
+/* Históricos de ajustes (retificações e prazos) da administração. */
+.section {
+  display: grid;
+  gap: var(--spacing-3);
+  min-width: 0;
+}
+
+/* Dentro do cartão "Prazos da etapa": separado por uma linha. */
+.divided {
+  padding-top: var(--spacing-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+}
+
+.count {
+  padding: 2px 0.625rem;
+  border-radius: 99px;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-hover);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-semibold);
+}
+
+.list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--spacing-2) var(--spacing-4);
+  padding: var(--spacing-3) 0;
+}
+
+.item + .item {
+  border-top: 1px solid var(--color-border);
+}
+
+.icon {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+/* Linha do tempo: o mais recente vem preenchido. */
+.dot {
+  flex: 0 0 auto;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-top: var(--spacing-1);
+  border: 2px solid var(--color-primary);
+  border-radius: 50%;
+}
+
+.item:first-child .dot {
+  background: var(--color-primary);
+}
+
+.body {
+  display: grid;
+  flex: 1 1 14rem;
+  gap: var(--spacing-1);
+  min-width: 0;
+  font-size: var(--font-size-small);
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-2);
+}
+
+.muted {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+}
+
+/* --- Avaliações finalizadas --- */
+.evaluation {
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.evaluationHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-3);
+  padding: var(--spacing-4) var(--spacing-5);
+  background: var(--color-primary-soft);
+}
+
+.who {
+  display: grid;
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.total {
+  display: grid;
+  /* Quando quebra a linha (celular), continua encostado à direita. */
+  margin-left: auto;
+  justify-items: end;
+}
+
+.total strong {
+  font-size: var(--font-size-h3);
+}
+
+.total strong span {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-regular);
+}
+
+.criterion {
+  display: grid;
+  gap: var(--spacing-3);
+  padding: var(--spacing-4) var(--spacing-5);
+  border-top: 1px solid var(--color-border);
+}
+
+.criterionRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-2) var(--spacing-4);
+  font-size: var(--font-size-small);
+}
+
+.criterionName {
+  display: flex;
+  flex: 1 1 10rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-2);
+  font-weight: var(--font-weight-semibold);
+}
+
+.tag {
+  padding: 2px 0.625rem;
+  border-radius: 99px;
+  background: var(--color-warning-soft);
+  color: var(--color-warning-text);
+  font-size: var(--font-size-caption);
+}
+
+.change {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-2) var(--spacing-3);
+  padding: var(--spacing-3) var(--spacing-4);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-muted);
+  font-size: var(--font-size-small);
+}
+
+.change + .change {
+  margin-top: var(--spacing-2);
+}
+
+.change s,
+.body s {
+  color: var(--color-text-secondary);
+}

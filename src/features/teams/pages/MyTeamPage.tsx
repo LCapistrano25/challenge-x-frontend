@@ -5,6 +5,7 @@ import { getApiError } from '@/shared/lib/api-error';
 import { usePageHeader } from '@/shared/lib/page-header';
 import { Alert, Button, ButtonLink, ConfirmDialog, EmptyState, Spinner, notify } from '@/shared/ui';
 import { EditTeamDialog } from '../components/EditTeamDialog';
+import { InactiveTeamAlert } from '../components/InactiveTeamAlert';
 import { InviteStudentCard } from '../components/InviteStudentCard';
 import { LeaderPermissionsCard } from '../components/LeaderPermissionsCard';
 import { LeaderlessNotice } from '../components/LeaderlessNotice';
@@ -83,7 +84,6 @@ function Footer() {
  * - POST /api/teams/{id}/leave                   → sair (PROPOSTO, P-25)
  * - GET/POST /api/teams/{id}/leadership-requests → solicitar liderança (sem líder)
  * Propostas pendentes no back-end: editar equipe, remover integrante, cancelar convite,
- * Team.description, Team.previous_leader e JoinRequest.message (ver api/README.md).
  */
 export function MyTeamPage() {
   const dashboard = useStudentDashboard();
@@ -156,10 +156,7 @@ export function MyTeamPage() {
 function DisqualifiedTeam({ team }: { team: Team }) {
   return (
     <div className={`page-flush ${styles.page}`}>
-      <Alert tone="danger" title="Equipe desclassificada">
-        A equipe {team.name} não participa mais desta edição e não pode ser alterada.
-        {team.disqualification_reason && ` Motivo: ${team.disqualification_reason}`}
-      </Alert>
+      <InactiveTeamAlert team={team} />
       <MyTeamMembersCard members={team.members} />
       <Footer />
     </div>
@@ -290,7 +287,6 @@ function MyTeamContent({ team, mode, formation, maxMembers }: MyTeamContentProps
 
       {leaderless && (
         <LeaderlessNotice
-          previousLeaderName={team.previous_leader?.name}
           pendingRequest={pendingLeadership}
           onRequest={() => setLeadershipOpen(true)}
           disabled={leadershipRequests.isPending}

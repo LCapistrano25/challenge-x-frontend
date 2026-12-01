@@ -19,6 +19,7 @@ const make = (
 ): TeacherProjectRow => ({
   project: { id, title: `Projeto ${id}` },
   team: { id: id + 100, name: `Equipe ${id}`, code: `DX${id}` },
+  team_status: 'ACTIVE',
   challenge_course: ES,
   stage: { id: 7, name: 'Entrega Preliminar', order: 3 },
   deliverable_status: deliverable,

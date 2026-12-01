@@ -19,6 +19,7 @@ function HeaderProbe({ children }: { children: ReactNode }) {
   return (
     <PageHeaderSetterContext.Provider value={setContent}>
       <PageHeaderContentContext.Provider value={content}>
+        <div data-testid="header-actions">{content?.actions}</div>
         {children}
       </PageHeaderContentContext.Provider>
     </PageHeaderSetterContext.Provider>
@@ -73,7 +74,9 @@ describe('AdminDashboardPage — painel administrativo (RF20)', () => {
       'href',
       '/admin/equipes',
     );
-    expect(screen.getByLabelText('Edição atual')).toBeInTheDocument();
+    const header = within(screen.getByTestId('header-actions'));
+    expect(header.getByLabelText('Edição atual')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /Olá/ })).not.toBeInTheDocument();
     expect(screen.getByText('Acadêmicos vinculados')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Gerenciar edição' })).toBeInTheDocument();
   });

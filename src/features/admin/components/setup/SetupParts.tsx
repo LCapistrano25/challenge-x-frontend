@@ -9,8 +9,8 @@ import type { AdminEdition } from '../../types';
 import styles from './Setup.module.css';
 
 /** Seletor "Edição atual" e a situação da edição, à direita do título (Figma: "Edição atual"). */
-export function EditionPicker() {
-  const { editions, edition } = useAdminEdition();
+export function EditionPicker({ preferPublished }: { preferPublished?: boolean }) {
+  const { editions, edition } = useAdminEdition({ preferPublished });
   if (!edition) return null;
   const situationClass =
     edition.status === 'PUBLISHED'

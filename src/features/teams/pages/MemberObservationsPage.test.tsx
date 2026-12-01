@@ -61,7 +61,11 @@ describe('MemberObservationsPage — professor', () => {
 
     expect(note().getByText('Somente leitura')).toBeInTheDocument();
     expect(note().getByText('Registro do líder')).toBeInTheDocument();
-    expect(note().getByText(/Registrado por: Ana Souza/)).toBeInTheDocument();
+    expect(note().getByText(/Registrado por: Ana Souza/)).toHaveTextContent('Ana Souza');
+    expect(note().getByText('• Líder', { exact: false })).toBeInTheDocument();
+    expect(note().getByText('Equipe Aurora • Portal de Extensão')).toBeInTheDocument();
+    // A lista mostra o começo do texto: não há resumo no contrato.
+    expect(list.getAllByText(/^Lucas organizou o cronograma.*…$/)).toHaveLength(1);
     expect(note().getByText(/Lucas organizou o cronograma/)).toBeInTheDocument();
   });
 

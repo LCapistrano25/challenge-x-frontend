@@ -212,3 +212,123 @@ export interface AdminTeamListItem {
 export interface TeamDisqualifyInput {
   reason: string;
 }
+
+/* --- Fase final: formulário dos avaliadores externos e resultado --- */
+
+/** FinalFormWrite — PUT /api/admin/editions/{edition_id}/final-form */
+export interface FinalFormWrite {
+  title: string | null;
+  questions: {
+    order: number;
+    prompt: string;
+    kind: 'SCORE' | 'CONCEPT' | 'TEXT';
+    max_score: string | null;
+  }[];
+}
+
+/** ResultRow */
+export interface ResultRow {
+  project: { id: number; title: string };
+  team: { id: number; name: string; code: string };
+  course: { id: number; name: string };
+  category: { id: number; name: string } | null;
+  /** Decimal em texto, 0 a 10. */
+  final_score: string;
+  course_rank: number;
+  finalist: boolean;
+  category_rank: number | null;
+  award: 1 | 2 | 3 | null;
+}
+
+export type ResultExclusionReason = 'DISQUALIFIED' | 'NO_CHALLENGE' | 'PENDING_SCORE';
+
+/** EditionResults */
+export interface EditionResults {
+  edition_id: number;
+  approved_at: string | null;
+  results: ResultRow[];
+  excluded: { project_id: number; team_id: number; reason: ResultExclusionReason }[];
+}
+
+/* --- Catálogos: cursos e ODS --- */
+
+/** CourseCreate / CourseUpdate */
+export interface CourseWrite {
+  name: string;
+  term_count: number;
+  active?: boolean;
+}
+
+/** Sdg (catálogo completo, GET /api/admin/sdgs) */
+export interface AdminSdg {
+  id: number;
+  number: number;
+  title: string;
+  description: string | null;
+  icon: string | null;
+  active: boolean;
+}
+
+/** SdgCreate */
+export interface SdgWrite {
+  number: number;
+  title: string;
+  description?: string | null;
+  active?: boolean;
+}
+
+/** AdminEvaluation — avaliação finalizada, para retificar a nota. */
+export interface AdminEvaluation {
+  id: number;
+  stage: { id: number; name: string };
+  teacher: { user_id: number; name: string };
+  finalized_at: string;
+  items: {
+    stage_criterion_id: number;
+    criterion_name: string;
+    points: string;
+    max_score: string;
+  }[];
+}
+
+/** RectificationWrite */
+export interface RectificationWrite {
+  stage_criterion_id: number;
+  new_points: string;
+  reason: string;
+}
+
+/** Rectification */
+export interface Rectification extends RectificationWrite {
+  id: number;
+  evaluation_id: number;
+  previous_points: string;
+  rectified_by: number;
+  rectified_at: string;
+  stage_score: { value: string | null; evaluation_count: number };
+}
+
+/** StageDeadlineExtension */
+export interface StageDeadlineExtension {
+  id: number;
+  stage_id: number;
+  previous_ends_at: string;
+  ends_at: string;
+  previous_evaluation_ends_at: string | null;
+  evaluation_ends_at: string | null;
+  reason: string;
+  granted_by: number;
+  granted_at: string;
+}
+
+/** DeadlineExtension */
+export interface DeadlineExtension {
+  id: number;
+  team_id: number;
+  project_id: number;
+  stage_id: number;
+  ends_at: string;
+  reason: string;
+  granted_by: number;
+  granted_at: string;
+}

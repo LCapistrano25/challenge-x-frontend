@@ -41,7 +41,7 @@ export function TeacherHomePage() {
 
   const all = useMemo(() => byPriority(data?.results ?? []), [data]);
   const courses = useMemo(() => coursesOf(all), [all]);
-  const summary = useMemo(() => summarize(all), [all]);
+  const summary = summarize(all);
   const visible = useMemo(() => filterDeliveries(all, filters), [all, filters]);
 
   if (isLoading) return <Spinner label="Carregando o painel…" />;
@@ -87,7 +87,7 @@ export function TeacherHomePage() {
           <div className={styles.progressLabels}>
             <span>Seu progresso</span>
             <span>
-              {summary.evaluated} de {summary.total} avaliados • {summary.progress}%
+              {summary.evaluated} de {summary.evaluable} avaliados • {summary.progress}%
             </span>
           </div>
           <ProgressBar value={summary.progress} label="Progresso das suas avaliações" size="sm" />

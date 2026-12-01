@@ -163,6 +163,8 @@ const roleRoutes: RouteObject[] = [
           { path: '/admin/criterios-rubricas/rubricas', lazy: lazyPage(admin, 'RubricsPage') },
           { path: '/admin/criterios-rubricas/pontuacoes', lazy: lazyPage(admin, 'ScoresPage') },
           { path: '/admin/avaliadores', lazy: lazyPage(admin, 'EvaluatorsPage') },
+          { path: '/admin/avaliacao-final', lazy: lazyPage(admin, 'FinalFormPage') },
+          { path: '/admin/resultado', lazy: lazyPage(admin, 'ResultsPage') },
           { path: '/admin/avaliadores/novo', lazy: lazyPage(admin, 'EvaluatorInvitePage') },
           { path: '/admin/avaliadores/:linkId', lazy: lazyPage(admin, 'EvaluatorManagePage') },
         ],

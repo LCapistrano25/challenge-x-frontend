@@ -39,3 +39,7 @@ export { UsersPage } from './pages/UsersPage';
 export { SupportTicketsPage } from './pages/SupportTicketsPage';
 export type { AdminUser } from './api/users.api';
 export type { SupportTicketAdmin } from './api/support.api';
+export { FinalFormPage } from './pages/FinalFormPage';
+export { ResultsPage } from './pages/ResultsPage';
+export type { EditionResults, FinalFormWrite, ResultRow } from './types';
+export type { AdminSdg } from './types';

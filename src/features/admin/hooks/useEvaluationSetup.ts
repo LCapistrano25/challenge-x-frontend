@@ -1,16 +1,19 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import {
   createCriterion,
   createStage,
+  deleteCriterion,
   fetchEditionCriteria,
   fetchEditionStages,
+  fetchStage,
   fetchStageCriteria,
   setStageCriteria,
   updateCriterion,
   updateStage,
 } from '../api/evaluation-setup.api';
 import { sortStages } from '../lib/stages';
+import { selectAdminEdition } from './useAdminEdition';
 import type {
   CriterionCreate,
   CriterionUpdate,
@@ -132,4 +135,31 @@ export function useUpdateCriterion() {
       updateCriterion(criterionId, input),
     onSettled: invalidate,
   });
+}
+
+export function useDeleteCriterion() {
+  const invalidate = useInvalidateSetup();
+  return useMutation({ mutationFn: deleteCriterion, onSettled: invalidate });
+}
+
+/**
+ * Ao abrir uma etapa pelo endereço, o cabeçalho passa para a edição dela. Só uma vez por etapa:
+ * depois disso, trocar a edição no seletor continua valendo. Devolve se a busca está em curso.
+ */
+export function useStageEdition(stageId: number | undefined) {
+  const query = useQuery({
+    queryKey: [...setupKeys.all, 'stage', stageId ?? 0],
+    queryFn: () => fetchStage(stageId!),
+    enabled: stageId !== undefined,
+  });
+  const followed = useRef<number | null>(null);
+  const editionId = query.data?.edition_id;
+
+  useEffect(() => {
+    if (editionId === undefined || followed.current === stageId) return;
+    followed.current = stageId!;
+    selectAdminEdition(editionId);
+  }, [editionId, stageId]);
+
+  return query.isLoading;
 }

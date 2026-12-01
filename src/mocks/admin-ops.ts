@@ -41,17 +41,6 @@ function buildUsers(): Record<string, AdminUser[]> {
         updated_at: stamp,
       },
     ],
-    teachers: [
-      {
-        user_id: 50,
-        name: 'Carla Mendes',
-        email: 'carla@docentes.universidade.edu.br',
-        active: true,
-        courses: [{ course, active: true }],
-        created_at: stamp,
-        updated_at: stamp,
-      },
-    ],
     'external-evaluators': [
       {
         user_id: 60,

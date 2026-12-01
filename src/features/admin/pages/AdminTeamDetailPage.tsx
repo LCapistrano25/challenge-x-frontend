@@ -22,7 +22,11 @@ import {
 } from '@/shared/ui';
 import { useProjectDeliverables, useTeamProject } from '@/features/projects';
 import { useTeam, type Team } from '@/features/teams';
-import { formatDay, toDateInput } from '../lib/dates';
+import { extendTeamDeadline } from '../api/deadlines.api';
+import { TeamExtensionHistory } from '../components/ExtensionHistory';
+import { ExtensionDialog } from '../components/ExtensionDialog';
+import { ProjectEvaluationsSection } from '../components/ProjectEvaluationsSection';
+import { endOfDayIso, formatDay, toDateInput } from '../lib/dates';
 import { useDisqualifyTeam } from '../hooks/useAdminTeams';
 import {
   SITUATION_LABEL,
@@ -81,12 +85,10 @@ export function AdminTeamDetailPage() {
   return <TeamDetail team={data} />;
 }
 
-type TeamData = Team & { situation?: 'COMPLETE' | 'INCOMPLETE' | 'REQUIREMENTS_NOT_MET' | null };
-
-function TeamDetail({ team }: { team: TeamData }) {
+function TeamDetail({ team }: { team: Team }) {
   const project = useTeamProject(team.id);
   const deliverables = useProjectDeliverables(project.data?.id);
-  const standing = teamStanding({ status: team.status, situation: team.situation ?? null });
+  const standing = teamStanding(team);
   const disqualify = useDisqualifyTeam(team.id);
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState('');
@@ -94,6 +96,9 @@ function TeamDetail({ team }: { team: TeamData }) {
   const [formError, setFormError] = useState<string | null>(null);
 
   const disqualified = team.status === 'DISQUALIFIED';
+  const [extending, setExtending] = useState<{ id: number; name: string; ends_at: string } | null>(
+    null,
+  );
   const nameMatches = confirmName.trim().toUpperCase() === team.name.toUpperCase();
   const canConfirm = reason.trim().length > 0 && nameMatches;
 
@@ -170,6 +175,12 @@ function TeamDetail({ team }: { team: TeamData }) {
             </div>
           </dl>
         )}
+        {team.disqualified_at && (
+          <p className={styles.description}>
+            Desclassificada em {formatDay(toDateInput(team.disqualified_at))}
+            {team.disqualified_by_name ? ` por ${team.disqualified_by_name}` : ''}.
+          </p>
+        )}
         {team.disqualification_reason && (
           <p className={styles.description}>Motivo: {team.disqualification_reason}</p>
         )}
@@ -225,6 +236,7 @@ function TeamDetail({ team }: { team: TeamData }) {
                 <TableHeader>Etapa</TableHeader>
                 <TableHeader>Último envio</TableHeader>
                 <TableHeader>Situação</TableHeader>
+                {!disqualified && <TableHeader>Prazo</TableHeader>}
               </TableRow>
             </TableHead>
             <TableBody>
@@ -235,12 +247,31 @@ function TeamDetail({ team }: { team: TeamData }) {
                     {item.versions[0] ? formatDay(toDateInput(item.versions[0].submitted_at)) : '—'}
                   </TableCell>
                   <TableCell>{DELIVERY_LABEL[item.status]}</TableCell>
+                  {!disqualified && (
+                    <TableCell>
+                      <Button
+                        size="small"
+                        variant="secondary"
+                        aria-label={`Prorrogar prazo de ${item.stage.name}`}
+                        onClick={() => setExtending(item.stage)}
+                      >
+                        Prorrogar prazo
+                      </Button>
+                    </TableCell>
+                  )}
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         )}
       </section>
+
+      <TeamExtensionHistory
+        teamId={team.id}
+        stages={(deliverables.data ?? []).map((item) => item.stage)}
+      />
+
+      {project.data && <ProjectEvaluationsSection projectId={project.data.id} />}
 
       <div className={styles.notice}>
         <IconInfo size={20} className={styles.noticeIcon} aria-hidden="true" />
@@ -252,6 +283,25 @@ function TeamDetail({ team }: { team: TeamData }) {
           </p>
         </div>
       </div>
+
+      {extending && (
+        <ExtensionDialog
+          title={`Prorrogar o prazo da equipe ${team.name}`}
+          description={`Etapa ${extending.name}. Cada equipe recebe uma prorrogação por etapa.`}
+          endLabel="Novo prazo *"
+          confirmLabel="Conceder prorrogação"
+          successMessage="Prorrogação registrada."
+          currentEndDay={toDateInput(extending.ends_at)}
+          submit={({ endDay, reason }) =>
+            extendTeamDeadline(team.id, {
+              stage_id: extending.id,
+              ends_at: endOfDayIso(endDay),
+              reason,
+            })
+          }
+          onClose={() => setExtending(null)}
+        />
+      )}
 
       <Modal
         open={open}

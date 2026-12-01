@@ -51,9 +51,11 @@ export function buildProjectTeam(): Team {
     name: 'Conexão Verde',
     code: 'DX-2027-018',
     status: 'ACTIVE',
-    qualification: null,
+    situation: null,
     disqualification_reason: null,
-    description: 'Tecnologia e agronomia para fortalecer a agricultura familiar da região.',
+    disqualified_at: null,
+    disqualified_by: null,
+    disqualified_by_name: null,
     members: [
       member(PROJECT_LEADER_MEMBER_ID, 'Ana Maria', ES, 'LEADER'),
       member(PROJECT_MEMBER_ID, 'João Silva', ES),

@@ -4,7 +4,7 @@
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
-  padding: 0 var(--spacing-5) var(--spacing-8);
+  padding: var(--spacing-6) var(--spacing-8) var(--spacing-8);
 }
 
 /* --- Cabeçalho --- */
@@ -51,6 +51,17 @@
   font-size: var(--font-size-h3);
   font-weight: var(--font-weight-bold);
   color: var(--color-text-primary);
+}
+
+.category {
+  display: grid;
+  gap: var(--spacing-4);
+}
+
+.categoryTitle {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-bold);
 }
 
 .editionStatus {
@@ -380,7 +391,7 @@
 
 @media (max-width: 40rem) {
   .page {
-    padding: 0 var(--spacing-4) var(--spacing-6);
+    padding: var(--spacing-4) var(--spacing-4) var(--spacing-6);
   }
   .podium,
   .grid,

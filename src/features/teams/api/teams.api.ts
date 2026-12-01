@@ -29,7 +29,6 @@ function normalizeTeamListing(item: RawTeamListing): TeamListing {
     member_count: item.member_count ?? item.members_count ?? 0,
     available_slots: item.available_slots ?? item.available_vacancies ?? 0,
     courses: Array.isArray(item.courses) ? item.courses : [],
-    description: item.description ?? null,
     leader: item.leader ?? null,
   };
 }
@@ -109,6 +108,22 @@ export async function fetchMyInvitations(status?: InvitationStatus): Promise<Inv
     params: status ? { status } : undefined,
   });
   return data;
+}
+
+/**
+ * Convites pendentes com vagas e cursos da equipe, que o convite não traz: vêm da busca pelo
+ * código. Equipe lotada ou busca com erro deixa o convite sem esses dados.
+ */
+export async function fetchPendingInvitationsWithTeam(): Promise<Invitation[]> {
+  const invitations = await fetchMyInvitations('PENDING');
+  return Promise.all(
+    invitations.map(async (invitation) => {
+      const team = await findTeamByCode(invitation.team.code).catch(() => null);
+      return team
+        ? { ...invitation, team_courses: team.courses, available_slots: team.available_slots }
+        : invitation;
+    }),
+  );
 }
 
 /**

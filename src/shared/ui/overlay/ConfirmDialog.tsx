@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button } from '../Button/Button';
 import { Modal } from './Modal';
 import { Textarea } from '../forms/Textarea';
+import { TextField } from '../forms/TextField';
 
 export interface ConfirmDialogProps {
   open: boolean;
@@ -14,6 +15,8 @@ export interface ConfirmDialogProps {
   loading?: boolean;
   // Quando informado, exige uma justificativa (ex.: desclassificar equipe, ajuste pontual de nota).
   reason?: { label: string; placeholder?: string; minLength?: number };
+  /** Frase que precisa ser digitada para liberar uma ação sem volta. */
+  confirmText?: string;
   onConfirm: (reason?: string) => void;
 }
 
@@ -27,14 +30,21 @@ export function ConfirmDialog({
   tone = 'primary',
   loading = false,
   reason,
+  confirmText,
   onConfirm,
 }: ConfirmDialogProps) {
   const [texto, setTexto] = useState('');
   const minimo = reason?.minLength ?? 1;
-  const podeConfirmar = !reason || texto.trim().length >= minimo;
+  const [digitado, setDigitado] = useState('');
+  const podeConfirmar =
+    (!reason || texto.trim().length >= minimo) && (!confirmText || digitado.trim() === confirmText);
 
   function handleOpenChange(next: boolean) {
-    if (!next) setTexto(''); // limpa ao fechar
+    if (!next) {
+      // limpa ao fechar
+      setTexto('');
+      setDigitado('');
+    }
     onOpenChange(next);
   }
 
@@ -68,6 +78,14 @@ export function ConfirmDialog({
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
           hint={minimo > 1 ? `Mínimo de ${minimo} caracteres.` : 'Campo obrigatório.'}
+        />
+      )}
+      {confirmText && (
+        <TextField
+          label={`Digite ${confirmText} para confirmar`}
+          value={digitado}
+          autoComplete="off"
+          onChange={(e) => setDigitado(e.target.value)}
         />
       )}
     </Modal>

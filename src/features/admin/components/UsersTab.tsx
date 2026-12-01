@@ -38,19 +38,16 @@ const ACTIVE_OPTIONS = [
 
 const EXTRA_COLUMN: Record<AdminUserKind, string> = {
   students: 'Curso',
-  teachers: 'Cursos',
   'external-evaluators': 'Instituição',
 };
 
 const SEARCH_HINT: Record<AdminUserKind, string> = {
   students: 'Nome, e-mail ou matrícula',
-  teachers: 'Nome ou e-mail',
   'external-evaluators': 'Nome ou e-mail',
 };
 
 function extraCell(user: AdminUser) {
   if ('course' in user) return `${user.course.name} · ${user.term}º período`;
-  if ('courses' in user) return user.courses.map((link) => link.course.name).join(', ') || '—';
   return user.institution ?? '—';
 }
 

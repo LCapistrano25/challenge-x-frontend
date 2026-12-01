@@ -28,6 +28,12 @@ export async function fetchEditionStages(editionId: number): Promise<Stage[]> {
   return data;
 }
 
+/** GET /api/admin/stages/{stage_id} */
+export async function fetchStage(stageId: number): Promise<Stage> {
+  const { data } = await http.get<Stage>(`/api/admin/stages/${stageId}`);
+  return data;
+}
+
 /** POST /api/admin/editions/{edition_id}/stages (x-status: proposed, P-19). */
 export async function createStage(editionId: number, input: StageCreate): Promise<Stage> {
   const { data } = await http.post<Stage>(`/api/admin/editions/${editionId}/stages`, input);
@@ -65,6 +71,11 @@ export async function updateCriterion(
 ): Promise<Criterion> {
   const { data } = await http.patch<Criterion>(`/api/admin/criteria/${criterionId}`, input);
   return data;
+}
+
+/** DELETE /api/admin/criteria/{criterion_id} — só critério sem vínculo com etapa. */
+export async function deleteCriterion(criterionId: number): Promise<void> {
+  await http.delete(`/api/admin/criteria/${criterionId}`);
 }
 
 /** GET /api/admin/stages/{stage_id}/criteria — matriz de avaliação da etapa. */

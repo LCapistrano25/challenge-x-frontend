@@ -8,7 +8,7 @@ import type {
   TeacherProjectRow,
 } from '../types';
 
-/** A fila de liderança do professor é curta; a tela busca tudo e filtra na página. */
+/** Tamanho de página das listas do professor; a tela filtra na própria página. */
 export const TEACHER_PAGE_SIZE = 100;
 
 /**
@@ -18,11 +18,15 @@ export const TEACHER_PAGE_SIZE = 100;
 export async function fetchTeacherLeadershipRequests(
   status?: RequestStatus,
 ): Promise<LeadershipRequest[]> {
-  const { data } = await http.get<Paginated<LeadershipRequest>>(
-    '/api/teacher/leadership-requests',
-    { params: { page_size: TEACHER_PAGE_SIZE, ...(status ? { status } : {}) } },
-  );
-  return data.results;
+  const all: LeadershipRequest[] = [];
+  for (let page = 1; ; page += 1) {
+    const { data } = await http.get<Paginated<LeadershipRequest>>(
+      '/api/teacher/leadership-requests',
+      { params: { page, page_size: TEACHER_PAGE_SIZE, ...(status ? { status } : {}) } },
+    );
+    all.push(...data.results);
+    if (!data.next) return all;
+  }
 }
 
 /**

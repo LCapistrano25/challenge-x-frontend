@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
   fetchClosedEditions,
   fetchCourses,
@@ -26,10 +26,12 @@ export function useCurrentEdition() {
   });
 }
 
-export function usePublicProjects(params: PublicProjectsQuery = {}) {
+/** `keepPrevious` mantém a lista anterior na tela enquanto a nova consulta carrega. */
+export function usePublicProjects(params: PublicProjectsQuery = {}, { keepPrevious = false } = {}) {
   return useQuery({
     queryKey: publicKeys.projects(params),
     queryFn: () => fetchPublicProjects(params),
+    placeholderData: keepPrevious ? keepPreviousData : undefined,
   });
 }
 

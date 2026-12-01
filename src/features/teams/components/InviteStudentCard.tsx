@@ -2,7 +2,8 @@ import { useId, useState, type FormEvent } from 'react';
 import { Button, Input, notify } from '@/shared/ui';
 import { cn } from '@/shared/lib/cn';
 import { useCreateInvitation } from '../hooks/useMyTeam';
-import { describeMyTeamError, validateInviteEmail } from '../lib/my-team';
+import { describeInviteError, validateInviteEmail } from '../lib/my-team';
+import { InviteByName } from './InviteByName';
 import styles from './MyTeam.module.css';
 
 export interface InviteStudentCardProps {
@@ -19,7 +20,7 @@ async function copyText(text: string) {
   await navigator.clipboard.writeText(text);
 }
 
-/** Figma: "Convidar estudante" (551:12135). POST /api/teams/{id}/invitations por e-mail. */
+/** Figma: "Convidar estudante" (551:12135). POST /api/teams/{id}/invitations por nome ou e-mail. */
 export function InviteStudentCard({
   teamId,
   code,
@@ -46,8 +47,7 @@ export function InviteStudentCard({
           notify.success(`Convite enviado para ${value}.`);
           setEmail('');
         },
-        onError: (apiError) =>
-          setError(describeMyTeamError(apiError, 'Não foi possível enviar o convite.')),
+        onError: (apiError) => setError(describeInviteError(apiError)),
       },
     );
   }
@@ -66,6 +66,8 @@ export function InviteStudentCard({
       <h2 id="invite-student" className={styles.cardTitle}>
         Convidar estudante
       </h2>
+
+      {!disabled && <InviteByName teamId={teamId} />}
 
       <form className={styles.form} onSubmit={handleSubmit} noValidate>
         <div className={styles.field}>

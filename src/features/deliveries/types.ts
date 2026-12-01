@@ -37,10 +37,14 @@ export type DeliverableStatus = 'NOT_SUBMITTED' | 'SUBMITTED' | 'NOT_DELIVERED';
 /** MyEvaluationStatus — avaliação do professor autenticado para o projeto na etapa. */
 export type MyEvaluationStatus = 'NOT_STARTED' | 'DRAFT' | 'FINALIZED';
 
+/** TeamStatus */
+type TeamStatus = 'ACTIVE' | 'DISQUALIFIED' | 'DISBANDED';
+
 /** TeacherProjectRow — item de GET /api/teacher/projects (uma linha por projeto e etapa). */
 export interface TeacherProjectRow {
   project: { id: number; title: string };
   team: { id: number; name: string; code: string };
+  team_status: TeamStatus;
   challenge_course: { id: number; name: string };
   stage: { id: number; name: string; order: number };
   deliverable_status: DeliverableStatus;

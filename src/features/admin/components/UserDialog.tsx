@@ -81,18 +81,6 @@ function UserDetails({ user }: { user: AdminUser }) {
           </dd>
         </>
       )}
-      {'courses' in user && (
-        <>
-          <dt>Cursos</dt>
-          <dd>
-            {user.courses.length === 0
-              ? 'Nenhum curso vinculado'
-              : user.courses
-                  .map((link) => `${link.course.name}${link.active ? '' : ' (inativo)'}`)
-                  .join(', ')}
-          </dd>
-        </>
-      )}
       {'institution' in user && (
         <>
           <dt>Instituição</dt>

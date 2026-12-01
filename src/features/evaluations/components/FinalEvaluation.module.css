@@ -2,7 +2,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--spacing-6);
-  padding-top: var(--spacing-5);
+  padding: var(--spacing-6) var(--spacing-8) 0;
 }
 
 /* Link de voltar não estica na coluna flex. */
@@ -338,4 +338,10 @@ legend.questionHead {
 
 legend.questionHead + * {
   clear: both;
+}
+
+@media (max-width: 48rem) {
+  .page {
+    padding: var(--spacing-4) var(--spacing-4) 0;
+  }
 }

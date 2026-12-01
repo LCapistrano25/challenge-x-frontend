@@ -1,5 +1,7 @@
 import { http } from '@/shared/lib/http';
+import type { Paginated } from '@/shared/types/api';
 import type {
+  InvitableStudent,
   Invitation,
   InvitationCreate,
   InvitationStatus,
@@ -47,6 +49,18 @@ export async function createInvitation(
   input: InvitationCreate,
 ): Promise<Invitation> {
   const { data } = await http.post<Invitation>(`/api/teams/${teamId}/invitations`, input);
+  return data;
+}
+
+/** GET /api/teams/{team_id}/invitable-students — busca por nome, a partir de 3 caracteres. */
+export async function fetchInvitableStudents(
+  teamId: number,
+  search: string,
+): Promise<Paginated<InvitableStudent>> {
+  const { data } = await http.get<Paginated<InvitableStudent>>(
+    `/api/teams/${teamId}/invitable-students`,
+    { params: { search } },
+  );
   return data;
 }
 

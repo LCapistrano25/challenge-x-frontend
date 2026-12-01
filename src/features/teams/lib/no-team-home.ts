@@ -29,7 +29,7 @@ export function describeTeamlessDeadline(deadline: string | null, today: Date = 
 export const describeInvitationsCount = (count: number) =>
   plural(count, 'Equipe que quer conhecer você', 'Equipes que querem conhecer você');
 
-/** "2 vagas" / "1 vaga" / "Equipe completa"; sem o dado (PROPOSTA), não mostra nada. */
+/** "2 vagas" / "1 vaga" / "Equipe completa"; sem o dado, não mostra nada. */
 export function describeInvitationSlots(invitation: Pick<Invitation, 'available_slots'>) {
   const slots = invitation.available_slots;
   if (slots == null) return null;
@@ -37,13 +37,13 @@ export function describeInvitationSlots(invitation: Pick<Invitation, 'available_
   return `${slots} ${plural(slots, 'vaga', 'vagas')}`;
 }
 
-/** "Convidou você · Agronomia e tecnologia" (cursos da equipe, quando a API os enviar). */
+/** "Líder · Agronomia e tecnologia" (cursos da equipe, quando disponíveis). */
 export function describeInvitationOrigin(invitation: Pick<Invitation, 'team_courses'>) {
   const courses = (invitation.team_courses ?? []).map((course) => course.name);
-  if (courses.length === 0) return 'Convidou você';
+  if (courses.length === 0) return 'Líder';
   const last = courses.pop();
   const list = courses.length > 0 ? `${courses.join(', ')} e ${last}` : last;
-  return `Convidou você · ${list}`;
+  return `Líder · ${list}`;
 }
 
 /** "Há 2 h · Expira em 15/03" (a validade é o fim da formação quando a API não informar). */

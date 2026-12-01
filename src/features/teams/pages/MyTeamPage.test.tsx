@@ -63,6 +63,39 @@ describe('MyTeamPage — líder', () => {
     auth.user = { id: '1', name: 'Ana Maria', role: 'STUDENT' };
   });
 
+  it('busca o estudante pelo nome e convida pelo identificador', async () => {
+    let body: unknown;
+    const searched: string[] = [];
+    server.use(
+      mswHttp.get('*/api/teams/:teamId/invitable-students', ({ request }) => {
+        searched.push(new URL(request.url).searchParams.get('search') ?? '');
+        return HttpResponse.json({
+          count: 1,
+          next: null,
+          previous: null,
+          results: [{ id: 42, name: 'Maria Souza', course: { id: 1, name: 'Direito' } }],
+        });
+      }),
+      mswHttp.post('*/api/teams/:teamId/invitations', async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({ id: 1 }, { status: 201 });
+      }),
+    );
+    const user = userEvent.setup({ delay: null });
+    renderPage();
+
+    const search = await screen.findByLabelText('Buscar estudante pelo nome');
+    await user.type(search, 'Ma');
+    await user.type(search, 'ri');
+    const invite = await screen.findByRole('button', { name: 'Convidar Maria Souza' });
+    expect(screen.getByText('Direito')).toBeInTheDocument();
+    // A API só aceita busca a partir de 3 caracteres.
+    expect(searched).toEqual(['Mari']);
+
+    await user.click(invite);
+    await waitFor(() => expect(body).toEqual({ student_id: 42 }));
+  });
+
   it('mostra a gestão da equipe como no Figma', async () => {
     renderPage();
 
@@ -90,7 +123,6 @@ describe('MyTeamPage — líder', () => {
     expect(screen.getByRole('heading', { name: 'Pendências (3)' })).toBeInTheDocument();
     const luiza = memberRow('Luiza Costa');
     expect(luiza.getByText('Solicitação recebida')).toBeInTheDocument();
-    expect(luiza.getByText(/Quero contribuir com pesquisa de campo/)).toBeInTheDocument();
     expect(memberRow('Marina Rocha').getByText(/Aguardando resposta/)).toBeInTheDocument();
     expect(screen.getByText('DXA7K2')).toBeInTheDocument();
   });
@@ -189,7 +221,7 @@ describe('MyTeamPage — sem líder', () => {
       await screen.findByRole('heading', { name: 'Sua equipe está sem líder' }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/Ana Maria saiu da equipe sem transferir a liderança/),
+      screen.getByText(/O líder anterior saiu da equipe sem transferir a liderança/),
     ).toBeInTheDocument();
     expect(fact('Liderança')).toBe('Sem líder');
     expect(fact('Integrantes')).toBe('3 de 6 estudantes');

@@ -11,6 +11,8 @@ import {
   orderMembers,
   validateEditTeam,
   validateInviteEmail,
+  describeInviteError,
+  describeMyTeamError,
 } from './my-team';
 
 const member = (id: number, name: string, role: TeamMember['role'] = 'MEMBER'): TeamMember => ({
@@ -78,5 +80,24 @@ describe('my-team', () => {
     expect(validateInviteEmail(' nome@universidade.edu.br ')).toBeNull();
     expect(validateEditTeam({ name: 'AB' }).name).toMatch(/entre 3 e 60/);
     expect(validateEditTeam({ name: 'Conexão Verde' })).toEqual({});
+  });
+});
+
+describe('erros das ações da equipe', () => {
+  const apiError = (status: number, code: string) => ({
+    isAxiosError: true,
+    response: { status, data: { error: { code, message: 'x', details: null } } },
+  });
+
+  it('orienta a escolher o desafio e explica os erros do convite', () => {
+    expect(describeMyTeamError(apiError(409, 'challenge_not_selected'), '')).toBe(
+      'Escolha o desafio do projeto antes de pedir a liderança.',
+    );
+    expect(describeInviteError(apiError(403, 'not_team_leader'))).toBe(
+      'Somente o líder da equipe pode fazer isso.',
+    );
+    expect(describeInviteError(apiError(404, 'not_found'))).toBe(
+      'Estudante não encontrado, inativo ou sem e-mail confirmado.',
+    );
   });
 });

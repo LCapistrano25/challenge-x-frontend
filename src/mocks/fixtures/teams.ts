@@ -1,7 +1,5 @@
 /**
  * Equipes simuladas para "Encontre sua equipe" (task #10), no formato de docs/api/openapi.yaml.
- * Campos marcados como PROPOSTA nos tipos (description, leader) também aparecem
- * aqui para a tela ficar igual ao Figma; não são contrato aprovado.
  */
 import type { Invitation, JoinRequest, TeamListing } from '@/features/teams';
 import type { CourseSummary } from '@/shared/types/api';
@@ -32,7 +30,6 @@ export function buildMockTeams(): MockTeam[] {
       code: 'DX27-RF21',
       member_count: 4,
       courses: [AGRO, ES],
-      description: 'Soluções digitais para aproximar a agricultura familiar da comunidade.',
       leader: { name: 'Marina Rocha', course: AGRO },
       created_at: daysAgo(1),
     },
@@ -42,7 +39,6 @@ export function buildMockTeams(): MockTeam[] {
       code: 'DX27-CR22',
       member_count: 5,
       courses: [ARQ, SI],
-      description: 'Mapeamento colaborativo de espaços e serviços acessíveis no entorno do campus.',
       leader: { name: 'Pedro Alves', course: ARQ },
       created_at: daysAgo(2),
     },
@@ -52,7 +48,6 @@ export function buildMockTeams(): MockTeam[] {
       code: 'DX27-EL23',
       member_count: 3,
       courses: [AMB, ADM],
-      description: 'Redução de resíduos e incentivo ao consumo consciente na universidade.',
       leader: { name: 'Luiza Costa', course: AMB },
       created_at: daysAgo(3),
     },
@@ -63,7 +58,6 @@ export function buildMockTeams(): MockTeam[] {
       code: 'DX27-MF24',
       member_count: 6,
       courses: [PSI, ES],
-      description: 'Apoio à saúde mental de estudantes com acolhimento digital.',
       leader: { name: 'Carla Nunes', course: PSI },
       created_at: daysAgo(4),
     },
@@ -77,7 +71,6 @@ export const toTeamListing = (team: MockTeam): TeamListing => ({
   member_count: team.member_count,
   available_slots: Math.max(0, MOCK_MAX_MEMBERS - team.member_count),
   courses: team.courses,
-  description: team.description,
   leader: team.leader,
 });
 
@@ -106,7 +99,6 @@ const hoursAgo = (hours: number) => new Date(Date.now() - hours * 60 * 60 * 1000
 
 /**
  * Convites recebidos pelo aluno sem equipe (Figma 551:11786: Raízes do Futuro e Cidade em Rede).
- * `invited_by`, `team_courses`, `available_slots` e `expires_at` são PROPOSTA.
  */
 export function buildReceivedInvitations(): Invitation[] {
   const teams = buildMockTeams();
@@ -116,13 +108,10 @@ export function buildReceivedInvitations(): Invitation[] {
       id: 401 + index,
       team: { id: team.id, name: team.name, code: team.code },
       student: { user_id: STUDENT_WITHOUT_TEAM.user_id, name: STUDENT_WITHOUT_TEAM.name },
-      invited_email: null,
       status: 'PENDING',
       created_at: index === 0 ? hoursAgo(2) : daysAgo(1),
       responded_at: null,
-      invited_by: team.leader ?? null,
-      team_courses: team.courses,
-      available_slots: Math.max(0, MOCK_MAX_MEMBERS - team.member_count),
+      leader: team.leader,
       expires_at: null,
     };
   });

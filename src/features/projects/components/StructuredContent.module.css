@@ -1,0 +1,157 @@
+/* Canvas e SWOT enviados numa entrega. A grade depende da largura do próprio bloco,
+   porque ele aparece em coluna larga, em diálogo e no celular. */
+.wrapper {
+  display: grid;
+  gap: var(--spacing-3);
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+}
+
+.canvas,
+.swot {
+  display: grid;
+  gap: var(--spacing-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.block {
+  display: grid;
+  gap: var(--spacing-2);
+  align-content: start;
+  min-width: 0;
+  padding: 0.875rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-secondary);
+}
+
+.value_propositions {
+  background: var(--color-primary-soft);
+}
+
+.blockTitle {
+  margin: 0;
+  color: var(--color-primary-hover);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.text,
+.empty {
+  margin: 0;
+  font-size: var(--font-size-small);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.empty {
+  color: var(--color-text-secondary);
+  font-style: italic;
+}
+
+.quadrant {
+  display: grid;
+  gap: var(--spacing-2);
+  align-content: start;
+  min-width: 0;
+  padding: var(--spacing-4) var(--spacing-5);
+  border-radius: var(--radius-lg);
+  font-size: var(--font-size-small);
+  overflow-wrap: anywhere;
+}
+
+.quadrant ul {
+  margin: 0;
+  padding-left: 1.125rem;
+}
+
+.quadrantTitle {
+  margin: 0;
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-bold);
+}
+
+.strengths {
+  background: var(--color-success-soft);
+}
+.strengths .quadrantTitle {
+  color: var(--color-success-text);
+}
+.weaknesses {
+  background: var(--color-attention-soft);
+}
+.weaknesses .quadrantTitle {
+  color: var(--color-warning-text);
+}
+.opportunities {
+  background: var(--color-primary-soft);
+}
+.opportunities .quadrantTitle {
+  color: var(--color-primary-hover);
+}
+.threats {
+  background: var(--color-danger-soft);
+}
+.threats .quadrantTitle {
+  color: var(--color-danger-text);
+}
+
+@container (min-width: 30rem) {
+  .swot,
+  .canvas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* O nono bloco ocupa a linha inteira, em vez de sobrar sozinho. */
+  .cost_structure {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Formato de quadro (5 colunas em cima, custos e receita embaixo) só onde as colunas
+   ficam legíveis; em larguras médias, como no diálogo, são duas colunas. */
+@container (min-width: 48rem) {
+  .canvas {
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    grid-template-rows: minmax(8rem, auto) minmax(8rem, auto) auto;
+  }
+
+  .key_partnerships {
+    grid-area: 1 / 1 / span 2 / span 2;
+  }
+  .key_activities {
+    grid-area: 1 / 3 / span 1 / span 2;
+  }
+  .key_resources {
+    grid-area: 2 / 3 / span 1 / span 2;
+  }
+  .value_propositions {
+    grid-area: 1 / 5 / span 2 / span 2;
+  }
+  .customer_relationships {
+    grid-area: 1 / 7 / span 1 / span 2;
+  }
+  .channels {
+    grid-area: 2 / 7 / span 1 / span 2;
+  }
+  .customer_segments {
+    grid-area: 1 / 9 / span 2 / span 2;
+  }
+  .cost_structure {
+    grid-area: 3 / 1 / span 1 / span 5;
+  }
+  .revenue_streams {
+    grid-area: 3 / 6 / span 1 / span 5;
+  }
+}

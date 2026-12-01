@@ -39,12 +39,18 @@ export const byPriority = (rows: TeacherProjectRow[]) =>
 
 export const rowKey = (row: TeacherProjectRow) => `${row.project.id}-${row.stage.id}`;
 
-export function summarize(rows: TeacherProjectRow[]) {
+/** Entrega pendente de equipe inativa não pode ser avaliada: fica fora das contas. */
+export function summarize(all: TeacherProjectRow[]) {
+  const rows = all.filter(
+    (r) => !(deliveryStatus(r) === 'PENDING_EVALUATION' && r.team_status !== 'ACTIVE'),
+  );
   const count = (status: DeliveryStatus) => rows.filter((r) => deliveryStatus(r) === status).length;
   const total = rows.length;
   const evaluated = count('EVALUATED');
   return {
-    total,
+    // O rodapé e o card de projetos continuam contando todas as linhas.
+    total: all.length,
+    evaluable: total,
     pending: count('PENDING_EVALUATION'),
     evaluated,
     progress: total === 0 ? 0 : Math.round((evaluated / total) * 100),

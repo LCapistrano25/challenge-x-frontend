@@ -4,7 +4,9 @@ import {
   IconArchive,
   IconBoard,
   IconCalendar,
+  IconCheckCircle,
   IconClipboard,
+  IconFile,
   IconFlag,
   IconHome,
   IconUser,
@@ -37,6 +39,8 @@ export interface NavItem {
   mobileBar?: boolean;
   /** Só aparece para o líder da equipe (Figma: "Sidebar - Acadêmico (Líder)"). */
   leaderOnly?: boolean;
+  /** Título do grupo na barra lateral; itens do mesmo grupo ficam juntos na lista. */
+  group?: string;
   /** Outras rotas em que o item também fica ativo (ex.: telas internas da listagem). */
   activePaths?: readonly string[];
 }
@@ -128,21 +132,44 @@ export const NAV_ITEMS: Record<NavigationProfile, NavItem[]> = {
     },
   ],
   ADMIN: [
-    { to: '/admin', label: 'Início', icon: <IconHome />, end: true },
+    { to: '/admin', label: 'Início', icon: <IconHome />, end: true, group: 'Visão geral' },
     {
       to: '/admin/equipes',
       label: 'Equipes e projetos',
       icon: <IconBoard />,
       activePaths: ['/admin/equipes'],
+      group: 'Visão geral',
     },
-    { to: '/admin/edicoes', label: 'Edições', icon: <IconFlag /> },
-    { to: '/admin/cursos-professores', label: 'Cursos e domínios', icon: <IconUsers /> },
-    { to: '/admin/professores', label: 'Professores', icon: <IconUser /> },
-    { to: '/admin/usuarios', label: 'Usuários', icon: <IconUsers /> },
-    { to: '/admin/chamados', label: 'Chamados', icon: <NavIconHelp /> },
-    { to: '/admin/ods-desafios', label: 'ODS e desafios', icon: <IconArchive /> },
-    { to: '/admin/etapas', label: 'Etapas', icon: <IconCalendar /> },
-    { to: '/admin/criterios-rubricas', label: 'Critérios e rubricas', icon: <IconClipboard /> },
-    { to: '/admin/avaliadores', label: 'Avaliadores externos', icon: <IconUserCheck /> },
+    { to: '/admin/chamados', label: 'Chamados', icon: <NavIconHelp />, group: 'Visão geral' },
+    { to: '/admin/edicoes', label: 'Edições', icon: <IconFlag />, group: 'Edição' },
+    { to: '/admin/etapas', label: 'Etapas', icon: <IconCalendar />, group: 'Edição' },
+    { to: '/admin/ods-desafios', label: 'ODS e desafios', icon: <IconArchive />, group: 'Edição' },
+    {
+      to: '/admin/criterios-rubricas',
+      label: 'Critérios e rubricas',
+      icon: <IconClipboard />,
+      group: 'Edição',
+    },
+    { to: '/admin/usuarios', label: 'Usuários', icon: <IconUsers />, group: 'Pessoas' },
+    { to: '/admin/professores', label: 'Professores', icon: <IconUser />, group: 'Pessoas' },
+    {
+      to: '/admin/cursos-professores',
+      label: 'Cursos e domínios',
+      icon: <IconUsers />,
+      group: 'Pessoas',
+    },
+    {
+      to: '/admin/avaliadores',
+      label: 'Avaliadores externos',
+      icon: <IconUserCheck />,
+      group: 'Pessoas',
+    },
+    {
+      to: '/admin/avaliacao-final',
+      label: 'Avaliação final',
+      icon: <IconFile />,
+      group: 'Resultados',
+    },
+    { to: '/admin/resultado', label: 'Resultado', icon: <IconCheckCircle />, group: 'Resultados' },
   ],
 };

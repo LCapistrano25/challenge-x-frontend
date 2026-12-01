@@ -1,7 +1,5 @@
 /**
- * "Minha equipe" simulada (task #11), no formato de docs/api/openapi.yaml. Campos marcados como
- * PROPOSTA nos tipos (description, previous_leader, message) aparecem aqui para a tela ficar
- * igual ao Figma; não são contrato aprovado.
+ * "Minha equipe" simulada (task #11), no formato de docs/api/openapi.yaml.
  */
 import type { Invitation, JoinRequest, Team, TeamMember } from '@/features/teams';
 import type { CourseSummary } from '@/shared/types/api';
@@ -44,10 +42,11 @@ export function buildMyTeam(): Team {
     name: 'Equipe Aurora',
     code: 'DXA7K2',
     status: 'ACTIVE',
-    qualification: null,
+    situation: null,
     disqualification_reason: null,
-    description:
-      'Unimos tecnologia e agronomia para criar soluções de impacto para a agricultura familiar.',
+    disqualified_at: null,
+    disqualified_by: null,
+    disqualified_by_name: null,
     members: [
       member(LEADER_MEMBER_ID, 'Ana Maria', ES, 'LEADER', 22),
       member(PARTICIPANT_MEMBER_ID, 'João Silva', ES, 'MEMBER', 23),
@@ -70,11 +69,11 @@ export function buildLeaderlessTeam(): Team {
     name: 'Conexão Verde',
     code: 'DX27-CV18',
     status: 'ACTIVE',
-    qualification: null,
+    situation: null,
     disqualification_reason: null,
-    description:
-      'Unimos tecnologia e agronomia para criar soluções de impacto para a agricultura familiar.',
-    previous_leader: { name: 'Ana Maria' },
+    disqualified_at: null,
+    disqualified_by: null,
+    disqualified_by_name: null,
     members: [
       member(LEADERLESS_MEMBER_ID, 'João Silva', ES, 'MEMBER', 23),
       member(203, 'José Ferreira', AGRO, 'MEMBER', 24),
@@ -95,19 +94,21 @@ export function buildMyTeamInvitations(): Invitation[] {
       id: 88,
       team,
       student: { user_id: '00000000-0000-4000-8000-000000000301', name: 'Marina Rocha' },
-      invited_email: null,
       status: 'PENDING',
       created_at: minutesAgo(2),
       responded_at: null,
+      leader: null,
+      expires_at: null,
     },
     {
       id: 89,
       team,
       student: { user_id: '00000000-0000-4000-8000-000000000302', name: 'Pedro Alves' },
-      invited_email: null,
       status: 'PENDING',
       created_at: minutesAgo(24 * 60 + 30),
       responded_at: null,
+      leader: null,
+      expires_at: null,
     },
   ];
 }
@@ -120,7 +121,6 @@ export function buildMyTeamJoinRequests(): JoinRequest[] {
       team: teamRef(buildMyTeam()),
       student: student(303, 'Luiza Costa', AMB),
       status: 'PENDING',
-      message: 'Quero contribuir com pesquisa de campo e sustentabilidade.',
       created_at: minutesAgo(15),
       responded_at: null,
     },

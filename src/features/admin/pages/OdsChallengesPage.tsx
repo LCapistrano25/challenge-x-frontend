@@ -1,6 +1,7 @@
 import { CategoriesSection } from '../components/CategoriesSection';
 import { ChallengesSection } from '../components/ChallengesSection';
 import { EditionSdgsSection } from '../components/EditionSdgsSection';
+import { SdgCatalogSection } from '../components/SdgCatalogSection';
 import { setupStateView } from '../components/setup/SetupState';
 import { useAdminEdition } from '../hooks/useAdminEdition';
 import { useSetupHeader } from '../hooks/useSetupHeader';
@@ -22,6 +23,7 @@ export function OdsChallengesPage() {
       <EditionSdgsSection edition={edition} />
       <CategoriesSection edition={edition} />
       <ChallengesSection edition={edition} />
+      <SdgCatalogSection />
     </div>
   );
 }

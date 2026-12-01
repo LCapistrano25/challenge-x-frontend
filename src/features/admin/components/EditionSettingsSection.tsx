@@ -94,6 +94,7 @@ export function EditionSettingsSection({ edition }: { edition: Edition }) {
     if (!limitsLocked) {
       if (!Number.isInteger(min) || min < 1) next.min_members = 'Mínimo de 1 integrante.';
       if (!Number.isInteger(max) || max < 1) next.max_members = 'Mínimo de 1 integrante.';
+      else if (max > 20) next.max_members = 'Máximo de 20 integrantes.';
       else if (min > max) next.max_members = 'O máximo deve ser maior ou igual ao mínimo.';
     }
     setErrors(next);
@@ -230,6 +231,7 @@ export function EditionSettingsSection({ edition }: { edition: Edition }) {
         onOpenChange={(open) => !open && setConfirm(null)}
         title="Encerrar a edição?"
         description="O encerramento é irreversível: bloqueia novas entregas, avaliações e alterações, e o acesso dos avaliadores externos expira."
+        confirmText={`ENCERRAR ${edition.year}`}
         confirmLabel="Encerrar edição"
         tone="danger"
         loading={close.isPending}

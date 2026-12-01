@@ -30,8 +30,8 @@ describe('Home sem equipe', () => {
     expect(describeInvitationSlots({ available_slots: 1 })).toBe('1 vaga');
     expect(describeInvitationSlots({})).toBeNull();
     expect(describeInvitationOrigin({ team_courses: [AGRO, ES] })).toBe(
-      'Convidou você · Agronomia e Engenharia de Software',
+      'Líder · Agronomia e Engenharia de Software',
     );
-    expect(describeInvitationOrigin({})).toBe('Convidou você');
+    expect(describeInvitationOrigin({})).toBe('Líder');
   });
 });

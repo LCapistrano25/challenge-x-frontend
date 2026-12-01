@@ -7,8 +7,6 @@ import {
   EmptyState,
   IconAlert,
   IconCheckCircle,
-  IconChevronRight,
-  IconFile,
   IconInfo,
   Modal,
   Select,
@@ -192,10 +190,7 @@ export function LeadershipRequestsPanel() {
                           Solicitante: {request.requester.name}
                         </span>
                       </p>
-                      <p className={styles.rowMeta}>
-                        {formatDateHour(request.created_at)}
-                        {request.reason ? ` • Motivo: ${request.reason}` : ''}
-                      </p>
+                      <p className={styles.rowMeta}>{formatDateHour(request.created_at)}</p>
                       <span className={styles.rowLink}>
                         {active ? 'Solicitação selecionada' : 'Analisar solicitação'}
                       </span>
@@ -259,7 +254,7 @@ export function LeadershipRequestsPanel() {
           <p className={styles.muted}>
             {target?.status === 'APPROVED'
               ? `${target.request.requester.name} passa a ser o líder da equipe assim que você confirmar.`
-              : 'A equipe continua com a liderança atual e poderá enviar uma nova solicitação depois.'}
+              : 'A equipe continua sem líder e poderá enviar uma nova solicitação depois.'}
           </p>
           <Textarea
             label="Justificativa da decisão"
@@ -310,8 +305,7 @@ function Banner({
         <IconAlert size={22} className={styles.bannerIcon} aria-hidden="true" />
         <div className={styles.bannerText}>
           <p className={styles.bannerTitle}>
-            Solicitação rejeitada. {request.current_leader?.name ?? 'A liderança atual'} permanece
-            como líder da {request.team.name}.
+            Solicitação rejeitada. A liderança da {request.team.name} não mudou.
           </p>
           <p className={styles.bannerHint}>
             Decisão registrada e comunicada à equipe. {describePending(pendingTotal)}
@@ -330,8 +324,8 @@ function Banner({
             : `${pendingTotal} solicitações pendentes de decisão nos cursos vinculados.`}
         </p>
         <p className={styles.bannerHint}>
-          Analise a justificativa e o contexto da equipe antes de aprovar ou rejeitar a substituição
-          do líder.
+          Analise a justificativa e o contexto da equipe antes de aprovar ou rejeitar a nova
+          liderança.
         </p>
       </div>
     </div>
@@ -356,28 +350,9 @@ function DetailHeader({ request, badge }: { request: LeadershipRequest; badge: R
           {request.team.name}
           {request.project ? ` • ${request.project.title}` : ''}
         </h3>
-        {(request.course || request.stage_label) && (
-          <p className={styles.detailMeta}>
-            {[request.course, request.stage_label].filter(Boolean).join(' • ')}
-          </p>
-        )}
+        {request.course && <p className={styles.detailMeta}>{request.course}</p>}
       </div>
       {badge}
-    </div>
-  );
-}
-
-function Attachment({ request }: { request: LeadershipRequest }) {
-  if (!request.attachment) return null;
-  return (
-    <div className={styles.attachment}>
-      <p className={styles.attachmentName}>
-        <IconFile size={16} aria-hidden="true" /> {request.attachment.name} ·{' '}
-        <span className={styles.attachmentLink}>Abrir anexo</span>
-      </p>
-      <p className={styles.caption}>
-        {request.attachment.size_label} • {request.attachment.description}
-      </p>
     </div>
   );
 }
@@ -402,7 +377,7 @@ function PendingDetail({
         <div className={styles.person}>
           <div>
             <p className={styles.personLabel}>Líder atual</p>
-            <p className={styles.personName}>{request.current_leader?.name ?? 'Sem líder ativo'}</p>
+            <p className={styles.personName}>Sem líder ativo</p>
           </div>
         </div>
         <div className={styles.person}>
@@ -419,11 +394,9 @@ function PendingDetail({
         Solicitado por {request.requester.name} em {formatDateHour(request.created_at)}.
       </p>
 
-      <Attachment request={request} />
-
       <p className={styles.caption}>
         Aprovar transfere a liderança para {firstName(request.requester.name)}. Rejeitar mantém a
-        liderança atual. A decisão será comunicada à equipe.
+        equipe sem líder. A decisão será comunicada à equipe.
       </p>
 
       <div className={styles.actions}>
@@ -446,6 +419,8 @@ function DecidedDetail({
   hasNext: boolean;
 }) {
   const approved = request.status === 'APPROVED';
+  // Cancelada: encerrada pela coordenação, sem decisão do professor.
+  const cancelled = request.status === 'CANCELLED';
   const decidedBy = request.teacher?.name ?? 'o professor';
 
   return (
@@ -453,27 +428,17 @@ function DecidedDetail({
       <DetailHeader
         request={request}
         badge={
-          <span className={`${styles.tag} ${approved ? styles.tagSuccess : styles.tagDanger}`}>
-            {approved ? 'Aprovada' : 'Rejeitada'}
+          <span
+            className={`${styles.tag} ${
+              cancelled ? styles.tagNeutral : approved ? styles.tagSuccess : styles.tagDanger
+            }`}
+          >
+            {cancelled ? 'Cancelada' : approved ? 'Aprovada' : 'Rejeitada'}
           </span>
         }
       />
 
       <div className={styles.handoff}>
-        <div className={styles.person}>
-          <Avatar name={request.current_leader?.name ?? 'Líder'} tone="orange" />
-          <div>
-            <p className={styles.personLabel}>
-              {approved ? 'Líder anterior' : 'Líder atual • Mantida'}
-            </p>
-            <p className={styles.personName}>{request.current_leader?.name ?? 'Sem líder ativo'}</p>
-          </div>
-        </div>
-        {approved ? (
-          <IconChevronRight size={22} className={styles.handoffArrow} aria-hidden="true" />
-        ) : (
-          <span className={styles.handoffArrow} aria-hidden="true" />
-        )}
         <div className={styles.person}>
           <Avatar name={request.requester.name} tone="blue" />
           <div>
@@ -486,28 +451,28 @@ function DecidedDetail({
       </div>
 
       <p className={styles.muted}>
-        {approved
-          ? `${request.requester.name} assume a organização das entregas e a comunicação com o docente.`
-          : 'A substituição não foi aprovada. Nenhuma alteração de liderança foi realizada.'}
+        {cancelled
+          ? 'Solicitação encerrada sem decisão do professor.'
+          : approved
+            ? `${request.requester.name} assume a organização das entregas e a comunicação com o docente.`
+            : 'A solicitação não foi aprovada. Nenhuma alteração de liderança foi feita.'}
       </p>
-      <p className={styles.caption}>
-        {approved ? 'Aprovada' : 'Rejeitada'} por {decidedBy} •{' '}
-        {approved ? 'Liderança atualizada' : 'Liderança mantida'} • Equipe notificada
-        {request.decided_at ? ` • ${formatDateTime(request.decided_at)}` : ''}
-      </p>
+      {!cancelled && (
+        <p className={styles.caption}>
+          {approved ? 'Aprovada' : 'Rejeitada'} por {decidedBy} •{' '}
+          {approved ? 'Liderança atualizada' : 'Liderança mantida'} • Equipe notificada
+          {request.decided_at ? ` • ${formatDateTime(request.decided_at)}` : ''}
+        </p>
+      )}
       {request.decision_justification && (
         <p className={styles.caption}>Justificativa: {request.decision_justification}</p>
       )}
 
-      <h4 className={styles.sectionTitle}>
-        Solicitação{request.reason ? ` por ${request.reason}` : ''}
-      </h4>
+      <h4 className={styles.sectionTitle}>Solicitação</h4>
       <p className={styles.caption}>
         Solicitado por {request.requester.name} em {formatDateHour(request.created_at)}.
       </p>
       <p className={styles.quote}>{request.justification}</p>
-
-      <Attachment request={request} />
 
       <div className={styles.actions}>
         {request.project && (

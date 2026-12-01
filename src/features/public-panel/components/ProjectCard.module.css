@@ -1,69 +1,66 @@
 .card {
+  position: relative;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  gap: var(--spacing-2);
   min-width: 0;
+  padding: var(--spacing-4);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-xl);
   background: var(--color-bg-secondary);
-  box-shadow: var(--shadow-card);
 }
 
-/* faixa colorida com o ODS */
-.band {
-  display: flex;
-  align-items: flex-start;
-  height: 3.875rem;
-  padding: 0.625rem;
-  background: var(--ods-color, var(--color-primary));
+.card:hover {
+  border-color: var(--color-primary);
+}
+
+.card:focus-within {
+  outline: 2px solid var(--color-primary);
+  /* Por dentro: o carrossel corta o que passa da borda. */
+  outline-offset: -2px;
 }
 
 .ods {
-  padding: 3px 6px;
-  border-radius: var(--radius-full);
-  background: rgba(0, 0, 0, 0.3);
-  color: var(--color-text-on-primary);
-  font-size: var(--font-size-body);
-  font-weight: var(--font-weight-bold);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  min-width: 0;
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-semibold);
   line-height: 1.4;
 }
 
-.body {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  gap: var(--spacing-2);
-  padding: 0.625rem 0.9375rem var(--spacing-3);
+/* A cor do ODS é só um marcador: o texto escuro garante o contraste. */
+.dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  background: var(--ods-color, var(--color-primary));
+}
+
+.odsText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .name {
   margin: 0;
   color: var(--color-text-primary);
-  font-size: var(--font-size-h3);
+  font-size: var(--font-size-body);
   font-weight: var(--font-weight-semibold);
-  line-height: 1.4;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
-.info {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 5px;
+.course {
   margin: 0;
   color: var(--color-text-secondary);
   font-size: var(--font-size-caption);
   line-height: 1.4;
-}
-
-.info > span + span::before {
-  content: '';
-  display: inline-block;
-  width: 5px;
-  height: 5px;
-  margin-right: 5px;
-  border-radius: var(--radius-full);
-  background: currentColor;
-  vertical-align: middle;
 }
 
 .description {
@@ -71,23 +68,42 @@
   overflow: hidden;
   margin: 0;
   color: var(--color-text-secondary);
-  font-size: var(--font-size-body);
-  line-height: 1.4;
+  font-size: var(--font-size-small);
+  line-height: 1.45;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
 .footer {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
   align-items: center;
-  gap: 0.625rem;
+  gap: var(--spacing-2);
   margin-top: auto;
+  padding-top: var(--spacing-1);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
 }
 
 .cta {
-  flex: 1 1 auto;
+  color: var(--color-primary);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
   white-space: nowrap;
+}
+
+/* O contorno de foco fica no cartão inteiro (.card:focus-within). */
+.cta:focus-visible {
+  outline: none;
+}
+
+.cta::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-xl);
 }
 
 /* --- Carrossel --- */

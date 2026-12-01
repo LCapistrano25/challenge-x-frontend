@@ -76,8 +76,11 @@ export function buildStudentDashboard(): StudentDashboard {
       name: 'Equipe Aurora',
       code: 'DXA7K2',
       status: 'ACTIVE',
-      qualification: null,
+      situation: null,
       disqualification_reason: null,
+      disqualified_at: null,
+      disqualified_by: null,
+      disqualified_by_name: null,
       members: [
         member(101, 'Ana Maria', ES, 'LEADER'),
         member(102, 'João Silva', ES),
@@ -88,7 +91,7 @@ export function buildStudentDashboard(): StudentDashboard {
       updated_at: '2026-10-22T16:00:00Z',
     },
     is_leader: true,
-    // Proposta de campo (ver StudentDashboard.max_members).
+    min_members: 3,
     max_members: 6,
     incomplete_requirements: [],
     project: null,

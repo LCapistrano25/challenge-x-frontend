@@ -1,3 +1,5 @@
+import { http as mswHttp, HttpResponse } from 'msw';
+import { server } from '@/mocks/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -52,6 +54,41 @@ describe('HistoricArchivePage — acervo e galeria de vencedores (RF46)', () => 
     expect(
       screen.getByRole('region', { name: 'Vencedores de Desafio X 2024/2' }),
     ).toBeInTheDocument();
+  });
+
+  it('separa o pódio por categoria', async () => {
+    const winner = (award: number, id: number, category: string) => ({
+      award,
+      course: { id: 1, name: 'Direito' },
+      category: { id: category === 'Software' ? 1 : 2, name: category },
+      project: {
+        id,
+        title: `Projeto ${id}`,
+        summary: '',
+        course: { id: 1, name: 'Direito' },
+        category: null,
+        members: [],
+      },
+    });
+    server.use(
+      mswHttp.get('*/api/public/editions/:editionId/winners', () =>
+        HttpResponse.json([
+          winner(2, 2, 'Software'),
+          winner(1, 3, 'Processos'),
+          winner(1, 1, 'Software'),
+        ]),
+      ),
+    );
+    renderPage();
+
+    const edition = await screen.findByRole('region', { name: 'Vencedores de Desafio X 2025/2' });
+    const software = await within(edition).findByRole('list', { name: 'Software' });
+    expect(
+      within(software)
+        .getAllByRole('heading', { level: 5 })
+        .map((heading) => heading.textContent),
+    ).toEqual(['Projeto 1', 'Projeto 2']);
+    expect(within(edition).getByRole('list', { name: 'Processos' })).toBeInTheDocument();
   });
 
   it('na aba Projetos passados, o link preserva o contexto (?from=/acervo)', async () => {

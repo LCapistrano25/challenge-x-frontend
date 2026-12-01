@@ -1,7 +1,12 @@
-import type { DeliverableItem, StageDeliverable } from '@/features/projects';
+import {
+  StructuredContent,
+  isStructuredItem,
+  type DeliverableItem,
+  type StageDeliverable,
+} from '@/features/projects';
 import { IconDownload, Spinner, notify } from '@/shared/ui';
 import { downloadDeliverableFile } from '../api/deliveries.api';
-import { formatFileSize, formatSentAt } from '../lib/evaluation';
+import { formatFileSize, formatSentAt, shownVersion } from '../lib/evaluation';
 import styles from './SubmittedMaterial.module.css';
 
 interface SubmittedMaterialProps {
@@ -19,11 +24,9 @@ async function download(item: DeliverableItem) {
   }
 }
 
-/** Coluna da esquerda: a versão oficial da entrega (ou a última) e a observação da equipe. */
+/** Material enviado (a versão exibida) e a observação da equipe. */
 export function SubmittedMaterial({ stage, isLoading, isError }: SubmittedMaterialProps) {
-  const version =
-    stage?.versions.find((v) => v.id === stage.official_version_id) ??
-    stage?.versions.reduce((last, v) => (v.number > last.number ? v : last), stage.versions[0]!);
+  const version = shownVersion(stage);
   const label = (item: DeliverableItem) =>
     stage?.fields.find((f) => f.id === item.field_id)?.label ?? 'Item da entrega';
 
@@ -45,28 +48,45 @@ export function SubmittedMaterial({ stage, isLoading, isError }: SubmittedMateri
               Versão {version.number}, enviada por {version.submitted_by.name} em{' '}
               {formatSentAt(version.submitted_at)}.
             </p>
-            {version.items.map((item) => (
-              <div key={item.id} className={styles.file}>
-                <p>{item.file_name ?? label(item)}</p>
-                <p className={`${styles.muted} ${styles.small}`}>
-                  {label(item)}
-                  {item.size_bytes != null && ` • ${formatFileSize(item.size_bytes)}`}
-                </p>
-                {item.type === 'FILE' && item.file_url && (
-                  <button type="button" className={styles.download} onClick={() => download(item)}>
-                    <IconDownload size={20} aria-hidden="true" />
-                    <span>
-                      Baixar arquivo<span className="sr-only">: {item.file_name}</span>
-                    </span>
-                  </button>
-                )}
-                {item.type === 'LINK' && item.link && (
-                  <a className={styles.download} href={item.link} target="_blank" rel="noreferrer">
-                    Abrir link<span className="sr-only">: {label(item)} (abre em nova aba)</span>
-                  </a>
-                )}
-              </div>
-            ))}
+            {version.items.map((item) =>
+              isStructuredItem(item) ? (
+                <StructuredContent
+                  key={item.id}
+                  item={item}
+                  label={stage?.fields.find((f) => f.id === item.field_id)?.label}
+                />
+              ) : (
+                <div key={item.id} className={styles.file}>
+                  <p>{item.file_name ?? label(item)}</p>
+                  <p className={`${styles.muted} ${styles.small}`}>
+                    {label(item)}
+                    {item.size_bytes != null && ` • ${formatFileSize(item.size_bytes)}`}
+                  </p>
+                  {item.type === 'FILE' && item.file_url && (
+                    <button
+                      type="button"
+                      className={styles.download}
+                      onClick={() => download(item)}
+                    >
+                      <IconDownload size={20} aria-hidden="true" />
+                      <span>
+                        Baixar arquivo<span className="sr-only">: {item.file_name}</span>
+                      </span>
+                    </button>
+                  )}
+                  {item.type === 'LINK' && item.link && (
+                    <a
+                      className={styles.download}
+                      href={item.link}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Abrir link<span className="sr-only">: {label(item)} (abre em nova aba)</span>
+                    </a>
+                  )}
+                </div>
+              ),
+            )}
           </>
         )}
       </section>

@@ -4,7 +4,7 @@ import {
   createJoinRequest,
   createTeam,
   fetchAvailableTeams,
-  fetchMyInvitations,
+  fetchPendingInvitationsWithTeam,
   fetchMyJoinRequests,
   findTeamByCode,
   respondInvitation,
@@ -39,7 +39,7 @@ export function useMyPendingJoinRequests({ enabled = true } = {}) {
 export function useMyPendingInvitations({ enabled = true } = {}) {
   return useQuery({
     queryKey: myPendingInvitationsKey,
-    queryFn: () => fetchMyInvitations('PENDING'),
+    queryFn: fetchPendingInvitationsWithTeam,
     enabled,
   });
 }

@@ -17,8 +17,8 @@ import styles from './TeamProject.module.css';
 
 export interface StageDeliveryListProps {
   items: StageDeliverable[];
-  /** Rota de "Enviar entrega" / "Atualizar entrega" da etapa. */
-  submitHref: (stageId: number) => string;
+  /** Rota de "Enviar entrega" / "Atualizar entrega"; sem ela a lista é só de consulta. */
+  submitHref?: (stageId: number) => string;
   now?: Date;
 }
 
@@ -34,9 +34,11 @@ export function StageDeliveryList({ items, submitHref, now = new Date() }: Stage
         <h2 id="stage-deliveries-title" className={styles.h3}>
           Entregas por etapa
         </h2>
-        <StageStatusTag tone={pending > 0 ? 'attention' : 'positive'}>
-          {describePendingActions(pending)}
-        </StageStatusTag>
+        {submitHref && (
+          <StageStatusTag tone={pending > 0 ? 'attention' : 'positive'}>
+            {describePendingActions(pending)}
+          </StageStatusTag>
+        )}
       </div>
       <p className={styles.text}>
         Todos os horários seguem o horário de Brasília. Cada novo envio mantém o histórico de
@@ -71,17 +73,7 @@ export function StageDeliveryList({ items, submitHref, now = new Date() }: Stage
                     </StageStatusTag>
                   </div>
                   <div className={styles.stageAction}>
-                    {view.action.kind === 'submit' ? (
-                      <ButtonLink
-                        to={submitHref(item.stage.id)}
-                        variant={view.action.primary ? 'primary' : 'secondary'}
-                        size="large"
-                        className={styles.action}
-                        aria-label={`${view.action.label}: ${name}`}
-                      >
-                        {view.action.label}
-                      </ButtonLink>
-                    ) : (
+                    {view.action.kind !== 'submit' ? (
                       <Button
                         variant="secondary"
                         size="large"
@@ -91,7 +83,17 @@ export function StageDeliveryList({ items, submitHref, now = new Date() }: Stage
                       >
                         {view.action.label}
                       </Button>
-                    )}
+                    ) : submitHref ? (
+                      <ButtonLink
+                        to={submitHref(item.stage.id)}
+                        variant={view.action.primary ? 'primary' : 'secondary'}
+                        size="large"
+                        className={styles.action}
+                        aria-label={`${view.action.label}: ${name}`}
+                      >
+                        {view.action.label}
+                      </ButtonLink>
+                    ) : null}
                   </div>
                 </div>
 

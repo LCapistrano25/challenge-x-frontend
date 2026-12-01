@@ -50,8 +50,6 @@ export function TeamInfoCard({ team, mode, facts, onEdit, editDisabled }: TeamIn
         )}
       </div>
 
-      {team.description && <p className={styles.body}>{team.description}</p>}
-
       <dl className={styles.facts}>
         {facts.map((fact) => (
           <div key={fact.label} className={styles.fact}>

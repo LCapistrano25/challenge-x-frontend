@@ -171,7 +171,8 @@ export function NavIconUser() {
 /** Logo provisória do Desafio X (43×43). */
 export function BrandLogo() {
   return (
-    <svg width={43} height={43} viewBox="0 0 43 43" fill="none" aria-hidden="true">
+    // O viewBox é deslocado para o desenho do X ficar no centro.
+    <svg width={43} height={43} viewBox="1.14 0.42 43 43" fill="none" aria-hidden="true">
       <path
         d="M19.8071 36.8207H3.76672C6.4759 36.0146 9.47023 37.4031 21.627 20.0185L11.1732 7.02539H19.8071L26.5787 15.5323L34.1545 7.02539H41.5187L30.4301 20.0185L41.5187 36.8207H34.1545L26.5787 24.5894L19.8071 36.8207Z"
         fill="#0F64CA"
