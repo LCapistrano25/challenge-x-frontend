@@ -2,7 +2,7 @@ export { FindTeamPage } from './pages/FindTeamPage';
 export { MyTeamPage } from './pages/MyTeamPage';
 export { MemberObservationsPage } from './pages/MemberObservationsPage';
 export { LeadershipApprovalPage } from './pages/LeadershipApprovalPage';
-export { TeamStatusCards } from './components/TeamStatusCards';
+export { describeFormationDeadline } from './lib/formation-deadline';
 export { InactiveTeamAlert } from './components/InactiveTeamAlert';
 export { TeamMembersCard } from './components/TeamMembersCard';
 export {
@@ -55,3 +55,4 @@ export type {
   TeamMember,
   TeamRef,
 } from './types';
+export type { DeliverableStatus } from './types';

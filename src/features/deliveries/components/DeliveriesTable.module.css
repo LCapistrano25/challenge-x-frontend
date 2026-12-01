@@ -1,21 +1,53 @@
-.pending {
-  background: #f7f7f7;
+.list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-4);
 }
 
-.tableWrap {
-  overflow-x: visible;
+.project {
+  padding: var(--spacing-4) var(--spacing-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-bg-secondary);
 }
 
-.primary {
-  display: block;
-  color: var(--color-text-primary);
+.title {
+  margin: 0;
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 .meta {
-  display: block;
-  margin-top: 4px;
+  margin: 0;
   color: var(--color-text-secondary);
   font-size: var(--font-size-caption);
+}
+
+.stages {
+  margin: var(--spacing-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1.5fr) minmax(0, 2fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: var(--spacing-3);
+  min-height: 2.75rem;
+  padding: var(--spacing-1) var(--spacing-2);
+  border-top: 1px solid var(--color-border);
+  font-size: var(--font-size-small);
+}
+
+.stage > :nth-child(2) {
+  justify-self: start;
+}
+
+.pending {
+  background: var(--color-primary-soft);
 }
 
 .action {
@@ -28,72 +60,23 @@
 }
 
 .count {
-  margin: var(--spacing-3) 0 0;
-  padding: var(--spacing-3) var(--spacing-4);
-  border-radius: var(--radius-sm);
-  background: var(--color-primary-soft);
-  color: var(--color-primary);
+  margin: 0;
+  color: var(--color-text-secondary);
   font-size: var(--font-size-caption);
 }
 
 @media (max-width: 40rem) {
-  .tableWrap :global(table) {
-    min-width: 0;
-    table-layout: fixed;
+  .project {
+    padding: var(--spacing-4);
   }
 
-  .tableWrap :global(th),
-  .tableWrap :global(td) {
-    padding: 0.625rem 0.5rem;
-  }
-
-  .tableWrap :global(thead) {
-    display: none;
-  }
-
-  .tableWrap :global(tbody) {
-    display: grid;
-    gap: var(--spacing-3);
-    padding: var(--spacing-3);
-  }
-
-  .tableWrap :global(tr) {
-    display: grid;
+  .stage {
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: var(--spacing-2);
-    padding: var(--spacing-3);
-    border: 1px solid var(--color-border);
-    border-radius: 12px;
+    gap: var(--spacing-1) var(--spacing-3);
+    padding: var(--spacing-2) 0;
   }
 
-  .tableWrap :global(td) {
-    display: block;
-    width: auto;
-  }
-
-  .tableWrap :global(th:nth-child(2)),
-  .tableWrap :global(td:nth-child(2)) {
-    display: none;
-  }
-
-  .tableWrap :global(td:nth-child(1)) {
-    grid-column: 1 / -1;
-  }
-
-  .tableWrap :global(td:nth-child(3)),
-  .tableWrap :global(td:nth-child(4)) {
-    grid-column: 1;
-  }
-
-  .tableWrap :global(td:nth-child(5)) {
-    grid-column: 2;
-    grid-row: 3;
-    align-self: end;
-  }
-
-  .action {
-    display: inline-block;
-    max-width: 5.5rem;
-    text-align: right;
+  .stage > :nth-child(2) {
+    justify-self: end;
   }
 }

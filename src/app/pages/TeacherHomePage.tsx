@@ -6,7 +6,6 @@ import {
   Button,
   ButtonLink,
   EmptyState,
-  IconCalendar,
   ProgressBar,
   Select,
   Spinner,
@@ -32,6 +31,7 @@ export function TeacherHomePage() {
   const { user } = useAuth();
   const { data, isLoading, isError, refetch } = useTeacherProjects();
   const [filters, setFilters] = useState<DeliveryFilters>(NO_FILTERS);
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const firstName = user?.name.trim().split(/\s+/)[0];
   usePageHeader(
@@ -67,83 +67,93 @@ export function TeacherHomePage() {
 
   return (
     <section className={`page-flush ${styles.page}`} aria-label="Acompanhamento das entregas">
-      <dl className={styles.summary}>
-        <div className={`${styles.card} ${styles.total}`}>
-          <dt>Projetos nos cursos vinculados</dt>
-          <dd>{summary.projects}</dd>
+      <div className={`${styles.card} ${styles.summary}`}>
+        <div className={styles.priority}>
+          {summary.next ? (
+            <>
+              <p className={styles.headline}>
+                {summary.pending === 1
+                  ? '1 entrega aguarda sua avaliação.'
+                  : `${summary.pending} entregas aguardam sua avaliação.`}
+              </p>
+              <p className={styles.muted}>
+                Comece pelo {summary.next.project.title}, da {summary.next.team.name}. Os materiais
+                já estão disponíveis.
+              </p>
+              <ButtonLink to={deliveryPath(summary.next)} size="large">
+                Avaliar próximo projeto
+              </ButtonLink>
+            </>
+          ) : (
+            <p className={styles.headline}>Nenhuma entrega aguardando sua avaliação.</p>
+          )}
         </div>
-        <div className={`${styles.card} ${styles.pending}`}>
-          <dt>Entregas que faltam avaliar</dt>
-          <dd>{summary.pending}</dd>
-        </div>
-        <div className={`${styles.card} ${styles.done}`}>
-          <dt>Entregas avaliadas</dt>
-          <dd>{summary.evaluated}</dd>
-        </div>
-      </dl>
-
-      <div className={styles.progressRow}>
-        <div className={styles.progress}>
-          <div className={styles.progressLabels}>
-            <span>Seu progresso</span>
-            <span>
-              {summary.evaluated} de {summary.evaluable} avaliados • {summary.progress}%
-            </span>
-          </div>
+        <div className={styles.numbers}>
+          <dl className={styles.stats}>
+            <div>
+              <dt>{summary.projects === 1 ? 'projeto' : 'projetos'}</dt>
+              <dd>{summary.projects}</dd>
+            </div>
+            <div>
+              <dt>para avaliar</dt>
+              <dd>{summary.pending}</dd>
+            </div>
+          </dl>
+          <span className={styles.muted}>
+            {summary.evaluated} de {summary.evaluable} entregas avaliadas
+          </span>
           <ProgressBar value={summary.progress} label="Progresso das suas avaliações" size="sm" />
         </div>
       </div>
 
-      <div className={styles.filters} role="search" aria-label="Filtrar projetos">
-        <Select
-          label="Curso vinculado"
-          value={filters.course}
-          onChange={(event) => update('course', event.target.value)}
-          options={[
-            { value: '', label: `Todos os cursos (${courses.length})` },
-            ...courses.map((course) => ({ value: String(course.id), label: course.name })),
-          ]}
-        />
-        <Select
-          label="Status da entrega"
-          value={filters.status}
-          onChange={(event) => update('status', event.target.value)}
-          options={[
-            { value: '', label: 'Todos os status' },
-            ...Object.entries(STATUS_LABEL).map(([value, label]) => ({ value, label })),
-          ]}
-        />
+      <div
+        className={`${styles.card} ${styles.filters}`}
+        role="search"
+        aria-label="Filtrar projetos"
+      >
         <TextField
+          className={styles.search}
           label="Buscar projeto ou equipe"
           type="search"
           placeholder="Buscar por nome..."
           value={filters.query}
           onChange={(event) => update('query', event.target.value)}
         />
-        <Button variant="ghost" disabled={!hasFilters} onClick={() => setFilters(NO_FILTERS)}>
-          Limpar filtros
+        <Button
+          variant="secondary"
+          className={styles.toggle}
+          aria-expanded={filtersOpen}
+          aria-controls="teacher-filters"
+          onClick={() => setFiltersOpen((open) => !open)}
+        >
+          Filtros
         </Button>
-      </div>
-
-      {summary.next && (
-        <div className={styles.priority}>
-          <IconCalendar size={22} className={styles.priorityIcon} aria-hidden="true" />
-          <div className={styles.priorityText}>
-            <p>
-              {summary.pending === 1
-                ? '1 entrega aguarda sua avaliação.'
-                : `${summary.pending} entregas aguardam sua avaliação.`}
-            </p>
-            <p>
-              Comece pelo {summary.next.project.title}, da {summary.next.team.name}. Os materiais já
-              estão disponíveis.
-            </p>
-          </div>
-          <ButtonLink to={deliveryPath(summary.next)} size="large">
-            Avaliar próximo projeto
-          </ButtonLink>
+        <div id="teacher-filters" className={styles.more} data-open={filtersOpen || undefined}>
+          <Select
+            label="Curso vinculado"
+            value={filters.course}
+            onChange={(event) => update('course', event.target.value)}
+            options={[
+              { value: '', label: `Todos os cursos (${courses.length})` },
+              ...courses.map((course) => ({ value: String(course.id), label: course.name })),
+            ]}
+          />
+          <Select
+            label="Status da entrega"
+            value={filters.status}
+            onChange={(event) => update('status', event.target.value)}
+            options={[
+              { value: '', label: 'Todos os status' },
+              ...Object.entries(STATUS_LABEL).map(([value, label]) => ({ value, label })),
+            ]}
+          />
         </div>
-      )}
+        {hasFilters && (
+          <Button variant="ghost" onClick={() => setFilters(NO_FILTERS)}>
+            Limpar filtros
+          </Button>
+        )}
+      </div>
 
       {summary.total === 0 ? (
         <EmptyState
@@ -163,8 +173,6 @@ export function TeacherHomePage() {
           }
         />
       )}
-
-      <p className={styles.context}>Desafio X / Área docente</p>
     </section>
   );
 }

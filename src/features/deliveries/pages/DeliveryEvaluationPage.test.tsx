@@ -191,7 +191,7 @@ describe('Avaliação da entrega: preencher e publicar', () => {
 
     fireEvent.click(screen.getByRole('link', { name: 'Voltar ao painel' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/professor'));
-    expect(await screen.findByText('3 de 6 avaliados • 50%')).toBeInTheDocument();
+    expect(await screen.findByText('3 de 6 entregas avaliadas')).toBeInTheDocument();
   });
 
   it('"Ver detalhes da entrega" abre a avaliação somente leitura', async () => {
@@ -275,12 +275,14 @@ describe('Avaliação da entrega: navegação a partir do painel', () => {
   it('"Avaliar entrega" abre a rubrica da entrega escolhida', async () => {
     const router = await renderTeacher('/professor');
 
-    const row = (await screen.findByText('Biblioteca Conectada')).closest('tr')!;
-    fireEvent.click(within(row).getByRole('link', { name: /^Avaliar entrega/ }));
+    const project = await screen.findByRole('article', { name: 'Biblioteca Conectada' });
+    fireEvent.click(within(project).getByRole('link', { name: /^Avaliar entrega/ }));
 
     await waitFor(() =>
       expect(router.state.location.pathname).toBe('/professor/projetos/42/etapas/22'),
     );
+    // O painel também tem um h2 com o nome do projeto: espera a rubrica abrir antes.
+    await screen.findByRole('heading', { name: 'Avaliação da Entrega' });
     expect(
       await screen.findByRole('heading', { level: 2, name: 'Biblioteca Conectada' }),
     ).toBeInTheDocument();

@@ -5,8 +5,8 @@ export { EditionHero } from './components/EditionHero';
 export { editionLabel } from './lib/edition';
 export { NewsList } from './components/NewsList';
 export { HelpResources } from './components/HelpResources';
-export { EditalCard } from './components/EditalCard';
-export { ProjectCard, ProjectCarousel } from './components/ProjectCard';
+export { StageTimeline } from './components/StageTimeline';
+export { ProjectCard, ProjectHighlights } from './components/ProjectCard';
 
 export {
   useCurrentEdition,

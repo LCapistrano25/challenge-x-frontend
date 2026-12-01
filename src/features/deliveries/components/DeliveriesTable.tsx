@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
 import { cn } from '@/shared/lib/cn';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui';
 import {
   ACTION_LABEL,
   STATUS_NOTE,
@@ -19,65 +18,70 @@ interface DeliveriesTableProps {
   total: number;
 }
 
+/** Agrupa por projeto mantendo a ordem de chegada (a de prioridade). */
+function byProject(rows: TeacherProjectRow[]) {
+  const groups = new Map<number, TeacherProjectRow[]>();
+  rows.forEach((row) => groups.set(row.project.id, [...(groups.get(row.project.id) ?? []), row]));
+  return [...groups.values()].map((group) => group.sort((a, b) => a.stage.order - b.stage.order));
+}
+
+function Action({ row }: { row: TeacherProjectRow }) {
+  const status = deliveryStatus(row);
+  if (isBlockedByTeam(row)) {
+    return (
+      <span className={styles.meta}>
+        {row.team_status === 'DISQUALIFIED' ? 'Equipe desclassificada' : 'Equipe desfeita'}
+      </span>
+    );
+  }
+  const label = ACTION_LABEL[status];
+  if (!label) return <span className={styles.meta}>Sem entrega</span>;
+  return (
+    <Link to={deliveryPath(row)} className={styles.action}>
+      {label}
+      <span className="sr-only">
+        : {row.project.title}, etapa {row.stage.order}
+      </span>
+    </Link>
+  );
+}
+
+/** Um bloco por projeto, com as etapas dentro. */
 export function DeliveriesTable({ deliveries, total }: DeliveriesTableProps) {
   return (
-    <div>
-      <Table caption="Entregas dos projetos dos seus cursos" className={styles.tableWrap}>
-        <TableHead>
-          <TableRow>
-            <TableHeader>Projeto / equipe</TableHeader>
-            <TableHeader>Curso</TableHeader>
-            <TableHeader>Etapa</TableHeader>
-            <TableHeader>Status da entrega</TableHeader>
-            <TableHeader>Ação</TableHeader>
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {deliveries.map((row) => {
-            const status = deliveryStatus(row);
-            const action = ACTION_LABEL[status];
-            const blocked = isBlockedByTeam(row) ? row.team_status : undefined;
-            return (
-              <TableRow
-                key={rowKey(row)}
-                className={cn(status === 'PENDING_EVALUATION' && styles.pending)}
-              >
-                <TableCell>
-                  <span className={styles.primary}>{row.project.title}</span>
-                  <span className={styles.meta}>{row.team.name}</span>
-                </TableCell>
-                <TableCell>{row.challenge_course.name}</TableCell>
-                <TableCell>
-                  <span className={styles.primary}>Etapa {row.stage.order}</span>
-                  <span className={styles.meta}>{row.stage.name}</span>
-                </TableCell>
-                <TableCell>
-                  <StatusBadge status={status} />
-                  {!blocked && <span className={styles.meta}>{STATUS_NOTE[status]}</span>}
-                </TableCell>
-                <TableCell>
-                  {blocked ? (
+    <div className={styles.list}>
+      {byProject(deliveries).map((rows) => {
+        const first = rows[0]!;
+        const titleId = `delivery-project-${first.project.id}`;
+        return (
+          <article key={first.project.id} className={styles.project} aria-labelledby={titleId}>
+            <h2 id={titleId} className={styles.title}>
+              {first.project.title}
+            </h2>
+            <p className={styles.meta}>{`${first.team.name} · ${first.challenge_course.name}`}</p>
+            <ul className={styles.stages}>
+              {rows.map((row) => {
+                const status = deliveryStatus(row);
+                return (
+                  <li
+                    key={rowKey(row)}
+                    className={cn(styles.stage, status === 'PENDING_EVALUATION' && styles.pending)}
+                  >
+                    <span>{`${row.stage.order} · ${row.stage.name}`}</span>
+                    <StatusBadge status={status} />
                     <span className={styles.meta}>
-                      {blocked === 'DISQUALIFIED' ? 'Equipe desclassificada' : 'Equipe desfeita'}
+                      {!isBlockedByTeam(row) && STATUS_NOTE[status]}
                     </span>
-                  ) : action ? (
-                    <Link to={deliveryPath(row)} className={styles.action}>
-                      {action}
-                      <span className="sr-only">
-                        : {row.project.title}, etapa {row.stage.order}
-                      </span>
-                    </Link>
-                  ) : (
-                    <span className={styles.meta}>Sem entrega</span>
-                  )}
-                </TableCell>
-              </TableRow>
-            );
-          })}
-        </TableBody>
-      </Table>
+                    <Action row={row} />
+                  </li>
+                );
+              })}
+            </ul>
+          </article>
+        );
+      })}
       <p className={styles.count}>
-        Exibindo {deliveries.length} de {total} entregas • Ordenados por prioridade de avaliação
+        Exibindo {deliveries.length} de {total} entregas • Projetos com avaliação pendente primeiro
       </p>
     </div>
   );

@@ -66,14 +66,38 @@
 
 /* --- Situação da equipe --- */
 .members {
-  gap: var(--spacing-5);
-  padding: var(--spacing-6) var(--spacing-3);
+  gap: var(--spacing-3);
+  padding: var(--spacing-4) var(--spacing-5);
+}
+
+.members .title {
+  font-size: var(--font-size-body);
+}
+
+.membersHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-2);
+}
+
+.manage {
+  color: var(--color-primary);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-semibold);
+}
+
+.summary {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
 }
 
 .memberList {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-5);
+  gap: var(--spacing-2);
   margin: 0;
   padding: 0;
   list-style: none;

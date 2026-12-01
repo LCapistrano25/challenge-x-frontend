@@ -1,8 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { routes } from '@/app/router/routes';
-import { AuthProvider } from '@/features/auth';
+import { AuthProvider, simulateMicrosoftLogin } from '@/features/auth';
+import { buildCurrentEdition } from '@/mocks/fixtures/academic-home';
 
 function renderHome() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -33,5 +35,46 @@ describe('home pública', () => {
       'href',
       '/projetos',
     );
+  });
+
+  it('mostra a etapa atual junto do destaque e abre o cronograma no celular', async () => {
+    const open = buildCurrentEdition().stages.find((s) => s.phase_status === 'OPEN')!;
+    renderHome();
+
+    const current = await screen.findByRole('group', { name: 'Etapa atual' });
+    expect(current).toHaveTextContent(open.name);
+    const toggle = screen.getByRole('button', { name: 'Ver cronograma completo' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('destaca três projetos em grade', async () => {
+    renderHome();
+
+    const list = await screen.findByRole('list', { name: 'Projetos da edição' });
+    expect(within(list).getAllByRole('listitem')).toHaveLength(3);
+  });
+
+  it('avisa o visitante de que as dúvidas pedem login', async () => {
+    renderHome();
+
+    expect(await screen.findByRole('link', { name: 'Entrar para tirar dúvidas' })).toHaveAttribute(
+      'href',
+      '/login',
+    );
+  });
+
+  it('leva o aluno logado direto para as dúvidas', async () => {
+    await simulateMicrosoftLogin('academico@exemplo.com');
+    renderHome();
+
+    expect(await screen.findByRole('link', { name: 'Perguntas frequentes' })).toHaveAttribute(
+      'href',
+      '/academico/duvidas',
+    );
+    expect(
+      screen.queryByRole('link', { name: 'Entrar para tirar dúvidas' }),
+    ).not.toBeInTheDocument();
   });
 });
