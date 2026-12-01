@@ -163,10 +163,33 @@ export const IconCheckCircle = make(
   </>,
   'IconCheckCircle',
 );
+export const IconUserCheck = make(
+  <>
+    <circle cx="9" cy="8" r="4" />
+    <path d="M2 21a7 7 0 0 1 14 0" />
+    <path d="m16 11 2 2 4-4" />
+  </>,
+  'IconUserCheck',
+);
+export const IconUserPlus = make(
+  <>
+    <circle cx="9" cy="8" r="4" />
+    <path d="M2 21a7 7 0 0 1 14 0" />
+    <path d="M19 8v6M16 11h6" />
+  </>,
+  'IconUserPlus',
+);
 export const IconBoard = make(
   <>
     <rect x="3" y="4" width="18" height="16" rx="2" />
     <path d="M9 4v16M15 4v16" />
   </>,
   'IconBoard',
+);
+export const IconFlag = make(
+  <>
+    <path d="M5 22V3" />
+    <path d="M5 4h13l-3 4.5 3 4.5H5" />
+  </>,
+  'IconFlag',
 );

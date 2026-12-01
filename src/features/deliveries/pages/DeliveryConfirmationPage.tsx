@@ -131,8 +131,8 @@ function ConfirmationContent({
   const files = version.items.filter((entry) => entry.type === 'FILE');
   const links = version.items.filter((entry) => entry.type === 'LINK' && entry.link);
   const next = [...items]
-    .sort((a, b) => a.stage.position - b.stage.position)
-    .find((entry) => entry.stage.position > item.stage.position);
+    .sort((a, b) => a.stage.order - b.stage.order)
+    .find((entry) => entry.stage.order > item.stage.order);
 
   return (
     <DeliveryPage>
@@ -196,7 +196,7 @@ function ConfirmationContent({
                     {[
                       entry.size_bytes != null ? formatFileSize(entry.size_bytes) : null,
                       entry.file_name ? fileExtension(entry.file_name).toUpperCase() : null,
-                      `Versão ${version.version_number}`,
+                      `Versão ${version.number}`,
                     ]
                       .filter(Boolean)
                       .join(' · ')}

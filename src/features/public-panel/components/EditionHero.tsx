@@ -4,7 +4,7 @@ import styles from './PublicContent.module.css';
 
 export interface EditionHeroProps {
   edition: EditionSummary;
-  /** PublicEdition.notice_url — sem edital publicado, o botão de download some. */
+  /** PublicEdition.regulation_url — sem edital publicado, o botão de download some. */
   noticeUrl: string | null;
   description?: string;
 }

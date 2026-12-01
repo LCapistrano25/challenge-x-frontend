@@ -1,17 +1,12 @@
 /**
  * Equipes e Projetos (administração, RF13). Figma: 04 - Administrador › "Equipes e Projetos".
  * - GET  /api/admin/teams                     (teamsAdminList)
- * - GET  /api/admin/teams/{id}                (detalhe — PROPOSTO)
+ * - GET  /api/teams/{id}                      (detalhe)
  * - POST /api/admin/teams/{id}/disqualify     (teamsDisqualify)
  * Dados ilustrativos.
  */
-import type {
-  AdminTeamDelivery,
-  AdminTeamDetail,
-  AdminTeamListItem,
-  AdminTeamMember,
-  AdminTeamSituation,
-} from '@/features/admin';
+import type { AdminTeamListItem } from '@/features/admin';
+import type { Team } from '@/features/teams';
 
 const EDITION_ID = 4;
 
@@ -22,7 +17,7 @@ type Seed = {
   project: string;
   course: string;
   members: number;
-  situation: AdminTeamSituation;
+  situation: AdminTeamListItem['situation'];
   category: string;
   sdg: string;
   challenge: string;
@@ -39,7 +34,7 @@ const SEEDS: Seed[] = [
     project: 'Saúde em Rede',
     course: 'Enfermagem',
     members: 4,
-    situation: 'VALIDATED',
+    situation: 'COMPLETE',
     category: 'Impacto social',
     sdg: 'ODS 3 · Saúde e bem-estar',
     challenge: 'Cuidado comunitário conectado',
@@ -55,7 +50,7 @@ const SEEDS: Seed[] = [
     project: 'Horta Circular',
     course: 'Agronomia',
     members: 5,
-    situation: 'PRE_REGISTERED',
+    situation: null,
     category: 'Protótipos e Artefatos',
     sdg: 'ODS 2 · Fome Zero e Agricultura Sustentável',
     challenge: 'Produção de alimentos no campus',
@@ -71,7 +66,7 @@ const SEEDS: Seed[] = [
     project: 'Aprender Juntos',
     course: 'Pedagogia',
     members: 4,
-    situation: 'PENDING',
+    situation: 'INCOMPLETE',
     category: 'Impacto social',
     sdg: 'ODS 4 · Educação de Qualidade',
     challenge: 'Reforço escolar comunitário',
@@ -87,7 +82,7 @@ const SEEDS: Seed[] = [
     project: 'Campus Acessível',
     course: 'Eng. de Software',
     members: 3,
-    situation: 'PRE_REGISTERED',
+    situation: null,
     category: 'Protótipos e Artefatos',
     sdg: 'ODS 10 · Redução das Desigualdades',
     challenge: 'Acessibilidade digital no campus',
@@ -103,7 +98,7 @@ const SEEDS: Seed[] = [
     project: 'Bairro Sustentável',
     course: 'Arquitetura',
     members: 4,
-    situation: 'PENDING',
+    situation: 'INCOMPLETE',
     category: 'Pesquisa Aplicada',
     sdg: 'ODS 11 · Cidades e Comunidades Sustentáveis',
     challenge: 'Requalificação de espaços públicos',
@@ -119,7 +114,7 @@ const SEEDS: Seed[] = [
     project: 'Portal de Extensão',
     course: 'Sistemas de Informação',
     members: 4,
-    situation: 'VALIDATED',
+    situation: 'COMPLETE',
     category: 'Impacto social',
     sdg: 'ODS 4 · Educação de Qualidade',
     challenge: 'Divulgação de ações de extensão',
@@ -135,7 +130,7 @@ const SEEDS: Seed[] = [
     project: 'Biblioteca Conectada',
     course: 'Eng. de Software',
     members: 4,
-    situation: 'PRE_REGISTERED',
+    situation: null,
     category: 'Protótipos e Artefatos',
     sdg: 'ODS 11 · Cidades e Comunidades Sustentáveis',
     challenge: 'Acesso à leitura na comunidade',
@@ -151,7 +146,7 @@ const SEEDS: Seed[] = [
     project: 'Gestão de Laboratórios',
     course: 'Sistemas de Informação',
     members: 5,
-    situation: 'PRE_REGISTERED',
+    situation: null,
     category: 'Pesquisa Aplicada',
     sdg: 'ODS 9 · Indústria, Inovação e Infraestrutura',
     challenge: 'Otimização dos laboratórios',
@@ -167,7 +162,7 @@ const SEEDS: Seed[] = [
     project: 'Agenda Comunitária',
     course: 'Eng. de Software',
     members: 4,
-    situation: 'PENDING',
+    situation: 'INCOMPLETE',
     category: 'Impacto social',
     sdg: 'ODS 16 · Paz, Justiça e Instituições Eficazes',
     challenge: 'Comunicação de serviços públicos',
@@ -183,7 +178,7 @@ const SEEDS: Seed[] = [
     project: 'Vida Ativa',
     course: 'Educação Física',
     members: 3,
-    situation: 'VALIDATED',
+    situation: 'COMPLETE',
     category: 'Impacto social',
     sdg: 'ODS 3 · Saúde e bem-estar',
     challenge: 'Promoção de atividade física',
@@ -194,18 +189,12 @@ const SEEDS: Seed[] = [
   },
 ];
 
-const slug = (name: string) =>
-  name.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, '.');
-
 // Desclassificações aplicadas na sessão (team_id → motivo).
 let disqualified = new Map<number, string>();
 
 export function resetAdminTeamsMock() {
   disqualified = new Map();
 }
-
-const situationOf = (seed: Seed): AdminTeamSituation =>
-  disqualified.has(seed.id) ? 'DISQUALIFIED' : seed.situation;
 
 export function buildAdminTeams(): AdminTeamListItem[] {
   return SEEDS.map((seed) => ({
@@ -214,88 +203,36 @@ export function buildAdminTeams(): AdminTeamListItem[] {
     name: seed.name,
     code: seed.code,
     status: disqualified.has(seed.id) ? 'DISQUALIFIED' : 'ACTIVE',
-    qualification: null,
+    situation: seed.situation,
     member_count: seed.members,
     project: { id: seed.id, title: seed.project },
-    course: seed.course,
-    situation: situationOf(seed),
   }));
 }
 
-function buildMembers(seed: Seed): AdminTeamMember[] {
-  return seed.memberNames.slice(0, seed.members).map((name, index) => ({
-    name,
-    email: `${slug(name)}@aluno.unicatolica.edu.br`,
-    role: index === 0 ? 'LEADER' : 'MEMBER',
-    course: seed.course,
-  }));
-}
-
-function buildDeliverables(seed: Seed): AdminTeamDelivery[] {
-  const received = seed.situation === 'VALIDATED';
-  return [
-    {
-      stage: 'Ideação',
-      resource: `Resumo-${seed.name}.pdf`,
-      submitted_at: received ? '19/03/2027 · 17:40' : null,
-      situation: received ? 'Recebida' : 'Aguardando etapa',
-      action_label: received ? 'Baixar PDF' : 'Consultar prazo',
-      href: received ? '#' : null,
-    },
-    {
-      stage: 'Desenvolvimento',
-      resource: `Prototipo-${seed.name}.pdf`,
-      submitted_at: received ? '30/04/2027 · 16:12' : null,
-      situation: received ? 'Recebida' : 'Aguardando etapa',
-      action_label: received ? 'Baixar PDF' : 'Consultar prazo',
-      href: received ? '#' : null,
-    },
-    {
-      stage: 'Entrega',
-      resource: `Relatorio-final-${seed.name}.pdf`,
-      submitted_at: received ? '14/05/2027 · 15:08' : null,
-      situation: received ? 'Recebida' : 'Aguardando etapa',
-      action_label: received ? 'Baixar PDF' : 'Consultar prazo',
-      href: received ? '#' : null,
-    },
-    {
-      stage: 'Apresentação',
-      resource: 'Apresentação prevista para 18/06',
-      submitted_at: null,
-      situation: 'Aguardando etapa',
-      action_label: 'Consultar prazo',
-      href: null,
-    },
-  ];
-}
-
-export function buildAdminTeamDetail(id: number): AdminTeamDetail | null {
+/** GET /api/teams/{id} visto pela administração. */
+export function buildAdminTeam(id: number): Team | null {
   const seed = SEEDS.find((item) => item.id === id);
   if (!seed) return null;
-  const situation = situationOf(seed);
   return {
     id: seed.id,
+    edition_id: EDITION_ID,
     name: seed.name,
     code: seed.code,
-    project: { id: seed.id, title: seed.project, category: seed.category },
-    situation,
-    description: seed.description,
-    course: seed.course,
-    advisor: seed.advisor,
-    sdg: seed.sdg,
-    challenge: seed.challenge,
-    member_count: seed.members,
-    members: buildMembers(seed),
-    deliverables: buildDeliverables(seed),
-    validated_at: seed.situation === 'VALIDATED' ? '19/03/2027' : null,
-    flow_note:
-      situation === 'DISQUALIFIED'
-        ? `Equipe desclassificada. Motivo: ${disqualified.get(seed.id)}`
-        : 'Inscrição validada em 19/03/2027. Qualquer intervenção administrativa exige justificativa e fica registrada na auditoria.',
+    status: disqualified.has(seed.id) ? 'DISQUALIFIED' : 'ACTIVE',
+    qualification: null,
+    disqualification_reason: disqualified.get(seed.id) ?? null,
+    members: seed.memberNames.map((name, index) => ({
+      id: index + 1,
+      student: { user_id: String(900 + index), name, course: { id: 1, name: seed.course } },
+      role: index === 0 ? 'LEADER' : 'MEMBER',
+      joined_at: '2026-10-01T12:00:00Z',
+    })),
+    created_at: '2026-10-01T12:00:00Z',
+    updated_at: '2026-10-01T12:00:00Z',
   };
 }
 
-export type DisqualifyResult =
+type DisqualifyResult =
   { ok: true } | { ok: false; status: 404 | 409; code: string; message: string };
 
 export function disqualifyAdminTeam(id: number, reason: string): DisqualifyResult {

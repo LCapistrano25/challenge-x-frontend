@@ -3,6 +3,7 @@ import {
   buildCriterionRows,
   filterCriterionRows,
   planCriterionLink,
+  emptyCriterionForm,
   planStageCriteria,
   validateCriterionForm,
 } from './criteria';
@@ -62,19 +63,16 @@ describe('linhas da tabela de critérios', () => {
 describe('validateCriterionForm', () => {
   const context = { criteria, stages, stageCriteria, criterionId: 704 };
 
-  it('a soma dos critérios não passa do limite da etapa', () => {
-    expect(
-      validateCriterionForm(
-        { name: 'Clareza da apresentação', stageId: '4', maxScore: '1,0', description: '' },
-        context,
-      ).maxScore,
-    ).toBe('A soma dos critérios de Apresentação passaria do limite da etapa (2,2 de 2,0).');
-    expect(
-      validateCriterionForm(
-        { name: 'Clareza da apresentação', stageId: '4', maxScore: '0,8', description: '' },
-        context,
-      ),
-    ).toEqual({});
+  it('o valor é um peso: a soma dos critérios pode passar do valor da etapa (D-02)', () => {
+    const values = { name: 'Clareza da apresentação', stageId: '4', description: '' };
+    expect(validateCriterionForm({ ...values, maxScore: '10' }, context)).toEqual({});
+    expect(validateCriterionForm({ ...values, maxScore: '100' }, context).maxScore).toBe(
+      'Use até 99,99.',
+    );
+  });
+
+  it('cadastro começa com o peso padrão 10', () => {
+    expect(emptyCriterionForm().maxScore).toBe('10,0');
   });
 
   it('formulário vazio aponta todos os campos obrigatórios', () => {
@@ -164,23 +162,15 @@ describe('planCriterionLink', () => {
 describe('planStageCriteria', () => {
   const current = stageCriteria.get(4)!;
 
-  it('critério único recebe a pontuação da etapa', () => {
-    expect(planStageCriteria([703], [], 3)).toEqual({
-      items: [{ criterion_id: 703, max_score: '3.00' }],
-    });
+  it('critério novo recebe o peso padrão 10', () => {
+    expect(planStageCriteria([703], [])).toEqual([{ criterion_id: 703, max_score: '10.00' }]);
   });
 
-  it('mantém os pontos dos critérios já vinculados e divide o que sobra entre os novos', () => {
-    expect(planStageCriteria([704, 705, 707], current, 2)).toEqual({
-      items: [
-        { criterion_id: 704, max_score: '0.80' },
-        { criterion_id: 705, max_score: '0.80' },
-        { criterion_id: 707, max_score: '0.40' },
-      ],
-    });
-  });
-
-  it('avisa quando não há pontos livres para o novo critério', () => {
-    expect(planStageCriteria([704, 705, 706, 707], current, 2)).toHaveProperty('error');
+  it('mantém o peso dos já vinculados, mesmo acima do valor da etapa', () => {
+    expect(planStageCriteria([704, 705, 707], current)).toEqual([
+      { criterion_id: 704, max_score: '0.80' },
+      { criterion_id: 705, max_score: '0.80' },
+      { criterion_id: 707, max_score: '10.00' },
+    ]);
   });
 });

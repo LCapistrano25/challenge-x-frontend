@@ -59,7 +59,7 @@ export function PublicHomePage() {
   const currentEdition = useCurrentEdition();
   const projects = usePublicProjects(PROJECTS_ON_HOME);
 
-  const noticeUrl = currentEdition.data?.notice_url ?? null;
+  const noticeUrl = currentEdition.data?.regulation_url ?? null;
   const stages = currentEdition.data?.stages ?? [];
 
   return (

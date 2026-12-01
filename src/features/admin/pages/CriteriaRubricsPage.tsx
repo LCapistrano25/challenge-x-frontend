@@ -23,7 +23,6 @@ import {
   filterCriterionRows,
   planCriterionLink,
   rowToCriterionForm,
-  stageCriteriaTotal,
   validateCriterionForm,
   type CriterionFormErrors,
   type CriterionFormValues,
@@ -33,7 +32,6 @@ import { isEditionEditable, lockedReason } from '../lib/editions';
 import { describeSetupError, setupErrorCode } from '../lib/errors';
 import { parseRubric, rubricStatusLabel, serializeRubric } from '../lib/rubric';
 import { formatPoints, parsePoints } from '../lib/score';
-import { stagePoints } from '../lib/stages';
 
 const PAGE_SIZE = 10;
 type Mode = { kind: 'create' } | { kind: 'edit'; row: CriterionRow } | null;
@@ -79,8 +77,6 @@ export function CriteriaRubricsPage() {
     ...scoredStages.map((stage) => ({ value: String(stage.id), label: stage.name })),
     { value: 'none', label: 'Sem etapa' },
   ];
-  // O aviso de limite acompanha a etapa do formulário só enquanto ele está aberto.
-  const formStage = mode ? stages.find((stage) => String(stage.id) === values.stageId) : undefined;
 
   function open(next: Mode) {
     setMode(next);
@@ -106,7 +102,6 @@ export function CriteriaRubricsPage() {
     const found = validateCriterionForm(values, {
       criteria,
       stages,
-      stageCriteria,
       criterionId: editingRow?.criterion.id ?? null,
     });
     setErrors(found);
@@ -161,13 +156,9 @@ export function CriteriaRubricsPage() {
     setMode(null);
   }
 
-  const limitText = formStage
-    ? `A soma dos critérios de ${formStage.name} deve respeitar o máximo de ${formatPoints(
-        stagePoints(formStage),
-      )} pontos da etapa (hoje: ${formatPoints(
-        stageCriteriaTotal(stageCriteria.get(formStage.id) ?? []),
-      )}).`
-    : 'A soma dos critérios de cada etapa deve respeitar a pontuação máxima da etapa.';
+  const limitText =
+    'Cada critério vale 10 por padrão e funciona como peso na nota da etapa; ' +
+    'a soma não precisa igualar o valor da etapa.';
 
   return (
     <div className={styles.page}>

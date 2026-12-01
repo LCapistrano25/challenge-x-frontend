@@ -212,6 +212,12 @@
   align-items: start;
 }
 
+/* Um valor longo (ex.: critérios escolhidos) não estica a coluna além da tela. */
+.row > *,
+.row > * > * {
+  min-width: 0;
+}
+
 .fields label,
 .filters label {
   font-weight: 500;
@@ -219,7 +225,7 @@
 
 .fields :where(input, select),
 .filters :where(input, select),
-.fields [aria-haspopup='listbox'] {
+.fields button[aria-haspopup] {
   min-height: 48px;
   font-size: var(--font-size-body);
 }
@@ -239,6 +245,13 @@
   grid-template-columns: minmax(0, 1fr) 11.5625rem;
   gap: var(--spacing-4);
   align-items: end;
+}
+
+/* Busca com dois filtros (professores). */
+@media (min-width: 48.0625rem) {
+  .filters.filtersThree {
+    grid-template-columns: minmax(0, 1fr) 11.5625rem 11.5625rem;
+  }
 }
 
 /* --- Tabela de registros --- */

@@ -19,7 +19,7 @@ const NOW = new Date('2027-04-20T19:30:00Z');
 
 const version = (id: number, number: number): DeliverableVersion => ({
   id,
-  version_number: number,
+  number,
   submitted_by: { user_id: 'u1', name: 'Ana Maria' },
   submitted_at: '2027-03-30T19:42:00Z',
   notes: null,
@@ -46,19 +46,20 @@ function stage(
   return {
     stage: {
       id,
-      position: id,
+      order: id,
       name: `Etapa ${id}`,
-      type: 'EVALUATION',
+      kind: 'SUBMISSION',
       starts_at: starts,
       ends_at: ends,
       scored: true,
-      points_value: '2.50',
+      evaluation_ends_at: null,
+      max_score: '2.50',
       phase_status: 'OPEN',
     },
     fields: [
       {
         id: 1,
-        type: 'FILE',
+        kind: 'FILE',
         label: 'Material',
         required: true,
         formats: 'pdf,zip',
@@ -66,7 +67,7 @@ function stage(
       },
       {
         id: 2,
-        type: 'LINK',
+        kind: 'LINK',
         label: 'Link do protótipo',
         required: true,
         formats: null,

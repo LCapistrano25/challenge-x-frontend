@@ -1,20 +1,24 @@
 import { http } from '@/shared/lib/http';
-import type { DeliveryEvaluationDetail, PublishEvaluationInput } from '../types';
+import type { Evaluation, EvaluationForm, EvaluationWrite } from '../types';
 
-/** GET /api/teacher/deliveries/{id} (x-status: proposed; alinhar com o openapi antes de integrar). */
-export async function fetchDeliveryEvaluation(id: string): Promise<DeliveryEvaluationDetail> {
-  const { data } = await http.get<DeliveryEvaluationDetail>(`/api/teacher/deliveries/${id}`);
+const evaluationUrl = (projectId: number, stageId: number) =>
+  `/api/projects/${projectId}/stages/${stageId}/evaluation`;
+
+/** GET …/evaluation (RF38): critérios da etapa e a avaliação do professor autenticado. */
+export async function fetchStageEvaluation(
+  projectId: number,
+  stageId: number,
+): Promise<EvaluationForm> {
+  const { data } = await http.get<EvaluationForm>(evaluationUrl(projectId, stageId));
   return data;
 }
 
-/** PUT /api/teacher/deliveries/{id}/evaluation: publica nota e feedback (x-status: proposed). */
-export async function publishDeliveryEvaluation(
-  id: string,
-  input: PublishEvaluationInput,
-): Promise<DeliveryEvaluationDetail> {
-  const { data } = await http.put<DeliveryEvaluationDetail>(
-    `/api/teacher/deliveries/${id}/evaluation`,
-    input,
-  );
+/** PUT …/evaluation (RF38, x-status: proposed): cria ou atualiza a avaliação do professor. */
+export async function saveStageEvaluation(
+  projectId: number,
+  stageId: number,
+  input: EvaluationWrite,
+): Promise<Evaluation> {
+  const { data } = await http.put<Evaluation>(evaluationUrl(projectId, stageId), input);
   return data;
 }

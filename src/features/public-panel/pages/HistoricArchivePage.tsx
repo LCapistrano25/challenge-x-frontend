@@ -186,7 +186,7 @@ function EditionPodium({
   edition: EditionSummary;
   query: UseQueryResult<Winner[]> | undefined;
 }) {
-  const winners = [...(query?.data ?? [])].sort((a, b) => a.award_place - b.award_place);
+  const winners = [...(query?.data ?? [])].sort((a, b) => a.award - b.award);
   const loading = query?.isLoading ?? true;
   return (
     <section className={styles.editionBlock} aria-label={`Vencedores de ${editionName(edition)}`}>
@@ -205,7 +205,7 @@ function EditionPodium({
       ) : (
         <ol className={styles.podium}>
           {winners.map((winner) => (
-            <li key={winner.project.id} className={PLACE_CLASS[winner.award_place]}>
+            <li key={winner.project.id} className={PLACE_CLASS[winner.award]}>
               <WinnerCard winner={winner} />
             </li>
           ))}
@@ -216,7 +216,7 @@ function EditionPodium({
 }
 
 function WinnerCard({ winner }: { winner: Winner }) {
-  const { project, award_place: place, category } = winner;
+  const { project, award: place, category } = winner;
   return (
     <article className={styles.winner}>
       <div className={styles.medalRow}>

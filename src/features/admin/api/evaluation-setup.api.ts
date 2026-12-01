@@ -75,7 +75,7 @@ export async function fetchStageCriteria(stageId: number): Promise<StageCriterio
 
 /**
  * PUT /api/admin/stages/{stage_id}/criteria — substitui os critérios da etapa pontuada.
- * A soma dos critérios não pode passar da pontuação máxima da etapa.
+ * O `max_score` de cada critério é um peso; a soma não precisa igualar o da etapa (D-02).
  */
 export async function setStageCriteria(
   stageId: number,

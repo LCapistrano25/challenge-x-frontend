@@ -6,18 +6,20 @@ export { DeliveryEvaluationPage } from './pages/DeliveryEvaluationPage';
 export { DeliveriesTable } from './components/DeliveriesTable';
 export {
   STATUS_LABEL,
+  byPriority,
+  coursesOf,
   deliveryPath,
   filterDeliveries,
-  formatDeadline,
   summarize,
 } from './lib/delivery-view';
 export type { DeliveryFilters } from './lib/delivery-view';
-export { useTeacherDashboard, teacherDashboardKey } from './hooks/useTeacherDashboard';
-export type { DeliveryStatus, TeacherDashboard, TeacherDelivery } from './types';
-export { deliveryEvaluationKey } from './hooks/useDeliveryEvaluation';
+export { useTeacherProjects, teacherProjectsKey } from './hooks/useTeacherProjects';
+export { stageEvaluationKey } from './hooks/useDeliveryEvaluation';
 export type {
-  DeliveryEvaluationDetail,
-  DeliveryFile,
+  DeliveryStatus,
+  Evaluation,
   EvaluationCriterion,
-  PublishEvaluationInput,
+  EvaluationForm,
+  EvaluationWrite,
+  TeacherProjectRow,
 } from './types';

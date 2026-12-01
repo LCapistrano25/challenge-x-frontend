@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  cancelInvitation,
   createInvitation,
   createLeadershipRequest,
   fetchLeadershipRequests,
@@ -8,7 +7,6 @@ import {
   fetchTeamInvitations,
   fetchTeamJoinRequests,
   leaveTeam,
-  removeMember,
   respondJoinRequest,
   transferLeadership,
   updateTeam,
@@ -95,24 +93,11 @@ export function useCreateInvitation(teamId: number) {
   });
 }
 
-export function useCancelInvitation(teamId: number) {
-  const refresh = useRefreshTeam(teamId);
-  return useMutation({ mutationFn: cancelInvitation, onSettled: () => refresh() });
-}
-
 export function useRespondJoinRequest(teamId: number) {
   const refresh = useRefreshTeam(teamId);
   return useMutation({
     mutationFn: ({ id, status }: { id: number } & JoinRequestDecision) =>
       respondJoinRequest(id, { status }),
-    onSettled: () => refresh(),
-  });
-}
-
-export function useRemoveMember(teamId: number) {
-  const refresh = useRefreshTeam(teamId);
-  return useMutation({
-    mutationFn: (memberId: number) => removeMember(teamId, memberId),
     onSettled: () => refresh(),
   });
 }

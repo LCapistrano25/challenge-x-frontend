@@ -1,3 +1,6 @@
+import { http as mswHttp, HttpResponse } from 'msw';
+import { server } from '@/mocks/server';
+import { resetAdminEditionSelection } from '../hooks/useAdminEdition';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
 import { useState, type ReactNode } from 'react';
@@ -37,35 +40,41 @@ function renderPage() {
   );
 }
 
+beforeEach(() => resetAdminEditionSelection());
+
 describe('AdminDashboardPage — painel administrativo (RF20)', () => {
   beforeEach(() =>
     http.post('/api/auth/sessions/password', { email: 'admin@exemplo.com', password: '123456' }),
   );
 
-  it('mostra métricas, ações rápidas, cronograma e pendências', async () => {
+  it('abre na edição publicada, mesmo havendo uma mais nova em configuração', async () => {
+    const edition = (id: number, year: number, status: string) => ({
+      id,
+      year,
+      semester: 1,
+      name: '',
+      status,
+    });
+    server.use(
+      mswHttp.get('*/api/admin/editions', () =>
+        HttpResponse.json([edition(2, 2028, 'SETUP'), edition(1, 2027, 'PUBLISHED')]),
+      ),
+    );
     renderPage();
 
-    // Métricas.
-    expect(await screen.findByText('Total de projetos')).toBeInTheDocument();
-    expect(screen.getByText('128 acadêmicos vinculados')).toBeInTheDocument();
+    expect(await screen.findByLabelText('Edição atual')).toHaveValue('1');
+  });
 
-    // Ações rápidas.
-    expect(screen.getByRole('link', { name: 'Criar edição' })).toHaveAttribute(
+  it('monta o painel com edições, etapas e equipes', async () => {
+    renderPage();
+
+    const teams = within(await screen.findByRole('region', { name: 'Equipes e projetos' }));
+    expect(teams.getByRole('link', { name: 'Ver todas' })).toHaveAttribute(
       'href',
-      '/admin/etapas',
+      '/admin/equipes',
     );
-    expect(screen.getByRole('button', { name: 'Publicar edital' })).toBeDisabled();
-
-    // Gestão da edição: progresso + cronograma + pontuação.
-    const management = within(screen.getByRole('region', { name: 'Gestão da edição' }));
-    expect(
-      management.getByText('9 de 12 requisitos concluídos', { exact: false }),
-    ).toBeInTheDocument();
-    expect(management.getByText('Abertura das inscrições')).toBeInTheDocument();
-    expect(management.getByText(/Pontuação válida: 10 de 10 pontos/)).toBeInTheDocument();
-
-    // Pendências.
-    const pend = within(screen.getByRole('region', { name: 'Pendências' }));
-    expect(pend.getByText('Publicar o edital da edição 2027')).toBeInTheDocument();
+    expect(screen.getByLabelText('Edição atual')).toBeInTheDocument();
+    expect(screen.getByText('Acadêmicos vinculados')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Gerenciar edição' })).toBeInTheDocument();
   });
 });

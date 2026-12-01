@@ -1,11 +1,11 @@
 import { Input } from '@/shared/ui';
-import { formatScore } from '../lib/evaluation';
+import { criterionKey, formatScore } from '../lib/evaluation';
 import type { EvaluationCriterion } from '../types';
 import styles from './EvaluationRubric.module.css';
 
 interface EvaluationRubricProps {
   criteria: EvaluationCriterion[];
-  /** Texto digitado em cada nota (chave = id do critério). */
+  /** Texto digitado em cada nota (chave = `criterionKey`). */
   values: Record<string, string>;
   errors: Record<string, string>;
   readOnly: boolean;
@@ -36,32 +36,37 @@ export function EvaluationRubric({
           </tr>
         </thead>
         <tbody>
-          {criteria.map((criterion) => (
-            <tr key={criterion.id}>
-              <td>
-                <span className={styles.name}>{criterion.name}</span>
-                <span className={styles.description}>{criterion.description}</span>
-              </td>
-              <td>{formatScore(criterion.max_score)}</td>
-              <td>
-                <Input
-                  className={styles.input}
-                  inputMode="decimal"
-                  autoComplete="off"
-                  aria-label={`Nota: ${criterion.name}`}
-                  value={values[criterion.id] ?? ''}
-                  readOnly={readOnly}
-                  invalid={Boolean(errors[criterion.id])}
-                  onChange={(event) => onChange(criterion.id, event.target.value)}
-                />
-                {errors[criterion.id] && (
-                  <p role="alert" className={styles.error}>
-                    {errors[criterion.id]}
-                  </p>
-                )}
-              </td>
-            </tr>
-          ))}
+          {criteria.map((criterion) => {
+            const key = criterionKey(criterion);
+            return (
+              <tr key={key}>
+                <td>
+                  <span className={styles.name}>{criterion.criterion.name}</span>
+                  {criterion.criterion.rubric && (
+                    <span className={styles.description}>{criterion.criterion.rubric}</span>
+                  )}
+                </td>
+                <td>{formatScore(Number(criterion.max_score))}</td>
+                <td>
+                  <Input
+                    className={styles.input}
+                    inputMode="decimal"
+                    autoComplete="off"
+                    aria-label={`Nota: ${criterion.criterion.name}`}
+                    value={values[key] ?? ''}
+                    readOnly={readOnly}
+                    invalid={Boolean(errors[key])}
+                    onChange={(event) => onChange(key, event.target.value)}
+                  />
+                  {errors[key] && (
+                    <p role="alert" className={styles.error}>
+                      {errors[key]}
+                    </p>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>

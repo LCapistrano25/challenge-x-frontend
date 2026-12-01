@@ -1,11 +1,6 @@
 import { Avatar } from '@/shared/ui';
 import { cn } from '@/shared/lib/cn';
-import {
-  describeInterestArea,
-  describeLeadership,
-  describeVacancies,
-  formatDayMonth,
-} from '../lib/team-formation';
+import { describeLeadership, describeVacancies, formatDayMonth } from '../lib/team-formation';
 import type { JoinRequest, TeamListing } from '../types';
 import { JoinTeamButton } from './JoinTeamButton';
 import styles from './FindTeam.module.css';
@@ -21,7 +16,6 @@ export function AvailableTeamCard({ team, pendingRequest, blocked }: AvailableTe
   const full = team.available_slots <= 0;
   const leaderName = team.leader?.name ?? `Equipe ${team.code}`;
   const details = [
-    team.interest_area ? `Área: ${describeInterestArea(team.interest_area)}` : null,
     pendingRequest
       ? `Aguardando aprovação desde ${formatDayMonth(pendingRequest.created_at)}.`
       : null,

@@ -29,27 +29,28 @@ function stages(): StageSchedule[] {
   const stage = (
     id: number,
     name: string,
-    type: StageSchedule['type'],
+    type: StageSchedule['kind'],
     start: number,
     end: number,
     scored = true,
   ): StageSchedule => ({
     id,
-    position: id,
+    order: id,
     name,
-    type,
+    kind: type,
     starts_at: daysFromNow(start),
     ends_at: daysFromNow(end),
     scored,
-    points_value: scored ? '3.00' : null,
+    evaluation_ends_at: null,
+    max_score: scored ? '3.00' : null,
     phase_status: end < 0 ? 'FINISHED' : start > 0 ? 'UPCOMING' : 'OPEN',
   });
 
   return [
     stage(1, 'Inscrições', 'FORMATION', -40, -21, false),
     stage(2, 'Formação das equipes', 'FORMATION', -20, 5, false),
-    stage(3, 'Entrega preliminar', 'EVALUATION', 6, 30),
-    stage(4, 'Avaliação técnica', 'EVALUATION', 31, 45),
+    stage(3, 'Entrega preliminar', 'SUBMISSION', 6, 30),
+    stage(4, 'Avaliação técnica', 'SUBMISSION', 31, 45),
     stage(5, 'Divulgação dos finalistas', 'FINAL', 46, 50, false),
   ];
 }
@@ -120,7 +121,7 @@ export function buildCurrentEdition(): PublicEdition {
   return {
     edition,
     // PDF local em public/mocks: o host do exemplo do openapi não existe.
-    notice_url: '/mocks/edital-2026-1.pdf',
+    regulation_url: '/mocks/edital-2026-1.pdf',
     stages: stages(),
     sdgs: [
       {

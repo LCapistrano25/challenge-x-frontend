@@ -66,10 +66,11 @@ describe('MemberEvaluationPage — líder', () => {
     expect(screen.getByText('Você é líder')).toBeInTheDocument();
     expect(screen.getByText('Exclusivo da liderança')).toBeInTheDocument();
 
-    expect(await screen.findByText('1 de 3 avaliações enviadas')).toBeInTheDocument();
+    // O líder não consulta o que já enviou (RF33): a situação começa zerada a cada sessão.
+    expect(await screen.findByText('0 de 3 avaliações enviadas')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Ana Maria,/ })).not.toBeInTheDocument();
     expect(memberButton('João Silva')).toHaveAccessibleName('João Silva, Não iniciada');
-    expect(memberButton('José Ferreira')).toHaveAccessibleName('José Ferreira, Enviada');
+    expect(memberButton('José Ferreira')).toHaveAccessibleName('José Ferreira, Não iniciada');
     expect(memberButton('José Pereira')).toHaveAccessibleName('José Pereira, Não iniciada');
 
     // Abre o primeiro integrante ainda não avaliado.
@@ -103,23 +104,29 @@ describe('MemberEvaluationPage — líder', () => {
     );
     await user.click(send);
 
-    expect(await screen.findByText('2 de 3 avaliações enviadas')).toBeInTheDocument();
+    expect(await screen.findByText('1 de 3 avaliações enviadas')).toBeInTheDocument();
     expect(memberButton('João Silva')).toHaveAccessibleName('João Silva, Enviada');
     // Segue para o próximo integrante pendente.
     await waitFor(() =>
-      expect(memberButton('José Pereira')).toHaveAttribute('aria-pressed', 'true'),
+      expect(memberButton('José Ferreira')).toHaveAttribute('aria-pressed', 'true'),
     );
   });
 
-  it('mostra a avaliação já enviada sem expor o conteúdo', async () => {
+  it('mostra a avaliação enviada sem expor o conteúdo', async () => {
     const user = userEvent.setup();
     renderPage();
 
+    await screen.findByRole('button', { name: 'Enviar avaliação' });
+    await rate('Comprometimento', '5 · Excelente');
+    await rate('Colaboração', '5 · Excelente');
+    await rate('Comunicação', '5 · Excelente');
+    await rate('Contribuição para o projeto', '5 · Excelente');
+    await user.click(screen.getByRole('button', { name: 'Enviar avaliação' }));
     await screen.findByText('1 de 3 avaliações enviadas');
-    await user.click(memberButton('José Ferreira'));
+    await user.click(memberButton('João Silva'));
 
-    expect(screen.getByRole('heading', { level: 2, name: 'José Ferreira' })).toBeInTheDocument();
-    expect(screen.getByText('Avaliação enviada em 10/11/2026')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'João Silva' })).toBeInTheDocument();
+    expect(screen.getByText(/^Avaliação enviada em \d{2}\/\d{2}\/\d{4}$/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Enviar avaliação' })).not.toBeInTheDocument();
     expect(screen.queryByText(/Comprometimento: 5\/5/)).not.toBeInTheDocument();
   });

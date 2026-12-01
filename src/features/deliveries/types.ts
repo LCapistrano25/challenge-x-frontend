@@ -29,84 +29,74 @@ export interface DeliveryFormValues {
 /** Erros por campo (chave = id do campo) e da observação. */
 export type DeliveryFormErrors = Partial<Record<number | 'notes', string>>;
 
-// ---- Painel de acompanhamento do professor ----
+// ---- Painel de acompanhamento do professor (RF37) ----
 
-/** Situação da entrega do ponto de vista do professor avaliador. */
-export type DeliveryStatus = 'PENDING_EVALUATION' | 'SUBMITTED' | 'EVALUATED';
+/** DeliverableStatus — derivado da entrega (P-27). */
+export type DeliverableStatus = 'NOT_SUBMITTED' | 'SUBMITTED' | 'NOT_DELIVERED';
 
-export interface TeacherDelivery {
-  id: string;
-  project_name: string;
-  team_name: string;
-  course: string;
-  /** Número da etapa (ex.: 2). */
-  stage: number;
-  /** Data e hora do envio, ISO 8601. */
-  submitted_at: string;
-  status: DeliveryStatus;
+/** MyEvaluationStatus — avaliação do professor autenticado para o projeto na etapa. */
+export type MyEvaluationStatus = 'NOT_STARTED' | 'DRAFT' | 'FINALIZED';
+
+/** TeacherProjectRow — item de GET /api/teacher/projects (uma linha por projeto e etapa). */
+export interface TeacherProjectRow {
+  project: { id: number; title: string };
+  team: { id: number; name: string; code: string };
+  challenge_course: { id: number; name: string };
+  stage: { id: number; name: string; order: number };
+  deliverable_status: DeliverableStatus;
+  /** Avaliações finalizadas na etapa. */
+  evaluation_count: number;
+  min_evaluations: number;
+  my_evaluation_status: MyEvaluationStatus;
 }
 
-/** Painel de acompanhamento do professor (tela inicial). A lista já vem por prioridade. */
-export interface TeacherDashboard {
-  semester: string;
-  /** Ex.: "Etapa 2 — Proposta e planejamento". */
-  stage_label: string;
-  /** Prazo para concluir as avaliações, AAAA-MM-DD. */
-  evaluation_deadline: string;
-  /** Cursos vinculados ao professor. */
-  courses: string[];
-  deliveries: TeacherDelivery[];
+/** Situação exibida no painel, derivada de `deliverable_status` e `my_evaluation_status`. */
+export type DeliveryStatus = 'PENDING_EVALUATION' | 'EVALUATED' | 'NOT_SUBMITTED' | 'NOT_DELIVERED';
+
+// ---- Avaliação da etapa pelo professor (RF38) ----
+
+/** EvaluationStatus */
+export type EvaluationStatus = 'DRAFT' | 'FINALIZED';
+
+/** EvaluationItem — pontos em decimal como texto ("1.25"). */
+export interface EvaluationItem {
+  stage_criterion_id: number;
+  points: string;
+  comment: string | null;
 }
 
-// ---- Avaliação de uma entrega pelo professor ----
-
-export interface DeliveryFile {
-  id: string;
-  name: string;
-  /** Tipo exibido, ex.: "PDF". */
-  type: string;
-  size_bytes: number;
-  /** Papel do arquivo na entrega, ex.: "Documento principal". */
-  role: string;
-  download_url: string;
+/** Evaluation — resposta do PUT e `evaluation` do formulário. */
+export interface Evaluation {
+  id: number;
+  project_id: number;
+  stage_id: number;
+  status: EvaluationStatus;
+  comment: string | null;
+  items: EvaluationItem[];
+  /** Soma dos pontos dos itens. */
+  total: string;
+  created_at: string;
+  finalized_at: string | null;
 }
 
+/** Critério da etapa no formulário de avaliação. */
 export interface EvaluationCriterion {
-  id: string;
-  name: string;
-  description: string;
-  max_score: number;
-  /** Nota já publicada; `null` enquanto a entrega não foi avaliada. */
-  score: number | null;
+  stage_criterion_id: number;
+  criterion: { id: number; name: string; rubric: string | null };
+  max_score: string;
 }
 
-/** Entrega com o material enviado e a rubrica da etapa (GET /api/teacher/deliveries/{id}). */
-export interface DeliveryEvaluationDetail {
-  id: string;
-  /** Id do projeto na vitrine pública, para "Ver mais detalhes do projeto" (/projetos/:id). */
-  project_id?: number | null;
-  project_name: string;
-  team_name: string;
-  course: string;
-  stage: number;
-  /** Ex.: "Etapa 2 — Proposta e planejamento". */
-  stage_label: string;
-  /** Prazo da etapa, AAAA-MM-DD. */
-  deadline: string;
-  max_score: number;
-  status: DeliveryStatus;
-  submitted_by: string;
-  submitted_at: string;
-  files: DeliveryFile[];
-  team_message: string | null;
-  member_count: number;
-  leader_name: string;
+/** EvaluationForm — GET /api/projects/{project_id}/stages/{stage_id}/evaluation */
+export interface EvaluationForm {
+  project: { id: number; title: string };
+  stage: { id: number; name: string; max_score: string };
   criteria: EvaluationCriterion[];
-  feedback: string | null;
-  total_score: number | null;
+  evaluation: Evaluation | null;
 }
 
-export interface PublishEvaluationInput {
-  scores: { criterion_id: string; score: number }[];
-  feedback: string;
+/** EvaluationWrite — PUT …/evaluation (FINALIZED exige todos os critérios e é imutável). */
+export interface EvaluationWrite {
+  status: EvaluationStatus;
+  comment?: string | null;
+  items: { stage_criterion_id: number; points: string; comment?: string | null }[];
 }

@@ -1,108 +1,93 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { http as mswHttp, HttpResponse } from 'msw';
+import { createMemoryRouter, RouterProvider } from 'react-router-dom';
+import { routes } from '@/app/router/routes';
 import { AuthProvider } from '@/features/auth';
+import { publicProjects } from '@/mocks/fixtures/academic-home';
+import { server } from '@/mocks/server';
 import { http } from '@/shared/lib/http';
-import { EvaluationViewPage } from './EvaluationViewPage';
-import { FinalistProjectsPage } from './FinalistProjectsPage';
-import { MyEvaluationsPage } from './MyEvaluationsPage';
 
-async function loginAs(email: string) {
-  await http.post('/api/auth/sessions/password', { email, password: '123456' });
-}
-
-function renderAt(path: string) {
+async function renderEvaluator(path: string) {
+  await http.post('/api/auth/sessions/password', {
+    email: 'avaliador@exemplo.com',
+    password: '123456',
+  });
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <MemoryRouter initialEntries={[path]}>
-          <Routes>
-            <Route path="/avaliador" element={<FinalistProjectsPage />} />
-            <Route path="/avaliador/avaliacoes" element={<MyEvaluationsPage />} />
-            <Route path="/avaliador/avaliacoes/:projectId" element={<EvaluationViewPage />} />
-          </Routes>
-        </MemoryRouter>
+        <RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />
       </AuthProvider>
     </QueryClientProvider>,
   );
 }
 
-const rowOf = (title: string) =>
-  screen.getByRole('link', { name: `Ver avaliação: ${title}` }).closest('li')!;
+const FINALISTS = '*/api/evaluator/finalists';
 
-describe('MyEvaluationsPage', () => {
-  it('lista as avaliações enviadas, das mais recentes, com contadores da banca', async () => {
-    await loginAs('avaliador@exemplo.com');
-    renderAt('/avaliador/avaliacoes');
+describe('Minhas avaliações', () => {
+  it('resume e lista as avaliações finais', async () => {
+    await renderEvaluator('/avaliador/avaliacoes');
 
-    expect(await screen.findByRole('heading', { name: 'Avaliações enviadas' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: '2 avaliações enviadas' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: '4 projetos pendentes' })).toBeInTheDocument();
-    expect(screen.getByLabelText('Edição')).toHaveValue('3');
+    // 1º teste do arquivo: a rota lazy ainda está sendo importada.
+    const summary = within(
+      await screen.findByRole('list', { name: 'Resumo das avaliações' }, { timeout: 5000 }),
+    );
+    expect(summary.getByText('1 avaliação enviada')).toBeInTheDocument();
+    expect(summary.getByText('2 projetos pendentes')).toBeInTheDocument();
 
-    const links = screen.getAllByRole('link', { name: /^Ver avaliação: / });
-    expect(links.map((link) => link.getAttribute('aria-label'))).toEqual([
-      'Ver avaliação: Gestão de Laboratórios',
-      'Ver avaliação: Rede de Voluntariado',
-    ]);
-    const labs = within(rowOf('Gestão de Laboratórios'));
-    expect(labs.getByText('Final · 2026.1')).toBeInTheDocument();
-    expect(labs.getByText('21/10/2026 · 10h15')).toBeInTheDocument();
-    expect(labs.getByText('86 / 100')).toBeInTheDocument();
-    expect(links[0]).toHaveAttribute('href', '/avaliador/avaliacoes/44');
-    expect(screen.queryByRole('textbox', { name: /nota/i })).not.toBeInTheDocument();
-
-    await userEvent.type(screen.getByLabelText('Buscar avaliação'), 'raiz');
-    expect(
-      screen.getByText('Exibindo 1 de 2 avaliações · Mais recentes primeiro'),
-    ).toBeInTheDocument();
-  });
-
-  it('mostra o estado vazio antes do primeiro envio', async () => {
-    await loginAs('avaliador.sem-banca@exemplo.com');
-    renderAt('/avaliador/avaliacoes');
-
-    expect(
-      await screen.findByRole('heading', { name: 'Você ainda não enviou avaliações' }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Ver projetos finalistas' })).toHaveAttribute(
+    // Só as avaliações enviadas entram no histórico.
+    const table = within(screen.getByRole('table', { name: 'Avaliações enviadas' }));
+    expect(table.getAllByRole('row')).toHaveLength(2);
+    expect(table.getByRole('link', { name: 'Ver avaliação: Transparência Já' })).toHaveAttribute(
+      'href',
+      '/avaliador/projetos/42/avaliar',
+    );
+    expect(screen.getByRole('link', { name: 'Ir aos projetos finalistas' })).toHaveAttribute(
       'href',
       '/avaliador',
     );
   });
-});
 
-describe('EvaluationViewPage', () => {
-  it('mostra a avaliação publicada sem nenhum campo editável', async () => {
-    await loginAs('avaliador@exemplo.com');
-    renderAt('/avaliador/avaliacoes/44');
-
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Ver avaliação' }),
-    ).toBeInTheDocument();
-    expect(screen.getByText('Avaliação publicada · Somente leitura')).toBeInTheDocument();
-    expect(screen.getByText('86 / 100 pontos')).toBeInTheDocument();
-    expect(screen.getByText('AV-2026-030-EA')).toBeInTheDocument();
-    expect(
-      within(screen.getByRole('region', { name: 'Viabilidade técnica' })).getByText(
-        'Justificativa: Arquitetura e tecnologias adequadas; ampliar testes de acessibilidade.',
+  it('sem avaliações enviadas mostra o histórico vazio', async () => {
+    server.use(
+      mswHttp.get(FINALISTS, () =>
+        HttpResponse.json({
+          count: 1,
+          next: null,
+          previous: null,
+          results: [
+            {
+              project: publicProjects[0],
+              team: { id: 1, name: 'Equipe Aurora', code: 'DXA7K2' },
+              my_evaluation_status: 'PENDING',
+            },
+          ],
+        }),
       ),
+    );
+    await renderEvaluator('/avaliador/avaliacoes');
+    expect(
+      await screen.findByText('Nenhuma avaliação enviada ainda', {}, { timeout: 5000 }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
-    expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument();
-    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(screen.getByText('1 projeto pendente')).toBeInTheDocument();
   });
 
-  it('não expõe avaliação ainda não enviada', async () => {
-    await loginAs('avaliador@exemplo.com');
-    renderAt('/avaliador/avaliacoes/40');
-
-    expect(await screen.findByText('Esta avaliação ainda não foi enviada')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Continuar avaliação' })).toHaveAttribute(
-      'href',
-      '/avaliador/projetos/40/avaliar',
+  it('sem projetos mostra estado vazio', async () => {
+    server.use(
+      mswHttp.get(FINALISTS, () =>
+        HttpResponse.json({ count: 0, next: null, previous: null, results: [] }),
+      ),
     );
+    await renderEvaluator('/avaliador/avaliacoes');
+    expect(await screen.findByText('Nenhum projeto para avaliar')).toBeInTheDocument();
+  });
+
+  it('mostra erro de carregamento', async () => {
+    server.use(mswHttp.get(FINALISTS, () => HttpResponse.json(null, { status: 500 })));
+    await renderEvaluator('/avaliador/avaliacoes');
+    expect(
+      await screen.findByText('Não foi possível carregar suas avaliações.'),
+    ).toBeInTheDocument();
   });
 });

@@ -1,55 +1,58 @@
 import {
+  byPriority,
+  coursesOf,
   deliveryPath,
+  deliveryStatus,
   filterDeliveries,
-  formatDeadline,
-  formatSubmission,
   summarize,
 } from './delivery-view';
-import type { TeacherDelivery } from '../types';
+import type { TeacherProjectRow } from '../types';
 
-const make = (id: string, status: TeacherDelivery['status'], over = {}): TeacherDelivery => ({
-  id,
-  project_name: `Projeto ${id}`,
-  team_name: `Equipe ${id}`,
-  course: 'Engenharia de Software',
-  stage: 2,
-  submitted_at: '2026-10-06T14:32:00',
-  status,
+const ES = { id: 1, name: 'Engenharia de Software' };
+const SI = { id: 2, name: 'Sistemas de Informação' };
+
+const make = (
+  id: number,
+  deliverable: TeacherProjectRow['deliverable_status'],
+  mine: TeacherProjectRow['my_evaluation_status'] = 'NOT_STARTED',
+  over: Partial<TeacherProjectRow> = {},
+): TeacherProjectRow => ({
+  project: { id, title: `Projeto ${id}` },
+  team: { id: id + 100, name: `Equipe ${id}`, code: `DX${id}` },
+  challenge_course: ES,
+  stage: { id: 7, name: 'Entrega Preliminar', order: 3 },
+  deliverable_status: deliverable,
+  evaluation_count: 0,
+  min_evaluations: 2,
+  my_evaluation_status: mine,
   ...over,
 });
 
-describe('formatadores', () => {
-  it('formata o envio como dia/mês • HHhMM', () => {
-    expect(formatSubmission('2026-10-06T14:32:00')).toBe('06/10 • 14h32');
-    expect(formatSubmission('2026-01-03T09:05:00')).toBe('03/01 • 09h05');
-  });
-
-  it('formata o prazo sem deslocar o dia por causa do fuso', () => {
-    expect(formatDeadline('2026-10-23')).toBe('23 de outubro de 2026');
-    expect(formatDeadline('2026-01-01')).toBe('1 de janeiro de 2026');
+describe('deliveryStatus', () => {
+  it('deriva a situação da entrega e da minha avaliação', () => {
+    expect(deliveryStatus(make(1, 'SUBMITTED'))).toBe('PENDING_EVALUATION');
+    expect(deliveryStatus(make(1, 'SUBMITTED', 'DRAFT'))).toBe('PENDING_EVALUATION');
+    expect(deliveryStatus(make(1, 'SUBMITTED', 'FINALIZED'))).toBe('EVALUATED');
+    expect(deliveryStatus(make(1, 'NOT_SUBMITTED'))).toBe('NOT_SUBMITTED');
+    expect(deliveryStatus(make(1, 'NOT_DELIVERED'))).toBe('NOT_DELIVERED');
   });
 });
 
-describe('summarize', () => {
+describe('summarize e byPriority', () => {
   const items = [
-    make('a', 'PENDING_EVALUATION'),
-    make('b', 'PENDING_EVALUATION'),
-    make('c', 'SUBMITTED'),
-    make('d', 'EVALUATED'),
+    make(1, 'SUBMITTED', 'FINALIZED'),
+    make(2, 'NOT_SUBMITTED'),
+    make(3, 'SUBMITTED'),
+    make(4, 'SUBMITTED', 'DRAFT'),
   ];
 
   it('conta por situação e calcula o progresso', () => {
-    expect(summarize(items)).toMatchObject({
-      total: 4,
-      pending: 2,
-      evaluated: 1,
-      awaiting: 3,
-      progress: 25,
-    });
+    expect(summarize(items)).toMatchObject({ total: 4, pending: 2, evaluated: 1, progress: 25 });
   });
 
-  it('o próximo projeto é o primeiro pendente da lista (já ordenada por prioridade)', () => {
-    expect(summarize(items).next?.id).toBe('a');
+  it('ordena pendentes primeiro, mantendo a ordem do back-end', () => {
+    expect(byPriority(items).map((r) => r.project.id)).toEqual([3, 4, 2, 1]);
+    expect(summarize(byPriority(items)).next?.project.id).toBe(3);
   });
 
   it('lista vazia não quebra', () => {
@@ -57,35 +60,33 @@ describe('summarize', () => {
   });
 });
 
-describe('filterDeliveries', () => {
+describe('filterDeliveries e coursesOf', () => {
   const items = [
-    make('a', 'PENDING_EVALUATION', {
-      project_name: 'Portal de Extensão',
-      team_name: 'Equipe Aurora',
+    make(1, 'SUBMITTED', 'NOT_STARTED', {
+      project: { id: 1, title: 'Portal de Extensão' },
+      team: { id: 9, name: 'Equipe Aurora', code: 'A' },
     }),
-    make('b', 'EVALUATED', { course: 'Sistemas de Informação' }),
+    make(2, 'SUBMITTED', 'FINALIZED', { challenge_course: SI }),
   ];
   const none = { course: '', status: '', query: '' };
 
-  it('sem filtros devolve tudo', () => {
-    expect(filterDeliveries(items, none)).toHaveLength(2);
-  });
-
   it('filtra por curso, status e texto (projeto ou equipe, sem diferenciar maiúsculas)', () => {
-    expect(filterDeliveries(items, { ...none, course: 'Sistemas de Informação' })).toHaveLength(1);
+    expect(filterDeliveries(items, none)).toHaveLength(2);
+    expect(filterDeliveries(items, { ...none, course: '2' })).toHaveLength(1);
     expect(filterDeliveries(items, { ...none, status: 'EVALUATED' })).toHaveLength(1);
-    expect(filterDeliveries(items, { ...none, query: 'AURORA' })[0]?.id).toBe('a');
-    expect(filterDeliveries(items, { ...none, query: 'portal' })[0]?.id).toBe('a');
+    expect(filterDeliveries(items, { ...none, query: 'AURORA' })[0]?.project.id).toBe(1);
+    expect(
+      filterDeliveries(items, { course: '2', status: 'PENDING_EVALUATION', query: '' }),
+    ).toEqual([]);
   });
 
-  it('combina os filtros', () => {
-    const filters = { course: 'Sistemas de Informação', status: 'PENDING_EVALUATION', query: '' };
-    expect(filterDeliveries(items, filters)).toHaveLength(0);
+  it('lista os cursos sem repetir', () => {
+    expect(coursesOf([...items, make(3, 'SUBMITTED')])).toEqual([ES, SI]);
   });
 });
 
 describe('deliveryPath', () => {
-  it('aponta para a tela da entrega', () => {
-    expect(deliveryPath({ id: 'd1' })).toBe('/professor/entregas/d1');
+  it('aponta para a avaliação da etapa do projeto', () => {
+    expect(deliveryPath(make(40, 'SUBMITTED'))).toBe('/professor/projetos/40/etapas/7');
   });
 });

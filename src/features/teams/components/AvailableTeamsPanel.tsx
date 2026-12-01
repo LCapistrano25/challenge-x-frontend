@@ -1,16 +1,13 @@
 import { useId, useState } from 'react';
-import { Alert, Button, EmptyState, Input, Pagination, Select, Spinner } from '@/shared/ui';
+import { Alert, Button, EmptyState, Input, Pagination, Spinner } from '@/shared/ui';
 import { cn } from '@/shared/lib/cn';
 import { useDebouncedValue } from '@/shared/lib/use-debounced-value';
 import { useAvailableTeams } from '../hooks/useTeamFormation';
-import { INTEREST_AREA_OPTIONS, isInterestArea } from '../lib/team-formation';
 import type { JoinRequest } from '../types';
 import { AvailableTeamCard } from './AvailableTeamCard';
 import styles from './FindTeam.module.css';
 
 export const AVAILABLE_TEAMS_PAGE_SIZE = 10;
-
-const AREA_FILTER_OPTIONS = [{ value: '', label: 'Todas as áreas' }, ...INTEREST_AREA_OPTIONS];
 
 export interface AvailableTeamsPanelProps {
   pendingByTeam: ReadonlyMap<number, JoinRequest>;
@@ -21,7 +18,6 @@ export interface AvailableTeamsPanelProps {
 /** Figma: "Equipes com vagas" (551:11927). GET /api/teams com busca, filtro e paginação. */
 export function AvailableTeamsPanel({ pendingByTeam, blocked = false }: AvailableTeamsPanelProps) {
   const [search, setSearch] = useState('');
-  const [area, setArea] = useState('');
   const [page, setPage] = useState(1);
   const debouncedSearch = useDebouncedValue(search.trim(), 300);
   const titleId = useId();
@@ -29,14 +25,13 @@ export function AvailableTeamsPanel({ pendingByTeam, blocked = false }: Availabl
 
   const teams = useAvailableTeams({
     search: debouncedSearch || undefined,
-    interest_area: isInterestArea(area) ? area : undefined,
     page,
     page_size: AVAILABLE_TEAMS_PAGE_SIZE,
   });
 
   const count = teams.data?.count ?? 0;
   const pageCount = Math.ceil(count / AVAILABLE_TEAMS_PAGE_SIZE);
-  const filtered = Boolean(debouncedSearch || area);
+  const filtered = Boolean(debouncedSearch);
 
   return (
     <section
@@ -65,16 +60,6 @@ export function AvailableTeamsPanel({ pendingByTeam, blocked = false }: Availabl
             }}
           />
         </div>
-        <Select
-          className={cn(styles.field, styles.areaField)}
-          label="Área de interesse"
-          options={AREA_FILTER_OPTIONS}
-          value={area}
-          onChange={(event) => {
-            setArea(event.target.value);
-            setPage(1);
-          }}
-        />
       </div>
 
       {teams.data === undefined && teams.isLoading && <Spinner label="Carregando equipes…" />}
@@ -119,7 +104,7 @@ export function AvailableTeamsPanel({ pendingByTeam, blocked = false }: Availabl
               title="Nenhuma equipe com vagas encontrada"
               description={
                 filtered
-                  ? 'Tente outro nome ou outra área de interesse.'
+                  ? 'Tente outro nome.'
                   : 'Ainda não há equipes com vagas. Que tal criar a sua?'
               }
             />

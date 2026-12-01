@@ -1,182 +1,134 @@
 import { useParams } from 'react-router-dom';
-import { getApiError } from '@/shared/lib/api-error';
-import { Avatar, Button, ButtonLink, Spinner } from '@/shared/ui';
-import {
-  BackLink,
-  DeliveredFiles,
-  EvaluatorFooter,
-  EvaluatorHeading,
-  Notice,
-  Pill,
-  StatusPill,
-} from '../components/EvaluatorBlocks';
-import blocks from '../components/Evaluator.module.css';
-import { useEvaluatorPage } from '../hooks/useEvaluatorPage';
-import { useFinalistProject } from '../hooks/useFinalists';
-import { FINALISTS_PATH, evaluationFormPath, evaluationViewPath } from '../lib/evaluator-paths';
-import { describeMember, paragraphs } from '../lib/finalists';
-import type { FinalEvaluationStatus, FinalistProjectDetail } from '../types';
-import styles from './FinalistProjectDetailPage.module.css';
+import { editionLabel } from '@/features/public-panel';
+import { usePageHeader } from '@/shared/lib/page-header';
+import { Alert, Avatar, Badge, ButtonLink, Spinner } from '@/shared/ui';
+import { FinalQueryError } from '../components/FinalQueryError';
+import { useFinalEvaluation } from '../hooks/useFinalEvaluation';
+import { evaluatePath } from '../lib/final-evaluation';
+import type { FinalEvaluation } from '../types';
+import styles from '../components/FinalEvaluation.module.css';
 
-const ACTION_LABEL: Record<FinalEvaluationStatus, string> = {
-  PENDING: 'Avaliar projeto',
-  IN_PROGRESS: 'Continuar avaliação',
-  FINALIZED: 'Ver avaliação',
-};
+function describeEvaluation(evaluation: FinalEvaluation | null) {
+  if (!evaluation) return 'Não iniciada';
+  return evaluation.status === 'EVALUATED' ? 'Finalizada' : 'Rascunho salvo';
+}
 
 /**
- * Detalhe do projeto finalista para a banca (Figma: 06 - Avaliador › "Detalhes do projeto").
- * Mostra o projeto, os integrantes, as informações acadêmicas e os materiais entregues.
+ * Detalhe do projeto finalista para o avaliador externo (task #17, RF42/RF43): identidade pública
+ * do projeto, formulário final e situação da sua avaliação.
+ * Fonte: GET /api/evaluator/finalists/{project_id}/final-evaluation.
  */
 export function FinalistProjectDetailPage() {
-  const { projectId = '' } = useParams();
-  const edition = useEvaluatorPage();
-  const { data, isLoading, isError, error, refetch } = useFinalistProject(projectId);
+  usePageHeader('Projeto finalista', 'Conheça o projeto antes de avaliar.');
+  const projectId = Number(useParams().projectId);
+  const detail = useFinalEvaluation(projectId);
 
-  if (isLoading) return <Spinner label="Carregando o projeto…" />;
+  if (detail.isLoading) return <Spinner label="Carregando o projeto..." />;
 
-  if (isError || !data) {
-    const status = getApiError(error)?.status;
-    const notAssigned = status === 404 || status === 403;
+  if (!detail.data) {
     return (
-      <div className={blocks.page}>
-        <BackLink to={FINALISTS_PATH}>Voltar aos projetos finalistas</BackLink>
-        <Notice
-          tone="danger"
-          title={notAssigned ? 'Projeto não encontrado' : 'Não foi possível carregar o projeto'}
-        >
-          {notAssigned
-            ? 'Este projeto não está atribuído à sua banca.'
-            : 'Verifique sua conexão e tente novamente.'}
-        </Notice>
-        {!notAssigned && (
-          <Button
-            variant="secondary"
-            size="large"
-            className={styles.retry}
-            onClick={() => void refetch()}
-          >
-            Tentar novamente
-          </Button>
-        )}
-      </div>
+      <FinalQueryError
+        error={detail.error}
+        what="o projeto"
+        onRetry={() => void detail.refetch()}
+      />
     );
   }
 
-  return <ProjectDetail detail={data} edition={edition} />;
-}
-
-function ProjectDetail({ detail, edition }: { detail: FinalistProjectDetail; edition?: string }) {
-  const { project, team, my_evaluation_status: status } = detail;
-  const about = paragraphs(detail.description);
-  const objective = paragraphs(detail.objective);
-  const members =
-    detail.team_members.length > 0
-      ? detail.team_members.map((member) => ({ name: member.name, meta: describeMember(member) }))
-      : project.members.map((member) => ({ name: member.name, meta: '' }));
-  const actionTo =
-    status === 'FINALIZED' ? evaluationViewPath(project.id) : evaluationFormPath(project.id);
+  const { project, form, evaluation } = detail.data;
+  const evaluated = evaluation?.status === 'EVALUATED';
 
   return (
-    <div className={blocks.page}>
-      <BackLink to={FINALISTS_PATH}>Voltar aos projetos finalistas</BackLink>
-      <EvaluatorHeading
-        edition={edition}
-        title={project.title}
-        description={[team.name, detail.code && `Projeto ${detail.code}`, 'Etapa final']
-          .filter(Boolean)
-          .join(' · ')}
-      />
+    <div className={`page-flush ${styles.page}`}>
+      <ButtonLink to="/avaliador" variant="ghost" className={styles.back}>
+        ← Voltar aos projetos finalistas
+      </ButtonLink>
 
-      <div className={styles.summary}>
-        <p className={styles.summaryText}>{project.summary}</p>
-        <StatusPill status={status} />
-        <ButtonLink
-          to={actionTo}
-          variant={status === 'FINALIZED' ? 'secondary' : 'primary'}
-          size="large"
-        >
-          {ACTION_LABEL[status]}
-        </ButtonLink>
+      <p className={styles.eyebrow}>
+        Avaliador externo · Edição {project.edition.year}.{project.edition.semester}
+      </p>
+      <div className={styles.headRow}>
+        <div>
+          <h2 id="finalist-title" className={styles.title}>
+            {project.title}
+          </h2>
+          <p className={styles.muted}>
+            {project.edition.name ?? `Desafio X ${editionLabel(project.edition)}`} · Etapa final
+          </p>
+        </div>
+        <div className={styles.actions}>
+          <Badge tone={evaluated ? 'success' : 'progress'}>{describeEvaluation(evaluation)}</Badge>
+          <ButtonLink to={evaluatePath(project.id)}>
+            {evaluated ? 'Ver avaliação' : evaluation ? 'Continuar avaliação' : 'Avaliar projeto'}
+          </ButtonLink>
+        </div>
       </div>
 
       <div className={styles.columns}>
-        <div className={styles.main}>
-          <section className={blocks.card} aria-labelledby="about-project">
-            <h2 id="about-project">Sobre o projeto</h2>
-            {(about.length > 0 ? about : [project.summary]).map((text) => (
-              <p key={text} className={blocks.text}>
-                {text}
-              </p>
-            ))}
-            {objective.length > 0 && (
-              <>
-                <h2>Objetivo e resultados</h2>
-                {objective.map((text) => (
-                  <p key={text} className={blocks.text}>
-                    {text}
-                  </p>
-                ))}
-              </>
-            )}
+        <div className={styles.stack}>
+          <section className={styles.card} aria-labelledby="about-title">
+            <h3 id="about-title" className={styles.title}>
+              Sobre o projeto
+            </h3>
+            <p className={styles.text}>{project.summary}</p>
           </section>
 
-          <section className={blocks.card} aria-labelledby="team-members">
-            <h2 id="team-members">Integrantes da {team.name}</h2>
-            <ul className={styles.members}>
-              {members.map((member) => (
-                <li key={member.name} className={styles.member}>
-                  <Avatar name={member.name} tone="blue" />
-                  <span className={styles.memberInfo}>
-                    <span className={blocks.strong}>{member.name}</span>
-                    {member.meta && <span>{member.meta}</span>}
-                  </span>
-                </li>
-              ))}
-            </ul>
+          <section className={styles.card} aria-labelledby="members-title">
+            <h3 id="members-title" className={styles.title}>
+              Integrantes
+            </h3>
+            {project.members.length > 0 ? (
+              <ul className={styles.people}>
+                {project.members.map((member) => (
+                  <li key={member.name}>
+                    <Avatar name={member.name} />
+                    {member.name}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className={styles.muted}>Integrantes não informados.</p>
+            )}
           </section>
         </div>
 
-        <aside className={styles.side} aria-label="Informações e entregas">
-          <section className={blocks.card} aria-labelledby="academic-info">
-            <h2 id="academic-info">Informações acadêmicas</h2>
+        <div className={styles.stack}>
+          <section className={styles.card} aria-labelledby="academic-title">
+            <h3 id="academic-title" className={styles.title}>
+              Informações acadêmicas
+            </h3>
             <dl className={styles.info}>
               <dt>Curso</dt>
               <dd>{project.course.name}</dd>
               <dt>Objetivo de Desenvolvimento Sustentável</dt>
-              <dd className={styles.sdg}>
-                <Pill>ODS {project.sdg.number}</Pill>
-                <span>{project.sdg.title}</span>
+              <dd>
+                <Badge tone="brand">ODS {project.sdg.number}</Badge> {project.sdg.title}
               </dd>
-              {detail.advisor && (
+              {project.category && (
                 <>
-                  <dt>Orientação</dt>
-                  <dd>{detail.advisor}</dd>
-                </>
-              )}
-              {detail.technologies.length > 0 && (
-                <>
-                  <dt>Tecnologias</dt>
-                  <dd className={styles.tags}>
-                    {detail.technologies.map((tech) => (
-                      <Pill key={tech}>{tech}</Pill>
-                    ))}
-                  </dd>
+                  <dt>Categoria</dt>
+                  <dd>{project.category.name}</dd>
                 </>
               )}
             </dl>
           </section>
 
-          <DeliveredFiles materials={detail.materials} submittedAt={detail.submitted_at} />
-        </aside>
+          <section className={styles.card} aria-labelledby="final-form-title">
+            <h3 id="final-form-title" className={styles.title}>
+              {form.title ?? 'Avaliação final'}
+            </h3>
+            <p className={styles.muted}>
+              {form.questions.length === 1
+                ? '1 pergunta no formulário.'
+                : `${form.questions.length} perguntas no formulário.`}
+            </p>
+          </section>
+        </div>
       </div>
 
-      <Notice title="Projeto atribuído à sua avaliação">
-        As entregas são disponibilizadas para consulta. Registre seu parecer no formulário de
-        avaliação conforme os critérios da etapa.
-      </Notice>
-
-      <EvaluatorFooter edition={edition} />
+      <Alert tone="info" title="Projeto atribuído à sua avaliação">
+        Registre seu parecer no formulário de avaliação conforme os critérios da etapa.
+      </Alert>
     </div>
   );
 }

@@ -1,26 +1,18 @@
 import { useId, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { Button, Checkbox, Input, Select, notify } from '@/shared/ui';
 import { cn } from '@/shared/lib/cn';
-import {
-  useRegisterProject,
-  useSaveProjectDraft,
-  useSelectProjectChallenge,
-} from '../hooks/useProjectRegistration';
+import { useRegisterProject, useSelectProjectChallenge } from '../hooks/useProjectRegistration';
 import {
   PROJECT_SUMMARY_MAX,
   PROJECT_TEXT_MAX,
   PROJECT_TITLE_MAX,
-  describeFillStatus,
   describeProjectError,
   firstInvalidField,
-  hasDraftContent,
   isFormationClosedError,
   projectErrorField,
   toCategoryOptions,
-  toProjectDraft,
   toProjectWrite,
   toSdgOptions,
-  validateProjectDraft,
   validateProjectForm,
   type ProjectFormErrors,
   type ProjectFormValues,
@@ -31,18 +23,16 @@ import styles from './ProjectRegistration.module.css';
 export interface ProjectFormProps {
   teamId: number;
   options: ProjectOptions;
-  /** Valores iniciais (rascunho salvo ou formulário vazio). */
+  /** Valores iniciais (dados do projeto já salvos ou formulário vazio). */
   initialValues: ProjectFormValues;
   /** Indica se o projeto já existe no backend (passo 1 concluído). */
   hasProject?: boolean;
-  /** Quando o último rascunho foi salvo. */
-  savedAt?: string | null;
   /** Bloqueia o preenchimento (ex.: prazo de cadastro encerrado). */
   disabled?: boolean;
   onRegistered: (project: Project) => void;
   /** A API respondeu formation_closed: a página passa a mostrar o prazo encerrado. */
   onFormationClosed?: () => void;
-  /** "edit": o projeto já foi cadastrado e a liderança atualiza os dados (sem rascunho). */
+  /** "edit": o projeto já foi cadastrado e a liderança atualiza os dados. */
   mode?: 'register' | 'edit';
 }
 
@@ -183,15 +173,15 @@ function TextAreaField({
 }
 
 /**
- * Figma: "Dados do projeto" (551:12241). "Salvar rascunho" guarda o preenchimento sem concluir a
- * inscrição; "Cadastrar projeto" valida tudo e conclui o cadastro (PUT /api/teams/{id}/project).
+ * Figma: "Dados do projeto" (551:12241). Escolher o desafio já cria o projeto no backend;
+ * "Cadastrar projeto" valida tudo e conclui o cadastro (desafio -> dados -> categoria). O contrato
+ * não tem rascunho: o botão "Salvar rascunho" do Figma foi retirado.
  */
 export function ProjectForm({
   teamId,
   options,
   initialValues,
   hasProject = false,
-  savedAt,
   disabled = false,
   onRegistered,
   onFormationClosed,
@@ -201,7 +191,6 @@ export function ProjectForm({
   const [values, setValues] = useState<ProjectFormValues>(initialValues);
   const [errors, setErrors] = useState<ProjectFormErrors>({});
   const [projectCreated, setProjectCreated] = useState(hasProject);
-  const saveDraft = useSaveProjectDraft(teamId);
   const selectChallenge = useSelectProjectChallenge(teamId);
   const register = useRegisterProject(teamId);
   const titleId = useId();
@@ -210,7 +199,7 @@ export function ProjectForm({
 
   const categoryOptions = useMemo(() => toCategoryOptions(options.categories), [options]);
   const sdgOptions = useMemo(() => toSdgOptions(options.challenges), [options]);
-  const busy = saveDraft.isPending || register.isPending;
+  const busy = register.isPending;
   const locked = disabled || busy;
   const hasChallenge = Boolean(values.challengeId);
   const detailsDisabled = disabled || !hasChallenge;
@@ -242,25 +231,6 @@ export function ProjectForm({
     const message = describeProjectError(error, fallback);
     if (field) showErrors({ [field]: message });
     else notify.error(message);
-  }
-
-  function handleSaveDraft() {
-    if (locked) return;
-    if (!hasDraftContent(values)) {
-      notify.error('Preencha ao menos um campo para salvar o rascunho.');
-      return;
-    }
-    const found = validateProjectDraft(values);
-    if (Object.keys(found).length > 0) {
-      showErrors(found);
-      return;
-    }
-    setErrors({});
-    saveDraft.mutate(toProjectDraft(values), {
-      onSuccess: () =>
-        notify.success('Rascunho salvo. Para participar, finalize em Cadastrar projeto.'),
-      onError: (error) => handleApiError(error, 'Não foi possível salvar o rascunho.'),
-    });
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -449,27 +419,14 @@ export function ProjectForm({
             <p className={styles.caption} aria-live="polite">
               {editing
                 ? 'As alterações ficam visíveis para a equipe e a orientação.'
-                : describeFillStatus(savedAt)}
+                : 'Preenchimento em andamento · Ainda não cadastrado'}
             </p>
             <div className={styles.buttons}>
-              {!editing && (
-                <Button
-                  variant="secondary"
-                  size="large"
-                  className={styles.action}
-                  onClick={handleSaveDraft}
-                  loading={saveDraft.isPending}
-                  disabled={register.isPending}
-                >
-                  Salvar rascunho
-                </Button>
-              )}
               <Button
                 type="submit"
                 size="large"
                 className={styles.action}
                 loading={register.isPending}
-                disabled={saveDraft.isPending}
               >
                 {editing ? 'Salvar alterações' : 'Cadastrar projeto'}
               </Button>

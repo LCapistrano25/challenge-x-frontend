@@ -5,7 +5,7 @@ import type {
   PublishEvaluationInput,
   TeacherDashboard,
   TeacherDelivery,
-} from '@/features/deliveries';
+} from './teacher-dashboard.types';
 import type { PublicProjectDetail } from '@/features/public-panel';
 import { buildCurrentEdition, buildProjectCanvas } from './academic-home';
 

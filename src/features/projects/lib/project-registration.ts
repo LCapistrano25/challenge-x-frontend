@@ -103,18 +103,6 @@ export function validateProjectForm(values: ProjectFormValues): ProjectFormError
   return errors;
 }
 
-/** Validação de "Salvar rascunho": nada é obrigatório, mas o que foi digitado precisa ser válido. */
-export function validateProjectDraft(values: ProjectFormValues): ProjectFormErrors {
-  return validateFormat(values);
-}
-
-/** Há algo para salvar no rascunho? */
-export function hasDraftContent(values: ProjectFormValues) {
-  return Object.entries(values).some(
-    ([key, value]) => key !== 'accepted' && typeof value === 'string' && value.trim() !== '',
-  );
-}
-
 /** Ordem dos campos na tela (desafio -> dados -> categoria), para focar o primeiro erro. */
 export const FIELD_ORDER: (keyof ProjectFormValues)[] = [
   'challengeId',
@@ -138,8 +126,6 @@ export const firstInvalidField = (errors: ProjectFormErrors) =>
 /* --- Conversão para o contrato --- */
 
 const text = (value: string) => value.trim();
-const optional = (value: string) => value.trim() || null;
-const toId = (value: string) => (value ? Number(value) : null);
 
 /** Corpo dos 3 passos da API a partir do formulário já validado. */
 export function toProjectWrite(values: ProjectFormValues): ProjectWrite {
@@ -149,24 +135,6 @@ export function toProjectWrite(values: ProjectFormValues): ProjectWrite {
     title: text(values.title),
     summary: text(values.summary),
     objective: text(values.objective),
-  };
-}
-
-/** Corpo do rascunho: campos vazios vão como null. */
-export function toProjectDraft(values: ProjectFormValues): ProjectDraft {
-  return {
-    challenge_id: toId(values.challengeId),
-    category_id: toId(values.categoryId),
-    title: optional(values.title),
-    summary: optional(values.summary),
-    objective: optional(values.objective),
-    problem: optional(values.problem),
-    methodology: optional(values.methodology),
-    target_audience: optional(values.targetAudience),
-    location: optional(values.location),
-    advisor_name: optional(values.advisorName),
-    advisor_email: optional(values.advisorEmail),
-    reference_url: optional(values.referenceUrl),
   };
 }
 
@@ -264,13 +232,6 @@ export function toSdgOptions(challenges: EligibleChallenge[]): SelectOption[] {
 }
 
 /* --- Textos --- */
-
-const timeFormat = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' });
-
-export function describeFillStatus(savedAt: string | null | undefined) {
-  if (!savedAt) return 'Preenchimento em andamento · Ainda não cadastrado';
-  return `Rascunho salvo às ${timeFormat.format(new Date(savedAt))} · Ainda não cadastrado`;
-}
 
 export function describeTeamComposition(courses: string[], memberCount: number) {
   const unique = [...new Set(courses)];

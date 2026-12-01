@@ -1,5 +1,5 @@
 import { http } from '@/shared/lib/http';
-import type { MemberNoteCreate, MemberNoteCreated, MemberNoteSummary } from '../types';
+import type { MemberNoteCreate, MemberNoteCreated } from '../types';
 
 /**
  * POST /api/teams/{team_id}/member-notes — teamsCreateMemberNote (RF33, confirmada).
@@ -10,15 +10,5 @@ export async function createMemberNote(
   input: MemberNoteCreate,
 ): Promise<MemberNoteCreated> {
   const { data } = await http.post<MemberNoteCreated>(`/api/teams/${teamId}/member-notes`, input);
-  return data;
-}
-
-/**
- * PROPOSTA (ainda não está no openapi): GET /api/teams/{team_id}/member-notes/summary — o líder
- * consulta quais integrantes já foram avaliados, sem o conteúdo (RF33). O GET de
- * /member-notes é só de TEACHER e ADMIN (RF39).
- */
-export async function fetchMemberNotesSummary(teamId: number): Promise<MemberNoteSummary[]> {
-  const { data } = await http.get<MemberNoteSummary[]>(`/api/teams/${teamId}/member-notes/summary`);
   return data;
 }

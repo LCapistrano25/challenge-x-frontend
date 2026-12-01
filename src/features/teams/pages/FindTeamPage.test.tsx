@@ -59,6 +59,13 @@ const teamCard = async (name: string) => within(await screen.findByRole('listite
 describe('FindTeamPage', () => {
   beforeEach(() => server.use(withoutTeam()));
 
+  it('não oferece filtro por área de interesse (fora do contrato)', async () => {
+    renderPage();
+
+    expect(await screen.findByLabelText('Buscar equipe')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Área de interesse')).not.toBeInTheDocument();
+  });
+
   it('mostra orientação, formulários e equipes com vagas como no Figma', async () => {
     renderPage();
 
@@ -91,8 +98,6 @@ describe('FindTeamPage', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Criar equipe' }));
     expect(await screen.findByText('Informe o nome da equipe.')).toBeInTheDocument();
-    expect(screen.getByText('Selecione a área de interesse.')).toBeInTheDocument();
-    expect(screen.getByText('Escreva a apresentação da equipe.')).toBeInTheDocument();
     expect(
       screen.getByText('Informe ao menos um e-mail institucional para convidar.'),
     ).toBeInTheDocument();
@@ -107,8 +112,6 @@ describe('FindTeamPage', () => {
     renderPage();
 
     await user.type(await screen.findByLabelText('Nome da equipe *'), 'Nova Equipe');
-    await user.selectOptions(screen.getByLabelText('Área de interesse *'), 'EDUCATION');
-    await user.type(screen.getByLabelText('Apresentação da equipe *'), 'Queremos ensinar.');
     await user.type(
       screen.getByLabelText('Convites iniciais (e-mails institucionais) *'),
       'ana@universidade.edu.br',
@@ -123,8 +126,6 @@ describe('FindTeamPage', () => {
     renderPage();
 
     await user.type(await screen.findByLabelText('Nome da equipe *'), 'EcoLab');
-    await user.selectOptions(screen.getByLabelText('Área de interesse *'), 'ENVIRONMENT');
-    await user.type(screen.getByLabelText('Apresentação da equipe *'), 'Texto.');
     await user.type(
       screen.getByLabelText('Convites iniciais (e-mails institucionais) *'),
       'ana@universidade.edu.br',
@@ -136,19 +137,14 @@ describe('FindTeamPage', () => {
     ).toBeInTheDocument();
   });
 
-  it('solicita entrada e permite cancelar a solicitação pendente', async () => {
+  it('solicita entrada e mostra a solicitação enviada', async () => {
     const user = userEvent.setup();
     renderPage();
 
     const raizes = await teamCard('Raízes do Futuro');
     await user.click(raizes.getByRole('button', { name: /Solicitar entrada/ }));
-    const sent = await raizes.findByRole('button', { name: /Solicitação enviada/ });
-
-    await user.click(sent);
-    const dialog = await screen.findByRole('dialog');
-    await user.click(within(dialog).getByRole('button', { name: 'Cancelar solicitação' }));
-
-    expect(await raizes.findByRole('button', { name: /Solicitar entrada/ })).toBeInTheDocument();
+    // A solicitação aguarda a liderança; o contrato não prevê cancelar.
+    expect(await raizes.findByRole('button', { name: 'Solicitação enviada' })).toBeDisabled();
   });
 
   it('verifica o código e mostra a equipe encontrada', async () => {
@@ -208,13 +204,14 @@ describe('FindTeamPage', () => {
           {
             stage: {
               id: 2,
-              position: 1,
+              order: 1,
               name: 'Formação das equipes',
-              type: 'FORMATION',
+              kind: 'FORMATION',
               starts_at: past(20),
               ends_at: past(1),
               scored: false,
-              points_value: null,
+              evaluation_ends_at: null,
+              max_score: null,
               phase_status: 'FINISHED',
             },
             deliverable_status: null,

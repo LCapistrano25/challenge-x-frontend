@@ -1,5 +1,5 @@
 import { usePageHeader } from '@/shared/lib/page-header';
-import { Alert } from '@/shared/ui';
+import { Alert, ButtonLink } from '@/shared/ui';
 import { EmailDomainsSection } from '../components/EmailDomainsSection';
 
 export function CoursesTeachersPage() {
@@ -11,9 +11,17 @@ export function CoursesTeachersPage() {
   return (
     <div style={{ display: 'grid', gap: '2rem', padding: '1.5rem 0' }}>
       <EmailDomainsSection />
-      <Alert tone="info" title="Cadastro de cursos e professores pelo painel">
-        A gestão de cursos e professores neste painel ainda está pendente na interface (task #21);
-        use o Django Admin ou a API para gerenciar cursos e avaliadores por enquanto.
+      <Alert
+        tone="info"
+        title="Professores e cursos"
+        action={
+          <ButtonLink to="/admin/professores" variant="secondary" size="small">
+            Ver professores
+          </ButtonLink>
+        }
+      >
+        Os vínculos dos professores ficam em Professores. O cadastro de cursos ainda está pendente
+        na interface; use o Django Admin ou a API.
       </Alert>
     </div>
   );

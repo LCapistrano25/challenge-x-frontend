@@ -21,13 +21,11 @@ import {
   describeRequirement,
   describeTeamError,
   getFormationDeadline,
-  useCancelJoinRequest,
   useMyPendingInvitations,
   useMyPendingJoinRequests,
   useRespondInvitation,
   useStudentDashboard,
   type Invitation,
-  type JoinRequest,
 } from '@/features/teams';
 import { usePageHeader } from '@/app/layouts/page-header-context';
 import { toTimelineSteps } from '@/shared/lib/stage-timeline';
@@ -107,7 +105,6 @@ function TeamlessHome({
   const joinRequests = useMyPendingJoinRequests();
   const notifications = useNotifications(NOTIFICATIONS_ON_HOME);
   const respond = useRespondInvitation();
-  const cancelRequest = useCancelJoinRequest();
   const pending = invitations.data ?? [];
   const sentRequest = joinRequests.data?.[0] ?? null;
 
@@ -125,14 +122,6 @@ function TeamlessHome({
           notify.error(describeTeamError(error, 'Não foi possível responder ao convite.')),
       },
     );
-  }
-
-  function handleCancel(request: JoinRequest) {
-    cancelRequest.mutate(request.id, {
-      onSuccess: () => notify.success('Solicitação cancelada.'),
-      onError: (error) =>
-        notify.error(describeTeamError(error, 'Não foi possível cancelar a solicitação.')),
-    });
   }
 
   return (
@@ -167,9 +156,7 @@ function TeamlessHome({
             sentRequest={sentRequest}
             formationDeadline={formationDeadline}
             busyInvitationId={respond.isPending ? respond.variables?.id : null}
-            cancellingRequest={cancelRequest.isPending}
             onRespond={handleRespond}
-            onCancelRequest={handleCancel}
           />
         </SectionState>
       </div>
@@ -203,7 +190,7 @@ export function AcademicHomePage() {
     firstName ? `Olá, ${firstName}!` : 'Olá!',
     'Bem-vindo ao seu painel de acompanhamento.',
   );
-  const noticeUrl = currentEdition.data?.notice_url ?? null;
+  const noticeUrl = currentEdition.data?.regulation_url ?? null;
   const timeline =
     dashboard.data?.stages.map((item) => item.stage) ?? currentEdition.data?.stages ?? [];
 

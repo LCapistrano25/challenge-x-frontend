@@ -100,14 +100,6 @@ export interface StudentDashboard {
 
 /* --- Formação de equipe (task #10): /api/teams, /api/me/join-requests --- */
 
-/**
- * Áreas de interesse da equipe. PROPOSTA (ainda não está no openapi): o Figma pede a área no
- * cadastro e no filtro de "Equipes com vagas", mas TeamCreate/TeamListing não têm esse campo.
- * Os códigos seguem o padrão de enum da API (MAIÚSCULAS); confirme a lista com o back-end.
- */
-export type InterestArea =
-  'TECHNOLOGY' | 'HEALTH' | 'EDUCATION' | 'ENVIRONMENT' | 'SOCIAL' | 'BUSINESS';
-
 /** TeamRef */
 export interface TeamRef {
   id: number;
@@ -121,10 +113,6 @@ export interface TeamCreate {
   name: string;
   /** Convites iniciais exigidos na criação da equipe (entre min_members - 1 e max_members - 1). */
   invitations: InvitationCreate[];
-  /** PROPOSTA: área de interesse da equipe. */
-  interest_area?: InterestArea;
-  /** PROPOSTA: apresentação da equipe (até 300 caracteres). */
-  description?: string;
 }
 
 /** TeamListing — item de GET /api/teams (equipes com vagas). */
@@ -137,8 +125,6 @@ export interface TeamListing {
   courses: CourseSummary[];
   /** PROPOSTA: apresentação exibida no cartão ("Soluções digitais para…"). */
   description?: string | null;
-  /** PROPOSTA: área de interesse, usada no filtro. */
-  interest_area?: InterestArea | null;
   /** PROPOSTA: líder exibido no cartão (nome e curso). */
   leader?: { name: string; course: CourseSummary } | null;
 }
@@ -164,8 +150,6 @@ export interface JoinRequest {
 /** Parâmetros de GET /api/teams (Search, Page, PageSize). */
 export interface AvailableTeamsParams {
   search?: string;
-  /** PROPOSTA: filtro por área de interesse (ainda não é parâmetro do openapi). */
-  interest_area?: InterestArea;
   page?: number;
   page_size?: number;
 }
@@ -252,7 +236,7 @@ export interface MemberNote {
   id: number;
   member: UserSummary;
   author: UserSummary;
-  content: string;
+  text: string;
   created_at: string;
   /**
    * PROPOSTA (ainda não está no openapi): contexto exibido no Figma "Observações sobre
@@ -279,15 +263,11 @@ export interface TeacherProjectRow {
   stage: { id: number; name: string; position: number } | null;
   deliverable_status: DeliverableStatus | null;
   evaluation_count: number;
-  min_evaluators: number;
+  min_evaluations: number;
   my_evaluation_status: string;
 }
 
-/**
- * PROPOSTA (ainda não está no openapi): PATCH /api/teams/{team_id} para o líder editar o nome
- * e a apresentação ("Editar informações" no Figma).
- */
+/** TeamUpdate — PATCH /api/teams/{team_id}: só o nome, pelo líder, na formação. */
 export interface TeamUpdate {
-  name?: string;
-  description?: string;
+  name: string;
 }

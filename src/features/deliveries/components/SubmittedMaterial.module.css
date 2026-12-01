@@ -45,6 +45,11 @@
 
 .download {
   display: inline-flex;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
   align-items: center;
   gap: var(--spacing-2);
   width: fit-content;

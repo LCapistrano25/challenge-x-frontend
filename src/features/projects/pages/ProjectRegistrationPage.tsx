@@ -17,11 +17,7 @@ import {
   GuidanceCard,
   ResponsibleTeamCard,
 } from '../components/RegistrationSidebar';
-import {
-  useProjectDraft,
-  useProjectOptions,
-  useTeamProject,
-} from '../hooks/useProjectRegistration';
+import { useProjectOptions, useTeamProject } from '../hooks/useProjectRegistration';
 import { fromProjectDraft, isProjectIncomplete, projectToDraft } from '../lib/project-registration';
 import type { Project } from '../types';
 import styles from '../components/ProjectRegistration.module.css';
@@ -69,8 +65,8 @@ function LoadError({ what, onRetry }: { what: string; onRetry: () => void }) {
  * - GET /api/teams/{id}/project              → projeto já cadastrado (404 = ainda não)
  * - GET /api/teams/{id}/project/options      → desafios (com a ODS) e categorias elegíveis
  * - PUT /api/teams/{id}/project              → cadastrar (PROPOSTO, P-25)
- * Propostas pendentes no back-end: rascunho (GET/PUT …/project/draft) e os campos descritivos
- * do Figma em ProjectWrite (ver api/README.md).
+ * O contrato não tem rascunho do projeto; os campos descritivos do Figma em ProjectWrite seguem
+ * pendentes no back-end (ver api/README.md).
  */
 export function ProjectRegistrationPage() {
   // "Editar projeto" (task #13): mesmo formulário, preenchido com o projeto cadastrado.
@@ -167,7 +163,6 @@ interface RegistrationContentProps {
 function RegistrationContent({ team, formation, project }: RegistrationContentProps) {
   const navigate = useNavigate();
   const options = useProjectOptions(team.id);
-  const draft = useProjectDraft(team.id, { enabled: !project });
   // A API pode encerrar o prazo antes do que a tela calculou (409 formation_closed).
   const [closedByApi, setClosedByApi] = useState(false);
 
@@ -222,26 +217,19 @@ function RegistrationContent({ team, formation, project }: RegistrationContentPr
 
       <div className={styles.columns}>
         <div className={styles.mainColumn}>
-          {options.isPending || (!project && draft.isPending) ? (
+          {options.isPending ? (
             <Spinner label="Carregando o formulário…" />
-          ) : !options.data || (!project && draft.data === undefined) ? (
-            <LoadError
-              what="o formulário do projeto"
-              onRetry={() => {
-                if (options.isError) void options.refetch();
-                if (draft.isError) void draft.refetch();
-              }}
-            />
+          ) : !options.data ? (
+            <LoadError what="o formulário do projeto" onRetry={() => void options.refetch()} />
           ) : (
             <ProjectForm
               teamId={team.id}
               options={options.data}
               initialValues={fromProjectDraft(
-                project ? projectToDraft(project) : draft.data,
+                project ? projectToDraft(project) : null,
                 options.data,
               )}
               hasProject={Boolean(project)}
-              savedAt={project && !isProjectIncomplete(project) ? null : draft.data?.saved_at}
               mode={project && !isProjectIncomplete(project) ? 'edit' : 'register'}
               disabled={closed || upcoming}
               onRegistered={() => navigate(TEAM_PROJECT_PATH)}

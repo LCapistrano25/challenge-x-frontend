@@ -6,7 +6,7 @@ import styles from './PublicContent.module.css';
 export interface HelpResourcesProps {
   /**
    * PDF com as regras. A API ainda não separa regulamento e edital, então a home usa
-   * PublicEdition.notice_url. Sem URL, o card de regulamento não aparece.
+   * PublicEdition.regulation_url. Sem URL, o card de regulamento não aparece.
    */
   rulesUrl: string | null;
   /** Página de dúvidas do perfil (ex.: /academico/duvidas). */

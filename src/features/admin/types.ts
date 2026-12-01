@@ -104,120 +104,108 @@ export interface StageCriteriaItem {
   max_score: string;
 }
 
-/* --- Painel administrativo (RF20, PROPOSTO: GET /api/admin/overview) --- */
+/* ------------------------------------------------------------------------------------------ */
+/* Editais (RF09) — contrato proposto: docs/api/propostas/editais-e-avaliadores.md             */
+/* ------------------------------------------------------------------------------------------ */
 
-export interface AdminMetric {
-  key: string;
-  label: string;
-  value: number;
-  caption: string;
+/* ------------------------------------------------------------------------------------------ */
+/* Avaliadores externos (RF11)                                                                 */
+/* ------------------------------------------------------------------------------------------ */
+
+/** Convite à edição (proposta). */
+export type InvitationStatus = 'PENDING' | 'ACCEPTED' | 'DECLINED';
+
+export interface EvaluatorInvitation {
+  status: InvitationStatus;
+  sent_at: string;
+  responded_at: string | null;
+  sent_by: { id: number; name: string } | null;
 }
 
-export interface AdminQuickAction {
-  label: string;
-  to?: string;
-  disabled?: boolean;
-  primary?: boolean;
+/** EditionEvaluator — vínculo do avaliador externo com a edição. */
+export interface EditionEvaluator {
+  id: number;
+  edition_id: number;
+  evaluator: { user_id: number; name: string; email: string; institution: string | null };
+  /** null = abrangência em todos os cursos da edição. */
+  course: { id: number; name: string } | null;
+  created_at: string;
+  updated_at: string;
 }
 
-export interface AdminTimelineStep {
-  id: string;
-  label: string;
-  date: string;
-  status: 'done' | 'current' | 'upcoming';
-  progress?: number;
+/** ExternalEvaluatorCreate — POST /api/auth/external-evaluators. */
+export interface ExternalEvaluatorCreate {
+  name: string;
+  email: string;
+  password: string;
+  institution: string | null;
 }
 
-export interface AdminPendencia {
-  id: string;
-  title: string;
-  description: string;
-  to?: string;
+/** EditionEvaluatorUpdate — PATCH do vínculo. */
+export interface EditionEvaluatorUpdate {
+  course_id: number | null;
 }
 
-export interface AdminTeamRow {
+/** Edição resumida, como em EditionSummary. */
+export interface EditionRef {
+  id: number;
+  year: number;
+  semester: 1 | 2;
+  name: string | null;
+  status: AdminEditionStatus;
+}
+
+/** ExternalEvaluatorAdmin (GET /api/admin/external-evaluators). */
+export interface ExternalEvaluator {
+  user_id: number;
+  name: string;
+  email: string;
+  active: boolean;
+  institution: string | null;
+  editions: { edition: EditionRef; course: { id: number; name: string } | null }[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Paginated<T> {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: T[];
+}
+
+/** AdminTeamListItem (GET /api/admin/teams). */
+export interface AdminTeam {
+  id: number;
+  edition_id: number;
+  name: string;
+  code: string;
+  status: string;
+  situation: string;
+  member_count: number;
+  project: { id: number; title: string } | null;
+}
+
+/** Course (GET /api/admin/courses). */
+export interface AdminCourse {
   id: number;
   name: string;
-  project: string;
-  course: string;
-  status_label: string;
-}
-
-export interface AdminOverview {
-  edition: { id: number; label: string; status_label: string };
-  editions: { id: number; label: string }[];
-  admin_name: string;
-  today: string;
-  metrics: AdminMetric[];
-  quick_actions: AdminQuickAction[];
-  edition_management: {
-    title: string;
-    phase: string;
-    manage_to: string;
-    progress_percent: number;
-    requirements_done: number;
-    requirements_total: number;
-    timeline: AdminTimelineStep[];
-    points: { valid: boolean; total: number; max: number; formula: string };
-  };
-  teams: AdminTeamRow[];
-  pendencias: AdminPendencia[];
+  term_count: number;
+  active: boolean;
 }
 
 /* --- Equipes e Projetos (admin, RF13) --- */
 
-export type AdminTeamSituation = 'PRE_REGISTERED' | 'PENDING' | 'VALIDATED' | 'DISQUALIFIED';
-
-/** AdminTeamListItem — GET /api/admin/teams (course e situation são PROPOSTA para a tabela). */
+/** AdminTeamListItem — GET /api/admin/teams. */
 export interface AdminTeamListItem {
   id: number;
   edition_id: number;
   name: string;
   code: string;
   status: 'ACTIVE' | 'DISQUALIFIED' | 'DISBANDED';
-  qualification: 'QUALIFIED' | 'NOT_QUALIFIED' | null;
+  situation: 'COMPLETE' | 'INCOMPLETE' | 'REQUIREMENTS_NOT_MET' | null;
   member_count: number;
   project: { id: number; title: string } | null;
-  course: string | null;
-  situation: AdminTeamSituation;
-}
-
-export interface AdminTeamMember {
-  name: string;
-  email: string;
-  role: 'LEADER' | 'MEMBER';
-  course: string;
-}
-
-export interface AdminTeamDelivery {
-  stage: string;
-  resource: string;
-  submitted_at: string | null;
-  situation: string;
-  action_label: string;
-  href?: string | null;
-}
-
-/**
- * AdminTeamDetail — detalhe da equipe para a administração (RF13). PROPOSTO: compõe projeto,
- * integrantes e entregas num só retorno para a tela "Detalhes da equipe".
- */
-export interface AdminTeamDetail {
-  id: number;
-  name: string;
-  code: string;
-  project: { id: number; title: string; category: string | null } | null;
-  situation: AdminTeamSituation;
-  description: string;
-  course: string;
-  advisor: string;
-  sdg: string;
-  challenge: string;
-  member_count: number;
-  members: AdminTeamMember[];
-  deliverables: AdminTeamDelivery[];
-  validated_at: string | null;
-  flow_note: string;
 }
 
 /** TeamDisqualify — POST /api/admin/teams/{id}/disqualify. */

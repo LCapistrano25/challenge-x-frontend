@@ -50,7 +50,7 @@ describe('member-evaluation', () => {
   it('monta o corpo de member-notes com as notas e o comentário', () => {
     expect(toMemberNoteCreate(102, complete)).toEqual({
       member_id: 102,
-      content: [
+      text: [
         'Comprometimento: 4/5 (Boa)',
         'Colaboração: 5/5 (Excelente)',
         'Comunicação: 4/5 (Boa)',
@@ -59,6 +59,6 @@ describe('member-evaluation', () => {
         'Comentário: Participou das discussões.',
       ].join('\n'),
     });
-    expect(toMemberNoteCreate(1, { ...complete, comment: '' }).content).not.toContain('Comentário');
+    expect(toMemberNoteCreate(1, { ...complete, comment: '' }).text).not.toContain('Comentário');
   });
 });

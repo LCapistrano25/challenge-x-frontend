@@ -365,6 +365,10 @@
 }
 
 /* --- Rodapé (padding 8×20, Inter 12) --- */
+.tickets {
+  padding: 0 var(--spacing-5);
+}
+
 .footer {
   display: flex;
   flex-wrap: wrap;

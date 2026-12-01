@@ -1,7 +1,6 @@
-import type { SelectOption } from '@/shared/ui';
 import { getApiError } from '@/shared/lib/api-error';
 import type { StageSchedule } from '@/shared/types/api';
-import type { InterestArea, TeamCreate, TeamListing } from '../types';
+import type { TeamCreate, TeamListing } from '../types';
 import { daysUntil } from './formation-deadline';
 
 /* --- Regras da formação (task #10) --- */
@@ -12,32 +11,12 @@ export const TEAM_DESCRIPTION_MAX = 300;
 /** Limite padrão de integrantes (Figma: "até 6 estudantes"). O valor real é Edition.max_members. */
 export const DEFAULT_MAX_MEMBERS = 6;
 
-const INTEREST_AREA_LABEL: Record<InterestArea, string> = {
-  TECHNOLOGY: 'Tecnologia',
-  HEALTH: 'Saúde e bem-estar',
-  EDUCATION: 'Educação',
-  ENVIRONMENT: 'Meio ambiente',
-  SOCIAL: 'Impacto social',
-  BUSINESS: 'Negócios e empreendedorismo',
-};
-
-export const INTEREST_AREA_OPTIONS: SelectOption[] = Object.entries(INTEREST_AREA_LABEL).map(
-  ([value, label]) => ({ value, label }),
-);
-
-export const isInterestArea = (value: string): value is InterestArea =>
-  value in INTEREST_AREA_LABEL;
-
-export const describeInterestArea = (area: InterestArea) => INTEREST_AREA_LABEL[area];
-
 /* --- Criar equipe --- */
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export interface CreateTeamValues {
   name: string;
-  interestArea: string;
-  description: string;
   inviteEmails: string;
 }
 
@@ -63,20 +42,12 @@ export function validateCreateTeam(
 ): CreateTeamErrors {
   const errors: CreateTeamErrors = {};
   const name = values.name.trim();
-  const description = values.description.trim();
   const emails = parseInviteEmails(values.inviteEmails);
   const maxInvites = Math.max(1, maxMembers - 1);
 
   if (!name) errors.name = 'Informe o nome da equipe.';
   else if (name.length < TEAM_NAME_MIN || name.length > TEAM_NAME_MAX)
     errors.name = `O nome deve ter entre ${TEAM_NAME_MIN} e ${TEAM_NAME_MAX} caracteres.`;
-
-  if (!values.interestArea) errors.interestArea = 'Selecione a área de interesse.';
-  else if (!isInterestArea(values.interestArea)) errors.interestArea = 'Selecione uma área válida.';
-
-  if (!description) errors.description = 'Escreva a apresentação da equipe.';
-  else if (description.length > TEAM_DESCRIPTION_MAX)
-    errors.description = `A apresentação deve ter até ${TEAM_DESCRIPTION_MAX} caracteres.`;
 
   if (emails.length === 0) {
     errors.inviteEmails = 'Informe ao menos um e-mail institucional para convidar.';
@@ -94,8 +65,6 @@ export function toTeamCreate(values: CreateTeamValues): TeamCreate {
   return {
     name: values.name.trim(),
     invitations: parseInviteEmails(values.inviteEmails).map((email) => ({ email })),
-    ...(isInterestArea(values.interestArea) ? { interest_area: values.interestArea } : {}),
-    description: values.description.trim(),
   };
 }
 
@@ -151,8 +120,8 @@ export interface FormationWindow {
  */
 export function getFormationWindow(stages: StageSchedule[], today = new Date()): FormationWindow {
   const formation = stages
-    .filter((stage) => stage.type === 'FORMATION')
-    .sort((a, b) => a.position - b.position);
+    .filter((stage) => stage.kind === 'FORMATION')
+    .sort((a, b) => a.order - b.order);
   const stage =
     formation.find((s) => s.phase_status === 'OPEN') ??
     formation.find((s) => s.phase_status === 'UPCOMING') ??

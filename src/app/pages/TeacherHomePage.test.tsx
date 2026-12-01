@@ -45,30 +45,29 @@ describe('Painel de acompanhamento do professor', () => {
       'aria-valuenow',
       '33',
     );
-    expect(
-      screen.getByText('Prazo para concluir as avaliações: 23 de outubro de 2026'),
-    ).toBeInTheDocument();
-    expect(screen.getByText('4 projetos aguardam sua avaliação.')).toBeInTheDocument();
+    expect(screen.getByText('3 projetos aguardam sua avaliação.')).toBeInTheDocument();
     expect(
       screen.getByText(/Comece pelo Portal de Extensão, da Equipe Aurora/),
     ).toBeInTheDocument();
   });
 
-  it('lista as seis entregas com status, envio e ação', async () => {
+  it('lista as seis entregas com etapa, status e ação', async () => {
     await renderTeacher();
     await screen.findByRole('table');
 
     expect(rows()).toHaveLength(6);
     const first = within(rows()[0]!);
     expect(first.getByText('Portal de Extensão')).toBeInTheDocument();
-    expect(first.getByText('06/10 • 14h32')).toBeInTheDocument();
+    expect(first.getByText('Proposta de solução')).toBeInTheDocument();
     expect(first.getByText('Pendente de Avaliação')).toBeInTheDocument();
-    expect(first.getByRole('link', { name: 'Avaliar entrega' })).toHaveAttribute(
-      'href',
-      '/professor/entregas/d1',
-    );
-    expect(within(rows()[3]!).getByRole('link', { name: 'Ver material' })).toBeInTheDocument();
-    expect(within(rows()[5]!).getByRole('link', { name: 'Ver avaliação' })).toBeInTheDocument();
+    expect(
+      first.getByRole('link', { name: /^Avaliar entrega.*Portal de Extensão, etapa 2$/ }),
+    ).toHaveAttribute('href', '/professor/projetos/41/etapas/22');
+    const notSent = within(rows()[3]!);
+    expect(notSent.getByText('Não enviada')).toBeInTheDocument();
+    expect(notSent.getByText('Sem entrega')).toBeInTheDocument();
+    expect(notSent.queryByRole('link')).not.toBeInTheDocument();
+    expect(within(rows()[5]!).getByRole('link', { name: /^Ver avaliação/ })).toBeInTheDocument();
     expect(
       screen.getByText('Exibindo 6 de 6 projetos • Ordenados por prioridade de avaliação'),
     ).toBeInTheDocument();
@@ -86,7 +85,7 @@ describe('Painel de acompanhamento do professor', () => {
 
     fireEvent.change(screen.getByLabelText('Status da entrega'), { target: { value: '' } });
     fireEvent.change(screen.getByLabelText('Curso vinculado'), {
-      target: { value: 'Sistemas de Informação' },
+      target: { value: '2' },
     });
     expect(rows()).toHaveLength(2);
 
@@ -118,15 +117,31 @@ describe('Painel de acompanhamento do professor', () => {
 
     fireEvent.click(await screen.findByRole('link', { name: 'Avaliar próximo projeto' }));
 
-    await waitFor(() => expect(router.state.location.pathname).toBe('/professor/entregas/d1'));
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe('/professor/projetos/41/etapas/22'),
+    );
     expect(
       await screen.findByRole('heading', { name: 'Avaliação da Entrega' }),
     ).toBeInTheDocument();
   });
 
+  it('sem projetos nos cursos mostra o estado vazio', async () => {
+    server.use(
+      mswHttp.get('*/api/teacher/projects', () =>
+        HttpResponse.json({ count: 0, next: null, previous: null, results: [] }),
+      ),
+    );
+    await renderTeacher();
+
+    expect(
+      await screen.findByRole('heading', { name: 'Nenhum projeto nos seus cursos' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
   it('mostra erro com opção de tentar de novo', async () => {
     server.use(
-      mswHttp.get('*/api/teacher/dashboard', () =>
+      mswHttp.get('*/api/teacher/projects', () =>
         HttpResponse.json({ message: 'erro' }, { status: 500 }),
       ),
     );
@@ -139,7 +154,7 @@ describe('Painel de acompanhamento do professor', () => {
   it('só professor acessa a API do painel', async () => {
     await simulateMicrosoftLogin('academico@exemplo.com');
 
-    await expect(http.get('/api/teacher/dashboard')).rejects.toMatchObject({
+    await expect(http.get('/api/teacher/projects')).rejects.toMatchObject({
       response: { status: 403 },
     });
   });

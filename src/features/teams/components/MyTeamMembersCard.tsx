@@ -1,4 +1,4 @@
-import { Avatar, Button, type AvatarTone } from '@/shared/ui';
+import { Avatar, type AvatarTone } from '@/shared/ui';
 import { cn } from '@/shared/lib/cn';
 import { describeMembersBadge, describeSlotsTitle, orderMembers } from '../lib/my-team';
 import type { TeamMember } from '../types';
@@ -10,13 +10,12 @@ const MEMBER_TONES: AvatarTone[] = ['pink', 'blue', 'orange', 'green'];
 
 export interface MyTeamMembersCardProps {
   members: TeamMember[];
-  maxMembers: number;
+  /** Ausente quando a equipe não aceita integrantes (esconde o quadro de vagas). */
+  maxMembers?: number;
   /** Vínculo do próprio aluno (marca "(você)"). */
   selfMemberId?: number | null;
-  /** Visão do líder: "Responsável" e o botão "Remover" nos participantes. */
+  /** Visão do líder: marca o líder como "Responsável" (o contrato não prevê remover integrante). */
   manage?: boolean;
-  removeDisabled?: boolean;
-  onRemove?: (member: TeamMember) => void;
 }
 
 /** Figma: "Integrantes da equipe" (551:12064 · 554:7941). */
@@ -25,8 +24,6 @@ export function MyTeamMembersCard({
   maxMembers,
   selfMemberId,
   manage = false,
-  removeDisabled = false,
-  onRemove,
 }: MyTeamMembersCardProps) {
   const ordered = orderMembers(members);
   // Sem líder, as cores continuam as mesmas de cada pessoa (o rosa era do líder).
@@ -61,33 +58,21 @@ export function MyTeamMembersCard({
               <TeamTag tone={leader ? 'primary' : 'neutral'}>
                 {leader ? 'Líder' : 'Participante'}
               </TeamTag>
-              {manage &&
-                (leader || self ? (
-                  <span className={styles.memberRole}>{leader ? 'Responsável' : ''}</span>
-                ) : (
-                  <Button
-                    variant="ghost"
-                    size="large"
-                    className={styles.action}
-                    onClick={() => onRemove?.(member)}
-                    disabled={removeDisabled}
-                    aria-label={`Remover ${member.student.name}`}
-                  >
-                    Remover
-                  </Button>
-                ))}
+              {manage && <span className={styles.memberRole}>{leader ? 'Responsável' : ''}</span>}
             </li>
           );
         })}
       </ul>
 
-      <div className={styles.slots}>
-        <p className={styles.slotsTitle}>{describeSlotsTitle(members.length, maxMembers)}</p>
-        <p>
-          A equipe pode ter até {maxMembers} integrantes. Convites enviados não reservam vagas até
-          serem aceitos.
-        </p>
-      </div>
+      {maxMembers !== undefined && (
+        <div className={styles.slots}>
+          <p className={styles.slotsTitle}>{describeSlotsTitle(members.length, maxMembers)}</p>
+          <p>
+            A equipe pode ter até {maxMembers} integrantes. Convites enviados não reservam vagas até
+            serem aceitos.
+          </p>
+        </div>
+      )}
     </section>
   );
 }

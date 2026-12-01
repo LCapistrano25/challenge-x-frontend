@@ -2,6 +2,7 @@ import { useId, useMemo, useState, type ComponentType, type SVGProps } from 'rea
 import { usePageHeader } from '@/shared/lib/page-header';
 import { Button, EmptyState, Input } from '@/shared/ui';
 import { ContactDialog } from '../components/ContactDialog';
+import { MyTicketsSection } from '../components/MyTicketsSection';
 import {
   IconConversation,
   IconHelpBubble,
@@ -59,6 +60,7 @@ function TopicCard({ topic }: { topic: FaqTopic }) {
  *
  * - Perguntas frequentes: conteúdo estático (content/faq.ts) — sem modelo na API (P-35).
  * - Falar com a organização: POST /api/support/tickets (PROPOSTO, P-06).
+ * - Meus chamados: GET /api/support/tickets e GET /api/support/tickets/{id}.
  */
 export function HelpCenterPage() {
   usePageHeader(
@@ -180,6 +182,10 @@ export function HelpCenterPage() {
             </div>
           </div>
         </aside>
+      </div>
+
+      <div className={styles.tickets}>
+        <MyTicketsSection />
       </div>
 
       <footer className={styles.footer}>

@@ -12,7 +12,6 @@ import { setupStateView } from '../components/setup/SetupState';
 import { useAdminEdition } from '../hooks/useAdminEdition';
 import { useSetupHeader } from '../hooks/useSetupHeader';
 import { useEvaluationSetup, useUpdateStagesInSequence } from '../hooks/useEvaluationSetup';
-import { stageCriteriaTotal } from '../lib/criteria';
 import {
   checkDistribution,
   distributionFormula,
@@ -22,7 +21,7 @@ import {
 } from '../lib/distribution';
 import { isEditionEditable, lockedReason } from '../lib/editions';
 import { describeSetupError } from '../lib/errors';
-import { TOTAL_POINTS, formatPoints, pointsLabel, shareOfTotal, toCents } from '../lib/score';
+import { TOTAL_POINTS, formatPoints, pointsLabel, shareOfTotal } from '../lib/score';
 import { stagePoints, stagesTotal, totalSituation } from '../lib/stages';
 
 const COUNT_WORDS = [
@@ -64,10 +63,7 @@ export function ScoresPage() {
   const values = draft ?? saved;
   const dirty = draft !== null && scored.some((stage) => draft[stage.id] !== saved[stage.id]);
 
-  const criteriaTotals = new Map(
-    scored.map((stage) => [stage.id, stageCriteriaTotal(stageCriteria.get(stage.id) ?? [])]),
-  );
-  const check = checkDistribution(stages, values, criteriaTotals, changedId);
+  const check = checkDistribution(stages, values, changedId);
   const savedTotal = stagesTotal(stages);
   const savedSituation = totalSituation(savedTotal);
 
@@ -156,17 +152,14 @@ export function ScoresPage() {
                     <tbody>
                       {scored.map((stage) => {
                         const points = stagePoints(stage);
-                        const criteria = criteriaTotals.get(stage.id) ?? 0;
-                        const complete = toCents(criteria) === toCents(points);
+                        const count = stageCriteria.get(stage.id)?.length ?? 0;
                         return (
                           <tr key={stage.id}>
                             <td>{stage.name}</td>
                             <td>{formatPoints(points)}</td>
                             <td>{shareOfTotal(points)}</td>
-                            <td className={complete ? styles.accent : styles.muted}>
-                              {complete
-                                ? 'Configurada'
-                                : `Critérios: ${formatPoints(criteria)} de ${formatPoints(points)}`}
+                            <td className={count > 0 ? styles.accent : styles.muted}>
+                              {count > 0 ? 'Configurada' : 'Sem critérios'}
                             </td>
                           </tr>
                         );

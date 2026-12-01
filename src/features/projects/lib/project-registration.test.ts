@@ -1,15 +1,11 @@
 import {
   EMPTY_PROJECT_FORM,
-  describeFillStatus,
   describeTeamComposition,
   firstInvalidField,
   fromProjectDraft,
-  hasDraftContent,
   isProjectIncomplete,
-  toProjectDraft,
   toProjectWrite,
   toSdgOptions,
-  validateProjectDraft,
   validateProjectForm,
   type ProjectFormValues,
 } from './project-registration';
@@ -107,35 +103,15 @@ describe('validateProjectForm', () => {
   });
 });
 
-describe('rascunho e incompletude', () => {
-  it('não exige obrigatórios nem a declaração', () => {
-    expect(validateProjectDraft({ ...EMPTY_PROJECT_FORM, title: 'Ideia' })).toEqual({});
-  });
-
-  it('ainda valida o formato do que foi preenchido', () => {
-    expect(validateProjectDraft({ ...EMPTY_PROJECT_FORM, advisorEmail: 'x' }).advisorEmail).toBe(
-      'Informe um e-mail válido.',
+describe('preenchimento e incompletude', () => {
+  it('volta ao formulário a partir dos dados do projeto', () => {
+    expect(fromProjectDraft({ title: 'Ideia', challenge_id: 17, category_id: null })).toMatchObject(
+      {
+        title: 'Ideia',
+        challengeId: '17',
+        categoryId: '',
+      },
     );
-  });
-
-  it('só considera conteúdo os campos de texto preenchidos', () => {
-    expect(hasDraftContent({ ...EMPTY_PROJECT_FORM, accepted: true })).toBe(false);
-    expect(hasDraftContent({ ...EMPTY_PROJECT_FORM, location: 'Campus' })).toBe(true);
-  });
-
-  it('envia campos vazios como null e volta ao formulário', () => {
-    const draft = toProjectDraft({ ...EMPTY_PROJECT_FORM, title: ' Ideia ', challengeId: '17' });
-    expect(draft).toMatchObject({
-      title: 'Ideia',
-      challenge_id: 17,
-      category_id: null,
-      summary: null,
-    });
-    expect(fromProjectDraft(draft)).toMatchObject({
-      title: 'Ideia',
-      challengeId: '17',
-      categoryId: '',
-    });
   });
 
   it('descarta desafio e categoria que deixaram de ser elegíveis', () => {
@@ -206,13 +182,6 @@ describe('toSdgOptions', () => {
 });
 
 describe('textos', () => {
-  it('descreve a situação do preenchimento', () => {
-    expect(describeFillStatus(null)).toBe('Preenchimento em andamento · Ainda não cadastrado');
-    expect(describeFillStatus('2026-11-15T13:05:00')).toMatch(
-      /^Rascunho salvo às \d{2}:\d{2} · Ainda não cadastrado$/,
-    );
-  });
-
   it('descreve a composição da equipe como no Figma', () => {
     expect(
       describeTeamComposition(

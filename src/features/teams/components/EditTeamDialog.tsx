@@ -1,5 +1,5 @@
 import { useId, useState, type FormEvent } from 'react';
-import { Button, Input, Modal, Textarea, notify } from '@/shared/ui';
+import { Button, Input, Modal, notify } from '@/shared/ui';
 import { getApiError } from '@/shared/lib/api-error';
 import { useUpdateTeam } from '../hooks/useMyTeam';
 import {
@@ -8,7 +8,7 @@ import {
   type EditTeamErrors,
   type EditTeamValues,
 } from '../lib/my-team';
-import { TEAM_DESCRIPTION_MAX, TEAM_NAME_MAX } from '../lib/team-formation';
+import { TEAM_NAME_MAX } from '../lib/team-formation';
 import type { Team } from '../types';
 import styles from './MyTeam.module.css';
 
@@ -18,19 +18,16 @@ export interface EditTeamDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
-/** "Editar informações": nome e apresentação (PATCH /api/teams/{id}, PROPOSTA). */
+/** "Editar informações": nome da equipe (PATCH /api/teams/{id}). */
 export function EditTeamDialog({ team, open, onOpenChange }: EditTeamDialogProps) {
   const formId = useId();
   const nameId = useId();
-  const [values, setValues] = useState<EditTeamValues>({
-    name: team.name,
-    description: team.description ?? '',
-  });
+  const [values, setValues] = useState<EditTeamValues>({ name: team.name });
   const [errors, setErrors] = useState<EditTeamErrors>({});
   const update = useUpdateTeam(team.id);
 
   function handleOpenChange(next: boolean) {
-    if (next) setValues({ name: team.name, description: team.description ?? '' });
+    if (next) setValues({ name: team.name });
     setErrors({});
     onOpenChange(next);
   }
@@ -42,7 +39,7 @@ export function EditTeamDialog({ team, open, onOpenChange }: EditTeamDialogProps
     if (Object.keys(found).length > 0) return;
 
     update.mutate(
-      { name: values.name.trim(), description: values.description.trim() },
+      { name: values.name.trim() },
       {
         onSuccess: () => {
           notify.success('Informações da equipe atualizadas.');
@@ -64,7 +61,7 @@ export function EditTeamDialog({ team, open, onOpenChange }: EditTeamDialogProps
       open={open}
       onOpenChange={handleOpenChange}
       title="Editar informações"
-      description="O nome e a apresentação aparecem para outros estudantes."
+      description="O nome aparece para outros estudantes."
       footer={
         <>
           <Button
@@ -101,15 +98,6 @@ export function EditTeamDialog({ team, open, onOpenChange }: EditTeamDialogProps
             </p>
           )}
         </div>
-        <Textarea
-          label="Apresentação da equipe"
-          hint={`Até ${TEAM_DESCRIPTION_MAX} caracteres.`}
-          maxLength={TEAM_DESCRIPTION_MAX}
-          rows={3}
-          value={values.description}
-          onChange={(event) => setValues((v) => ({ ...v, description: event.target.value }))}
-          error={errors.description}
-        />
       </form>
     </Modal>
   );

@@ -19,7 +19,7 @@ export interface PublicChallenge {
 /** PublicEdition — GET /api/public/editions/current */
 export interface PublicEdition {
   edition: EditionSummary;
-  notice_url: string | null;
+  regulation_url: string | null;
   stages: StageSchedule[];
   sdgs: PublicSdg[];
   challenges: PublicChallenge[];
@@ -33,7 +33,7 @@ export interface PublicEditionListItem {
 
 /** Winner — item do pódio em GET /api/public/editions/{id}/winners (RF35/RF46). */
 export interface Winner {
-  award_place: 1 | 2 | 3;
+  award: 1 | 2 | 3;
   course: CourseSummary;
   category: { id: number; name: string };
   project: PublicProject;

@@ -5,7 +5,10 @@ import {
   IconBoard,
   IconCalendar,
   IconClipboard,
+  IconFlag,
   IconHome,
+  IconUser,
+  IconUserCheck,
   IconUsers,
 } from '@/shared/ui/icons';
 import {
@@ -99,18 +102,30 @@ export const NAV_ITEMS: Record<NavigationProfile, NavItem[]> = {
     },
     { to: '/acervo', label: 'Acervo', icon: <NavIconArchive /> },
   ],
-  // Figma: 06 - Avaliador › "Navegação lateral" e "Navegação da área externa" (abas).
+  // Figma: 06 - Avaliador › navegação lateral.
   // "Início" é a home pública, que continua dentro do layout do avaliador (ver PublicLayout).
   EXTERNAL_EVALUATOR: [
-    { to: '/', label: 'Início', icon: <NavIconHome />, end: true },
+    { to: '/', label: 'Início', icon: <NavIconHome />, end: true, mobileBar: true },
+    {
+      to: '/projetos',
+      label: 'Projetos',
+      icon: <NavIconProjects />,
+    },
+    { to: '/acervo', label: 'Acervo', icon: <NavIconArchive /> },
     {
       to: '/avaliador',
       label: 'Projetos finalistas',
-      icon: <NavIconProjects />,
+      icon: <IconBoard />,
       end: true,
       activePaths: ['/avaliador/projetos'],
+      mobileBar: true,
     },
-    { to: '/avaliador/avaliacoes', label: 'Minhas avaliações', icon: <NavIconArchive /> },
+    {
+      to: '/avaliador/avaliacoes',
+      label: 'Minhas avaliações',
+      icon: <IconClipboard />,
+      mobileBar: true,
+    },
   ],
   ADMIN: [
     { to: '/admin', label: 'Início', icon: <IconHome />, end: true },
@@ -120,9 +135,14 @@ export const NAV_ITEMS: Record<NavigationProfile, NavItem[]> = {
       icon: <IconBoard />,
       activePaths: ['/admin/equipes'],
     },
-    { to: '/admin/cursos-professores', label: 'Cursos e professores', icon: <IconUsers /> },
+    { to: '/admin/edicoes', label: 'Edições', icon: <IconFlag /> },
+    { to: '/admin/cursos-professores', label: 'Cursos e domínios', icon: <IconUsers /> },
+    { to: '/admin/professores', label: 'Professores', icon: <IconUser /> },
+    { to: '/admin/usuarios', label: 'Usuários', icon: <IconUsers /> },
+    { to: '/admin/chamados', label: 'Chamados', icon: <NavIconHelp /> },
     { to: '/admin/ods-desafios', label: 'ODS e desafios', icon: <IconArchive /> },
     { to: '/admin/etapas', label: 'Etapas', icon: <IconCalendar /> },
     { to: '/admin/criterios-rubricas', label: 'Critérios e rubricas', icon: <IconClipboard /> },
+    { to: '/admin/avaliadores', label: 'Avaliadores externos', icon: <IconUserCheck /> },
   ],
 };

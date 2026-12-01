@@ -59,7 +59,7 @@ function StageScoreCard({ item }: { item: StageScoreDetail }) {
     <li className={styles.stage}>
       <div className={styles.stageHeader}>
         <div className={styles.stageName}>
-          <p className={styles.caption}>Etapa {item.stage.position}</p>
+          <p className={styles.caption}>Etapa {item.stage.order}</p>
           <h3 className={styles.h3}>{item.stage.name}</h3>
         </div>
         <span className={cn(styles.tag, final ? styles.tagPositive : styles.tagNeutral)}>
@@ -68,11 +68,11 @@ function StageScoreCard({ item }: { item: StageScoreDetail }) {
         {final ? (
           <p className={styles.score}>
             <span className={styles.scoreValue}>{formatScore(item.value ?? 0)}</span>
-            <span className={styles.caption}> de {formatScore(item.points_value)} pontos</span>
+            <span className={styles.caption}> de {formatScore(item.max_score)} pontos</span>
           </p>
         ) : (
           <p className={cn(styles.score, styles.caption)}>
-            Vale {formatScore(item.points_value)} pontos
+            Vale {formatScore(item.max_score)} pontos
           </p>
         )}
       </div>
@@ -185,7 +185,7 @@ export function StudentScoresPage() {
     );
   }
 
-  const stages = [...scores.data.stages].sort((a, b) => a.stage.position - b.stage.position);
+  const stages = [...scores.data.stages].sort((a, b) => a.stage.order - b.stage.order);
   const summary = summarizeScores(stages);
 
   return (

@@ -1,4 +1,4 @@
-import type { EvaluationCriterion } from '../types';
+import type { EvaluationCriterion, EvaluationForm, EvaluationWrite } from '../types';
 
 const round2 = (value: number) => Math.round(value * 100) / 100;
 
@@ -17,23 +17,27 @@ export function formatScore(value: number): string {
 export const formatTotal = (total: number, max: number) =>
   `${formatScore(total)} / ${formatScore(max)}`;
 
-/** Erros por critério (chave = id). Mapa vazio = pode publicar. */
+/** Chave do critério nos mapas de notas e erros. */
+export const criterionKey = (criterion: EvaluationCriterion) =>
+  String(criterion.stage_criterion_id);
+
+/** Erros por critério (chave = `criterionKey`). Mapa vazio = pode publicar. */
 export function validateScores(
   criteria: EvaluationCriterion[],
   values: Record<string, string>,
 ): Record<string, string> {
   const errors: Record<string, string> = {};
   for (const criterion of criteria) {
-    const raw = values[criterion.id] ?? '';
+    const key = criterionKey(criterion);
+    const raw = values[key] ?? '';
+    const max = Number(criterion.max_score);
     if (raw.trim() === '') {
-      errors[criterion.id] = 'Informe a nota.';
+      errors[key] = 'Informe a nota.';
       continue;
     }
     const score = parseScore(raw);
-    if (score === null) errors[criterion.id] = 'Use um número, ex.: 1,5.';
-    else if (score > criterion.max_score) {
-      errors[criterion.id] = `A nota máxima é ${formatScore(criterion.max_score)}.`;
-    }
+    if (score === null) errors[key] = 'Use um número, ex.: 1,5.';
+    else if (score > max) errors[key] = `A nota máxima é ${formatScore(max)}.`;
   }
   return errors;
 }
@@ -42,14 +46,52 @@ export function validateScores(
 export function totalScore(criteria: EvaluationCriterion[], values: Record<string, string>) {
   return round2(
     criteria.reduce((sum, criterion) => {
-      const score = parseScore(values[criterion.id] ?? '');
-      return score !== null && score <= criterion.max_score ? sum + score : sum;
+      const score = parseScore(values[criterionKey(criterion)] ?? '');
+      return score !== null && score <= Number(criterion.max_score) ? sum + score : sum;
     }, 0),
   );
 }
 
 export const maxTotal = (criteria: EvaluationCriterion[]) =>
-  round2(criteria.reduce((sum, criterion) => sum + criterion.max_score, 0));
+  round2(criteria.reduce((sum, criterion) => sum + Number(criterion.max_score), 0));
+
+/** Nota da etapa (D-02): (soma dos pontos / soma dos máximos) × valor da etapa. */
+export function stageGrade(total: number, criteria: EvaluationCriterion[], stageMax: number) {
+  // Em centésimos: 29/40 × 3 em ponto flutuante daria 2,17; o back-end (Decimal) dá 2,18.
+  const cents = (value: number) => Math.round(value * 100);
+  const max = cents(maxTotal(criteria));
+  return max > 0 ? Math.round((cents(total) * cents(stageMax)) / max) / 100 : 0;
+}
+
+/** Notas já salvas (ou vazias) no formato digitado, por critério. */
+export function initialValues(form: EvaluationForm): Record<string, string> {
+  return Object.fromEntries(
+    form.criteria.map((criterion) => {
+      const item = form.evaluation?.items.find(
+        (i) => i.stage_criterion_id === criterion.stage_criterion_id,
+      );
+      return [criterionKey(criterion), item ? formatScore(Number(item.points)) : ''];
+    }),
+  );
+}
+
+/** Corpo do PUT que finaliza a avaliação: um item por critério, pontos em decimal ("1.5"). */
+export function toEvaluationWrite(
+  criteria: EvaluationCriterion[],
+  values: Record<string, string>,
+  comment: string,
+): EvaluationWrite {
+  const text = comment.trim();
+  return {
+    status: 'FINALIZED',
+    // Sem comentário, o campo é omitido: o back-end hoje recusa `null` (o contrato aceita).
+    ...(text && { comment: text }),
+    items: criteria.map((criterion) => ({
+      stage_criterion_id: criterion.stage_criterion_id,
+      points: String(parseScore(values[criterionKey(criterion)] ?? '') ?? 0),
+    })),
+  };
+}
 
 /** "1,8 MB", "124 KB". */
 export function formatFileSize(bytes: number): string {

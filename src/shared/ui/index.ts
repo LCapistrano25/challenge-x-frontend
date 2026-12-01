@@ -10,7 +10,7 @@ export type { InputProps } from './Input/Input';
 export * from './icons';
 export { Checkbox, Dropzone, MultiSelect, Select, Switch, Textarea, TextField } from './forms';
 export type { MultiSelectProps, SelectOption, TextFieldProps } from './forms';
-export { Alert, EmptyState, ProgressBar, Spinner, Toaster } from './feedback';
+export { Alert, EmptyState, LoadError, ProgressBar, Spinner, Toaster } from './feedback';
 export { notify } from './feedback';
 export {
   Pagination,

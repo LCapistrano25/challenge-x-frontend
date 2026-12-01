@@ -8,7 +8,7 @@
  * Os campos de contexto (projeto, curso, etapa, líder atual, anexo, semestre) são PROPOSTA
  * (ver tipos): aparecem aqui para a tela ficar igual ao Figma.
  */
-import type { LeadershipRequest, MemberNote, TeacherProjectRow, TeamRef } from '@/features/teams';
+import type { LeadershipRequest, MemberNote, TeamRef } from '@/features/teams';
 
 const AURORA: TeamRef = { id: 12, name: 'Equipe Aurora', code: 'DXA7K2' };
 const NEXO: TeamRef = { id: 21, name: 'Equipe Nexo', code: 'DXN3P9' };
@@ -26,34 +26,6 @@ const user = (id: number, name: string) => ({
 const ANA = user(10, 'Ana Souza');
 
 export const TEACHER_TEAMS: TeamRef[] = [AURORA, NEXO, PONTE];
-
-const projectRow = (
-  team: TeamRef,
-  projectId: number,
-  title: string,
-  courseName: string,
-): TeacherProjectRow => ({
-  project: { id: projectId, title },
-  team,
-  challenge_course: {
-    id: courseName === ES ? 1 : 3,
-    name: courseName,
-    slug: courseName === ES ? 'ES' : 'SI',
-  },
-  stage: { id: 7, name: 'Entrega Preliminar', position: 3 },
-  deliverable_status: 'NOT_SUBMITTED',
-  evaluation_count: 0,
-  min_evaluators: 2,
-  my_evaluation_status: 'NOT_STARTED',
-});
-
-export function buildTeacherProjectRows(): TeacherProjectRow[] {
-  return [
-    projectRow(AURORA, 40, 'Portal de Extensão', ES),
-    projectRow(NEXO, 41, 'Biblioteca Conectada', ES),
-    projectRow(PONTE, 42, 'Mapa de Acessibilidade', SI),
-  ];
-}
 
 const ATTACHMENT = {
   name: 'Mensagem_desligamento.pdf',
@@ -125,13 +97,13 @@ const note = (
   id: number,
   member: { user_id: string; name: string },
   summary: string,
-  content: string[],
+  paragraphs: string[],
   createdAt: string,
 ): MemberNote => ({
   id,
   member,
   author: ANA,
-  content: content.join('\n'),
+  text: paragraphs.join('\n'),
   created_at: createdAt,
   team: { id: AURORA.id, name: AURORA.name },
   project: 'Portal de Extensão',

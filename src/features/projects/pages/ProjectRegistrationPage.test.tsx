@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http as mockHttp, HttpResponse } from 'msw';
 import { useState, type ReactNode } from 'react';
@@ -83,7 +83,8 @@ describe('ProjectRegistrationPage — líder', () => {
     expect(form.getByLabelText('Título do projeto *')).toBeDisabled();
     expect(form.getByLabelText('Resumo da proposta *')).toBeDisabled();
     expect(form.getByLabelText('Eixo temático *')).toBeDisabled();
-    expect(form.getByRole('button', { name: 'Salvar rascunho' })).toBeEnabled();
+    // O contrato não tem rascunho do projeto.
+    expect(form.queryByRole('button', { name: 'Salvar rascunho' })).not.toBeInTheDocument();
     expect(form.getByRole('button', { name: 'Cadastrar projeto' })).toBeEnabled();
 
     const team = within(screen.getByRole('region', { name: 'Equipe responsável' }));
@@ -129,7 +130,7 @@ describe('ProjectRegistrationPage — líder', () => {
     expect(screen.queryByText('Tela do projeto')).not.toBeInTheDocument();
   });
 
-  it('salvar rascunho não conclui a inscrição e o rascunho volta ao reabrir', async () => {
+  it('escolher o desafio já salva o projeto, que volta incompleto ao reabrir', async () => {
     const user = userEvent.setup({ delay: null });
     renderPage();
     const form = await findForm();
@@ -138,20 +139,20 @@ describe('ProjectRegistrationPage — líder', () => {
       form.getByLabelText('Objetivo de Desenvolvimento Sustentável *'),
       'ODS 11 · Cidades sustentáveis',
     );
-    await user.type(form.getByLabelText('Título do projeto *'), 'Ideia inicial');
-    await user.click(form.getByRole('button', { name: 'Salvar rascunho' }));
+    await waitFor(async () => {
+      const { data } = await http.get('/api/teams/12/project');
+      expect(data).toMatchObject({ challenge: { id: 17 }, title: '' });
+    });
 
-    expect(
-      await form.findByText(/^Rascunho salvo às \d{2}:\d{2} · Ainda não cadastrado$/),
-    ).toBeInTheDocument();
-    expect(screen.queryByText('Tela do projeto')).not.toBeInTheDocument();
-
-    // Reabrindo a tela com projeto ainda incompleto, continua no cadastro e com rascunho.
+    // Reabrindo a tela com o projeto ainda incompleto, continua no cadastro com o desafio.
     cleanup();
     renderPage();
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Cadastrar projeto' }),
     ).toBeInTheDocument();
+    expect(
+      (await findForm()).getByLabelText('Objetivo de Desenvolvimento Sustentável *'),
+    ).toHaveDisplayValue('ODS 11 · Cidades sustentáveis');
   });
 
   it('cadastra o projeto em 3 passos e leva a equipe para a tela do Projeto', async () => {
@@ -193,7 +194,7 @@ describe('ProjectRegistrationPage — líder', () => {
         return HttpResponse.json({
           ...dashboard,
           stages: dashboard.stages.map((item) =>
-            item.stage.type === 'FORMATION'
+            item.stage.kind === 'FORMATION'
               ? { ...item, stage: { ...item.stage, phase_status: 'FINISHED' } }
               : item,
           ),
@@ -206,7 +207,6 @@ describe('ProjectRegistrationPage — líder', () => {
     expect(screen.getByText('O prazo de cadastro do projeto terminou')).toBeInTheDocument();
     expect(form.getByLabelText('Título do projeto *')).toBeDisabled();
     expect(form.getByRole('button', { name: 'Cadastrar projeto' })).toBeDisabled();
-    expect(form.getByRole('button', { name: 'Salvar rascunho' })).toBeDisabled();
   });
 
   it('com o projeto já completo, vai direto para a tela do Projeto', async () => {

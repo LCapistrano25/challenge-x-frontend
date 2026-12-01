@@ -33,25 +33,25 @@ import {
   buildMyTeamInvitations,
   buildMyTeamJoinRequests,
 } from './fixtures/my-team';
+import { buildTeacherProjectDetail } from './fixtures/teacher-dashboard';
 import {
-  buildDeliveryEvaluation,
-  buildTeacherDashboard,
-  buildTeacherProjectDetail,
-  publishDeliveryEvaluation,
+  buildEvaluationForm,
+  buildTeacherProjects,
   resetTeacherMock,
-} from './fixtures/teacher-dashboard';
+  saveEvaluation,
+} from './fixtures/teacher-projects';
 import {
   buildTeacherLeadershipRequests,
   buildTeacherMemberNotes,
-  buildTeacherProjectRows,
 } from './fixtures/teacher-members';
-import { buildAdminOverview } from './fixtures/admin-dashboard';
 import {
-  buildAdminTeamDetail,
+  buildAdminTeam,
   buildAdminTeams,
   disqualifyAdminTeam,
   resetAdminTeamsMock,
 } from './fixtures/admin-teams';
+import { adminEditionHandlers, resetAdminEditionsMock } from './admin-editions';
+import { adminTeacherHandlers, resetAdminTeachersMock } from './admin-teachers';
 import { TAKEN_PROJECT_TITLES, buildProject, buildProjectOptions } from './fixtures/project';
 import {
   PROJECT_LEADER_MEMBER_ID,
@@ -66,23 +66,31 @@ import type {
   DeliverableItem,
   DeliverableVersion,
   Project,
-  ProjectDraft,
   StageDeliverable,
 } from '@/features/projects';
-import type { DeliverableSubmissionItem, PublishEvaluationInput } from '@/features/deliveries';
+import type { DeliverableSubmissionItem, EvaluationWrite } from '@/features/deliveries';
 import { buildMemberNotes, type MockMemberNote } from './fixtures/member-notes';
 import { buildProjectScores } from './fixtures/scores';
 import { buildEvaluationSetup, toStageCriteria } from './fixtures/evaluation-setup';
-import type { CriterionCreate, Stage, StageCreate, StageCriteriaItem } from '@/features/admin';
 import {
-  EVALUATOR_WITHOUT_PANEL,
-  buildFinalEvaluation,
-  buildFinalistProject,
-  buildFinalists,
-  resetEvaluatorMock,
-  saveFinalEvaluation,
-} from './fixtures/evaluator';
-import type { FinalEvaluationWrite, MemberNoteCreate } from '@/features/evaluations';
+  ADMIN_COURSES,
+  buildAdminTeams as buildRegistryTeams,
+  buildCatalog,
+  buildEditionEvaluators,
+  personOf,
+  type CatalogPerson,
+} from './fixtures/admin-registry';
+import type {
+  CriterionCreate,
+  EditionEvaluator,
+  ExternalEvaluatorCreate,
+  Stage,
+  StageCreate,
+  StageCriteriaItem,
+} from '@/features/admin';
+import { buildFinalistsMock, resetFinalists } from './fixtures/finalists';
+import type { MemberNoteCreate } from '@/features/evaluations';
+import { adminOpsHandlers, resetAdminOpsMock } from './admin-ops';
 import type { SupportTicket, SupportTicketCreate } from '@/features/support';
 import type {
   Invitation,
@@ -123,6 +131,8 @@ type MockUser = {
   role: string;
   profileComplete?: boolean;
 };
+
+const EVALUATOR_WITHOUT_PANEL = 'avaliador.sem-banca@exemplo.com';
 
 const initialUsers: Record<string, MockUser> = {
   'academico@exemplo.com': {
@@ -246,15 +256,13 @@ function resetMyTeams() {
 }
 resetMyTeams();
 
-// Cadastro do projeto (task #12): projetos cadastrados e rascunhos por equipe.
+// Cadastro do projeto (task #12): projetos cadastrados por equipe.
 let teamProjects = new Map<number, Project>();
-let projectDrafts = new Map<number, ProjectDraft>();
 // Projeto da equipe (task #13): entregas por etapa de cada projeto.
 let projectDeliverables = new Map<number, StageDeliverable[]>();
 
 function resetProjects() {
   teamProjects = new Map([[PROJECT_TEAM_ID, buildSeededProject()]]);
-  projectDrafts = new Map();
   projectDeliverables = new Map([[SEEDED_PROJECT_ID, buildDeliverables({ seeded: true })]]);
 }
 resetProjects();
@@ -359,6 +367,29 @@ let emailDomains = [
 let evaluationSetup = buildEvaluationSetup();
 let nextSetupId = 900;
 
+// Avaliadores externos (task #24).
+let editionEvaluators = buildEditionEvaluators();
+let extraEvaluators: CatalogPerson[] = [];
+const adminTeams = buildRegistryTeams();
+let nextRegistryId = 2000;
+
+function resetRegistry() {
+  editionEvaluators = buildEditionEvaluators();
+  extraEvaluators = [];
+  nextRegistryId = 2000;
+}
+
+const evaluatorLink = (editionId: number, userId: number) =>
+  editionEvaluators.find((e) => e.edition_id === editionId && e.evaluator.user_id === userId);
+
+function saveLink(updated: EditionEvaluator) {
+  editionEvaluators = editionEvaluators.map((e) => (e.id === updated.id ? updated : e));
+  return updated;
+}
+
+const catalogPerson = (userId: number) =>
+  personOf(userId) ?? extraEvaluators.find((p) => p.user_id === userId);
+
 const adminOnly = () =>
   !session || session.role !== 'ADMIN'
     ? apiError(403, 'forbidden', 'Acesso restrito a administradores.')
@@ -418,13 +449,6 @@ function checkStage(candidate: Stage) {
       'As etapas pontuadas da edição passariam de 10 pontos.',
     );
   }
-  const criteria = (evaluationSetup.links[candidate.id] ?? []).reduce(
-    (sum, item) => sum + cents(item.max_score),
-    0,
-  );
-  if (candidate.scored && criteria > cents(candidate.max_score)) {
-    return setupValidationError('max_score', 'Os critérios da etapa somam mais que este valor.');
-  }
   return null;
 }
 
@@ -436,6 +460,15 @@ function resetEmailDomains() {
 }
 
 export const handlers = [
+  // Detalhe da equipe para a administração; os demais perfis seguem para os handlers abaixo.
+  http.get('*/api/teams/:teamId', ({ params }) => {
+    if (session?.role !== 'ADMIN') return;
+    const team = buildAdminTeam(Number(params.teamId));
+    return team ? HttpResponse.json(team) : apiError(404, 'not_found', 'Equipe não encontrada.');
+  }),
+  http.get('*/api/teams/:teamId/project', () =>
+    session?.role === 'ADMIN' ? apiError(404, 'not_found', 'Projeto não encontrado.') : undefined,
+  ),
   // Lista de cursos para o cadastro (GET /api/courses).
   http.get('*/api/courses', () => HttpResponse.json(courses)),
 
@@ -568,38 +601,30 @@ export const handlers = [
   }),
 
   // Home do acadêmico (task #9) — formatos de docs/api/openapi.yaml.
-  // Painel inicial do professor (Figma: Professor › Home).
-  http.get('*/api/teacher/dashboard', () => {
+  http.get('*/api/teacher/projects', () => {
     if (session?.role !== 'TEACHER') {
       return apiError(403, 'forbidden', 'Somente professores.');
     }
-    return HttpResponse.json(buildTeacherDashboard());
+    return HttpResponse.json(buildTeacherProjects());
   }),
-  http.get('*/api/teacher/deliveries/:id', ({ params }) => {
+  http.get('*/api/projects/:projectId/stages/:stageId/evaluation', ({ params }) => {
     if (session?.role !== 'TEACHER') {
       return apiError(403, 'forbidden', 'Somente professores.');
     }
-    const detail = buildDeliveryEvaluation(String(params.id));
-    return detail
-      ? HttpResponse.json(detail)
-      : apiError(404, 'not_found', 'Entrega não encontrada.');
+    const form = buildEvaluationForm(Number(params.projectId), Number(params.stageId));
+    return form ? HttpResponse.json(form) : apiError(404, 'not_found', 'Projeto não encontrado.');
   }),
-  http.put('*/api/teacher/deliveries/:id/evaluation', async ({ params, request }) => {
+  http.put('*/api/projects/:projectId/stages/:stageId/evaluation', async ({ params, request }) => {
     if (session?.role !== 'TEACHER') {
       return apiError(403, 'forbidden', 'Somente professores.');
     }
-    const result = publishDeliveryEvaluation(
-      String(params.id),
-      (await request.json()) as PublishEvaluationInput,
+    const result = saveEvaluation(
+      Number(params.projectId),
+      Number(params.stageId),
+      (await request.json()) as EvaluationWrite,
     );
-    if (!result.ok) {
-      return apiError(
-        result.status,
-        result.status === 404 ? 'not_found' : 'invalid',
-        result.message,
-      );
-    }
-    return HttpResponse.json(result.detail);
+    if (!result.ok) return apiError(result.status, result.code, result.message);
+    return HttpResponse.json(result.evaluation);
   }),
   // Integrantes do professor (Figma: 05 - Professor › Liderança). Solicitações dos cursos
   // vinculados (RF40).
@@ -641,13 +666,6 @@ export const handlers = [
     );
     return HttpResponse.json(decided);
   }),
-  // Acompanhamento do professor (RF37). Aqui a tela usa só as equipes dos cursos vinculados.
-  http.get('*/api/teacher/projects', ({ request }) => {
-    if (session?.role !== 'TEACHER') {
-      return apiError(403, 'forbidden', 'Somente professores.');
-    }
-    return HttpResponse.json(paginate(buildTeacherProjectRows(), new URL(request.url)));
-  }),
   // Avaliações registradas pela liderança (RF39): exclusivo de professor do curso e admin.
   http.get('*/api/teams/:teamId/member-notes', ({ params }) => {
     if (session?.role !== 'TEACHER' && session?.role !== 'ADMIN') {
@@ -657,49 +675,8 @@ export const handlers = [
     if (!notes) return apiError(404, 'not_found', 'Equipe não encontrada.');
     return HttpResponse.json(notes);
   }),
-  // Avaliador externo (tasks #17 a #19): banca de projetos finalistas.
-  http.get('*/api/evaluator/finalists', ({ request }) => {
-    if (session?.role !== 'EXTERNAL_EVALUATOR') {
-      return apiError(403, 'forbidden', 'Somente avaliadores externos.');
-    }
-    const url = new URL(request.url);
-    const courseId = url.searchParams.get('course_id');
-    return HttpResponse.json(
-      paginate(buildFinalists(session.email, courseId ? Number(courseId) : undefined), url),
-    );
-  }),
-  http.get('*/api/evaluator/finalists/:projectId', ({ params }) => {
-    if (session?.role !== 'EXTERNAL_EVALUATOR') {
-      return apiError(403, 'forbidden', 'Somente avaliadores externos.');
-    }
-    const detail = buildFinalistProject(session.email, Number(params.projectId));
-    return detail
-      ? HttpResponse.json(detail)
-      : apiError(404, 'not_found', 'Projeto não encontrado na sua banca.');
-  }),
-  http.get('*/api/evaluator/finalists/:projectId/final-evaluation', ({ params }) => {
-    if (session?.role !== 'EXTERNAL_EVALUATOR') {
-      return apiError(403, 'forbidden', 'Somente avaliadores externos.');
-    }
-    const form = buildFinalEvaluation(session.email, Number(params.projectId));
-    return form
-      ? HttpResponse.json(form)
-      : apiError(404, 'not_found', 'Projeto não encontrado na sua banca.');
-  }),
-  http.put('*/api/evaluator/finalists/:projectId/final-evaluation', async ({ params, request }) => {
-    if (session?.role !== 'EXTERNAL_EVALUATOR') {
-      return apiError(403, 'forbidden', 'Somente avaliadores externos.');
-    }
-    const result = saveFinalEvaluation(
-      session.email,
-      Number(params.projectId),
-      (await request.json()) as FinalEvaluationWrite,
-    );
-    if (result.ok) return HttpResponse.json(result.evaluation);
-    // Simula a falha de conexão do Figma ("Revisão · Erro de envio").
-    if ('network' in result) return HttpResponse.error();
-    return apiError(result.status, result.code, result.message);
-  }),
+  // Avaliador externo: finalistas e avaliação final.
+  ...buildFinalistsMock(() => session?.role === 'EXTERNAL_EVALUATOR'),
   http.get('*/api/me/dashboard', () => {
     const dashboard = buildStudentDashboard();
     const viewer = currentViewer();
@@ -729,11 +706,9 @@ export const handlers = [
   http.get('*/api/teams', ({ request }) => {
     const url = new URL(request.url);
     const search = normalize(url.searchParams.get('search') ?? '').trim();
-    const area = url.searchParams.get('interest_area');
     const items = mockTeams
       .map(toTeamListing)
       .filter((team) => team.available_slots > 0)
-      .filter((team) => !area || team.interest_area === area)
       .filter((team) => {
         if (!search) return true;
         const text = [
@@ -786,7 +761,6 @@ export const handlers = [
     const now = new Date().toISOString();
     const id = nextId++;
     createdTeam = {
-      description: body.description ?? null,
       id,
       edition_id: 3,
       name,
@@ -909,21 +883,6 @@ export const handlers = [
     const status = new URL(request.url).searchParams.get('status');
     return HttpResponse.json(joinRequests.filter((r) => !status || r.status === status));
   }),
-  // PROPOSTA (ainda não está no openapi): cancelamento pelo próprio aluno.
-  http.post('*/api/join-requests/:joinRequestId/cancel', ({ params }) => {
-    const joinRequest = joinRequests.find((r) => r.id === Number(params.joinRequestId));
-    if (!joinRequest) return apiError(404, 'not_found', 'Solicitação não encontrada.');
-    if (joinRequest.status !== 'PENDING') {
-      return apiError(409, 'request_not_pending', 'A solicitação não está pendente.');
-    }
-    const cancelled: JoinRequest = {
-      ...joinRequest,
-      status: 'CANCELLED',
-      responded_at: new Date().toISOString(),
-    };
-    joinRequests = joinRequests.map((r) => (r.id === cancelled.id ? cancelled : r));
-    return HttpResponse.json(cancelled);
-  }),
 
   // Minha equipe (task #11) — formatos de docs/api/openapi.yaml (+ propostas marcadas).
   http.get('*/api/teams/:teamId', ({ params }) => {
@@ -954,7 +913,6 @@ export const handlers = [
     const team = saveTeam({
       ...found.team,
       name,
-      description: body.description ?? found.team.description ?? null,
     });
     return HttpResponse.json(team);
   }),
@@ -1011,23 +969,6 @@ export const handlers = [
     teamInvitations = [invitation, ...teamInvitations];
     return HttpResponse.json(invitation, { status: 201 });
   }),
-  // PROPOSTA (ainda não está no openapi): o líder cancela um convite pendente.
-  http.post('*/api/invitations/:invitationId/cancel', ({ params }) => {
-    const invitation = teamInvitations.find((i) => i.id === Number(params.invitationId));
-    if (!invitation) return apiError(404, 'not_found', 'Convite não encontrado.');
-    const found = viewerTeam(invitation.team.id, { leader: true });
-    if ('error' in found) return found.error;
-    if (invitation.status !== 'PENDING') {
-      return apiError(409, 'invitation_not_pending', 'O convite não está pendente.');
-    }
-    const cancelled: Invitation = {
-      ...invitation,
-      status: 'CANCELLED',
-      responded_at: new Date().toISOString(),
-    };
-    teamInvitations = teamInvitations.map((i) => (i.id === cancelled.id ? cancelled : i));
-    return HttpResponse.json(cancelled);
-  }),
   http.get('*/api/teams/:teamId/join-requests', ({ params, request }) => {
     const found = viewerTeam(params.teamId, { leader: true });
     if ('error' in found) return found.error;
@@ -1071,18 +1012,6 @@ export const handlers = [
     };
     receivedJoinRequests = receivedJoinRequests.map((r) => (r.id === answered.id ? answered : r));
     return HttpResponse.json(answered);
-  }),
-  // PROPOSTA (ainda não está no openapi): o líder remove um integrante.
-  http.delete('*/api/teams/:teamId/members/:memberId', ({ params }) => {
-    const found = viewerTeam(params.teamId, { leader: true });
-    if ('error' in found) return found.error;
-    const target = found.team.members.find((m) => m.id === Number(params.memberId));
-    if (!target) return apiError(404, 'not_found', 'Integrante não encontrado.');
-    if (target.id === found.member.id) {
-      return apiError(400, 'validation_error', 'Para sair da equipe, use a opção de saída.');
-    }
-    saveTeam({ ...found.team, members: found.team.members.filter((m) => m.id !== target.id) });
-    return new HttpResponse(null, { status: 204 });
   }),
   http.post('*/api/teams/:teamId/leadership-transfer', async ({ params, request }) => {
     const found = viewerTeam(params.teamId, { leader: true });
@@ -1188,7 +1117,7 @@ export const handlers = [
     const found = viewerTeam(params.teamId, { leader: true });
     if ('error' in found) return found.error;
     const formation = buildStudentDashboard().stages.find(
-      (item) => item.stage.type === 'FORMATION' && item.stage.phase_status === 'OPEN',
+      (item) => item.stage.kind === 'FORMATION' && item.stage.phase_status === 'OPEN',
     );
     if (!formation) {
       return apiError(409, 'formation_closed', 'O prazo de formação de equipes está encerrado.');
@@ -1230,7 +1159,7 @@ export const handlers = [
     const found = viewerTeam(params.teamId, { leader: true });
     if ('error' in found) return found.error;
     const formation = buildStudentDashboard().stages.find(
-      (item) => item.stage.type === 'FORMATION' && item.stage.phase_status === 'OPEN',
+      (item) => item.stage.kind === 'FORMATION' && item.stage.phase_status === 'OPEN',
     );
     if (!formation) {
       return apiError(409, 'formation_closed', 'O prazo de formação de equipes está encerrado.');
@@ -1260,14 +1189,13 @@ export const handlers = [
       updated_by: { user_id: found.member.student.user_id, name: found.member.student.name },
     };
     teamProjects.set(found.team.id, project);
-    projectDrafts.delete(found.team.id);
     return HttpResponse.json(project);
   }),
   http.put('*/api/teams/:teamId/project/category', async ({ params, request }) => {
     const found = viewerTeam(params.teamId, { leader: true });
     if ('error' in found) return found.error;
     const formation = buildStudentDashboard().stages.find(
-      (item) => item.stage.type === 'FORMATION' && item.stage.phase_status === 'OPEN',
+      (item) => item.stage.kind === 'FORMATION' && item.stage.phase_status === 'OPEN',
     );
     if (!formation) {
       return apiError(409, 'formation_closed', 'O prazo de formação de equipes está encerrado.');
@@ -1291,27 +1219,10 @@ export const handlers = [
     teamProjects.set(found.team.id, project);
     return HttpResponse.json(project);
   }),
-  // PROPOSTA (ainda não está no openapi): rascunho do cadastro.
-  http.get('*/api/teams/:teamId/project/draft', ({ params }) => {
-    const found = viewerTeam(params.teamId, { leader: true });
-    if ('error' in found) return found.error;
-    const draft = projectDrafts.get(found.team.id);
-    return draft
-      ? HttpResponse.json(draft)
-      : apiError(404, 'not_found', 'A equipe não tem rascunho salvo.');
-  }),
-  http.put('*/api/teams/:teamId/project/draft', async ({ params, request }) => {
-    const found = viewerTeam(params.teamId, { leader: true });
-    if ('error' in found) return found.error;
-    const draft = {
-      ...((await request.json()) as ProjectDraft),
-      saved_at: new Date().toISOString(),
-    };
-    projectDrafts.set(found.team.id, draft);
-    return HttpResponse.json(draft);
-  }),
   // Projeto da equipe (task #13) — GET confirmado (RF31); POST proposto (P-23, P-43).
   http.get('*/api/projects/:projectId/deliverables', ({ params }) => {
+    // Professor vê as entregas dos cursos vinculados (RF38): o mock usa o histórico semeado.
+    if (session?.role === 'TEACHER') return HttpResponse.json(buildDeliverables({ seeded: true }));
     const found = viewerProject(params.projectId);
     if ('error' in found) return found.error;
     return HttpResponse.json(deliverablesOf(found.project.id));
@@ -1378,7 +1289,7 @@ export const handlers = [
         if (field.required) details[`field_${field.id}`] = ['Campo obrigatório.'];
         continue;
       }
-      if (field.type === 'FILE' && 'file_index' in entry) {
+      if (field.kind === 'FILE' && 'file_index' in entry) {
         const file = files[entry.file_index];
         const extension = file?.name.split('.').pop()?.toLowerCase() ?? '';
         const formats = (field.formats ?? '')
@@ -1401,18 +1312,18 @@ export const handlers = [
             size_bytes: file.size,
           });
         }
-      } else if ((field.type === 'CANVAS' || field.type === 'SWOT') && 'content' in entry) {
+      } else if ((field.kind === 'CANVAS' || field.kind === 'SWOT') && 'content' in entry) {
         items.push({
           id: nextId++,
           field_id: field.id,
-          type: field.type,
+          type: field.kind,
           link: null,
           file_url: null,
           file_name: null,
           size_bytes: null,
           content: entry.content,
         });
-      } else if (field.type === 'LINK' && 'link' in entry) {
+      } else if (field.kind === 'LINK' && 'link' in entry) {
         if (!/^https:\/\/[^\s.]+\.[^\s]+$/.test(entry.link.trim())) {
           details[`field_${field.id}`] = ['Informe um endereço https:// válido.'];
         } else {
@@ -1434,7 +1345,7 @@ export const handlers = [
     const id = nextId++;
     const created: DeliverableVersion = {
       id,
-      version_number: (latest?.version_number ?? 0) + 1,
+      number: (latest?.number ?? 0) + 1,
       submitted_by: { user_id: found.member.student.user_id, name: found.member.student.name },
       submitted_at: submittedAt,
       notes: notes || null,
@@ -1456,30 +1367,18 @@ export const handlers = [
     return HttpResponse.json(created, { status: 201 });
   }),
 
-  // Avaliação de membro (task #14) — POST confirmado (RF33); o resumo é PROPOSTA.
-  http.get('*/api/teams/:teamId/member-notes/summary', ({ params }) => {
-    const found = viewerTeam(params.teamId, { leader: true });
-    if ('error' in found) return found.error;
-    const latest = new Map<number, string>();
-    for (const note of memberNotes.filter((n) => n.team_id === found.team.id)) {
-      const current = latest.get(note.member_id);
-      if (!current || note.created_at > current) latest.set(note.member_id, note.created_at);
-    }
-    return HttpResponse.json(
-      [...latest].map(([member_id, created_at]) => ({ member_id, created_at })),
-    );
-  }),
+  // Avaliação de membro (RF33).
   http.post('*/api/teams/:teamId/member-notes', async ({ params, request }) => {
     const found = viewerTeam(params.teamId, { leader: true });
     if ('error' in found) return found.error;
     const body = (await request.json()) as Partial<MemberNoteCreate>;
-    if (!body.content?.trim() || typeof body.member_id !== 'number') {
+    if (!body.text?.trim() || typeof body.member_id !== 'number') {
       return HttpResponse.json(
         {
           error: {
             code: 'validation_error',
             message: 'Dados inválidos.',
-            details: { content: ['Campo obrigatório.'] },
+            details: { text: ['Campo obrigatório.'] },
           },
         },
         { status: 400 },
@@ -1492,7 +1391,7 @@ export const handlers = [
       id: nextId++,
       team_id: found.team.id,
       member_id: body.member_id,
-      content: body.content,
+      content: body.text,
       created_at: new Date().toISOString(),
     };
     memberNotes = [...memberNotes, note];
@@ -1528,6 +1427,16 @@ export const handlers = [
     };
     supportTickets = [ticket, ...supportTickets];
     return HttpResponse.json(ticket, { status: 201 });
+  }),
+
+  http.get('*/api/support/tickets', ({ request }) =>
+    HttpResponse.json(paginate(supportTickets, new URL(request.url))),
+  ),
+  http.get('*/api/support/tickets/:ticketId', ({ params }) => {
+    const ticket = supportTickets.find((t) => t.id === params.ticketId);
+    return ticket
+      ? HttpResponse.json(ticket)
+      : apiError(404, 'not_found', 'Chamado não encontrado.');
   }),
 
   http.get('*/api/public/editions/current', () => HttpResponse.json(buildCurrentEdition())),
@@ -1605,12 +1514,6 @@ export const handlers = [
   }),
 
   // Painel administrativo (RF20, PROPOSTO): visão geral da edição em preparação.
-  http.get('*/api/admin/overview', () => {
-    if (!session || session.role !== 'ADMIN') {
-      return apiError(403, 'forbidden', 'Acesso restrito a administradores.');
-    }
-    return HttpResponse.json(buildAdminOverview());
-  }),
 
   // Equipes e Projetos (administração, RF13).
   http.get('*/api/admin/teams', ({ request }) => {
@@ -1618,23 +1521,14 @@ export const handlers = [
       return apiError(403, 'forbidden', 'Acesso restrito a administradores.');
     }
     const url = new URL(request.url);
+    // Com edition_id (atribuição de avaliadores), segue para o handler do cadastro, mais abaixo.
+    if (url.searchParams.has('edition_id')) return;
     const search = normalize(url.searchParams.get('search') ?? '').trim();
     const items = buildAdminTeams().filter((team) => {
       if (!search) return true;
-      return normalize(`${team.name} ${team.project?.title ?? ''} ${team.course ?? ''}`).includes(
-        search,
-      );
+      return normalize(`${team.name} ${team.project?.title ?? ''}`).includes(search);
     });
     return HttpResponse.json(paginate(items, url));
-  }),
-  http.get('*/api/admin/teams/:teamId', ({ params }) => {
-    if (!session || session.role !== 'ADMIN') {
-      return apiError(403, 'forbidden', 'Acesso restrito a administradores.');
-    }
-    const detail = buildAdminTeamDetail(Number(params.teamId));
-    return detail
-      ? HttpResponse.json(detail)
-      : apiError(404, 'not_found', 'Equipe não encontrada.');
   }),
   http.post('*/api/admin/teams/:teamId/disqualify', async ({ params, request }) => {
     if (!session || session.role !== 'ADMIN') {
@@ -1646,8 +1540,7 @@ export const handlers = [
     }
     const result = disqualifyAdminTeam(Number(params.teamId), body.reason.trim());
     if (!result.ok) return apiError(result.status, result.code, result.message);
-    const detail = buildAdminTeamDetail(Number(params.teamId));
-    return HttpResponse.json(detail);
+    return HttpResponse.json(buildAdminTeam(Number(params.teamId)));
   }),
 
   http.get('*/api/admin/email-domains', ({ request }) => {
@@ -1766,10 +1659,6 @@ export const handlers = [
     if (items.some((item) => cents(item.max_score) <= 0)) {
       return setupValidationError('items', 'A pontuação de cada critério deve ser maior que zero.');
     }
-    const sum = items.reduce((total, item) => total + cents(item.max_score), 0);
-    if (sum > cents(target.max_score)) {
-      return setupValidationError('max_score', 'Os critérios passariam do valor da etapa.');
-    }
     evaluationSetup.links = { ...evaluationSetup.links, [stageId]: items };
     return HttpResponse.json(toStageCriteria(evaluationSetup, stageId));
   }),
@@ -1831,13 +1720,134 @@ export const handlers = [
     );
     return HttpResponse.json(updated);
   }),
+  // --- Avaliadores externos (task #24) ---
+  http.get('*/api/admin/editions/:editionId/evaluators', ({ params }) => {
+    const denied = adminOnly();
+    if (denied) return denied;
+    const editionId = Number(params.editionId);
+    return HttpResponse.json(editionEvaluators.filter((e) => e.edition_id === editionId));
+  }),
+  http.post('*/api/admin/editions/:editionId/evaluators', async ({ params, request }) => {
+    const editionId = Number(params.editionId);
+    const denied = adminOnly();
+    if (denied) return denied;
+    const edition = evaluationSetup.editions.find((e) => e.id === editionId);
+    if (!edition) return apiError(404, 'not_found', 'Edição não encontrada.');
+    if (edition.status === 'CLOSED') {
+      return apiError(409, 'edition_closed', 'A edição está encerrada e não pode ser alterada.');
+    }
+    const body = (await request.json()) as { evaluator_id: number; course_id: number | null };
+    const person = catalogPerson(body.evaluator_id);
+    if (!person) return apiError(404, 'not_found', 'Avaliador não encontrado.');
+    if (evaluatorLink(editionId, person.user_id)) {
+      return apiError(
+        409,
+        'evaluator_already_linked',
+        'O avaliador já está vinculado a esta edição.',
+      );
+    }
+    const course = ADMIN_COURSES.find((c) => c.id === body.course_id);
+    const now = new Date().toISOString();
+    const created: EditionEvaluator = {
+      id: nextRegistryId++,
+      edition_id: editionId,
+      evaluator: {
+        user_id: person.user_id,
+        name: person.name,
+        email: person.email,
+        institution: person.institution,
+      },
+      course: course ? { id: course.id, name: course.name } : null,
+      created_at: now,
+      updated_at: now,
+    };
+    editionEvaluators = [...editionEvaluators, created];
+    return HttpResponse.json(created, { status: 201 });
+  }),
+  http.post('*/api/auth/external-evaluators', async ({ request }) => {
+    const denied = adminOnly();
+    if (denied) return denied;
+    const body = (await request.json()) as ExternalEvaluatorCreate;
+    const email = body.email.trim().toLowerCase();
+    const known = buildCatalog(editionEvaluators, evaluationSetup.editions, extraEvaluators).some(
+      (p) => p.email.toLowerCase() === email,
+    );
+    if (known || users[email]) {
+      return apiError(409, 'email_taken', 'Já existe usuário com este e-mail.');
+    }
+    const person: CatalogPerson = {
+      user_id: nextRegistryId++,
+      name: body.name,
+      email,
+      institution: body.institution ?? '',
+      phone: null,
+      role_title: null,
+    };
+    extraEvaluators = [...extraEvaluators, person];
+    return HttpResponse.json(
+      { external_evaluator: { user_id: person.user_id, email } },
+      { status: 201 },
+    );
+  }),
+  http.patch(
+    '*/api/admin/editions/:editionId/evaluators/:evaluatorId',
+    async ({ params, request }) => {
+      const editionId = Number(params.editionId);
+      const denied = adminOnly();
+      if (denied) return denied;
+      const existing = evaluatorLink(editionId, Number(params.evaluatorId));
+      if (!existing) return apiError(404, 'not_found', 'Vínculo não encontrado.');
+      const edition = evaluationSetup.editions.find((e) => e.id === editionId)!;
+      if (edition.status === 'CLOSED') {
+        return apiError(409, 'edition_closed', 'A edição está encerrada e não pode ser alterada.');
+      }
+      const body = (await request.json()) as { course_id: number | null };
+      const found = ADMIN_COURSES.find((c) => c.id === body.course_id);
+      return HttpResponse.json(
+        saveLink({
+          ...existing,
+          course: found ? { id: found.id, name: found.name } : null,
+          updated_at: new Date().toISOString(),
+        }),
+      );
+    },
+  ),
+
+  http.get('*/api/admin/external-evaluators', ({ request }) => {
+    const denied = adminOnly();
+    if (denied) return denied;
+    const url = new URL(request.url);
+    const search = (url.searchParams.get('search') ?? '').toLowerCase();
+    const items = buildCatalog(editionEvaluators, evaluationSetup.editions, extraEvaluators).filter(
+      (p) => !search || p.name.toLowerCase().includes(search) || p.email.includes(search),
+    );
+    return HttpResponse.json(paginate(items, url));
+  }),
+  http.get('*/api/admin/teams', ({ request }) => {
+    const denied = adminOnly();
+    if (denied) return denied;
+    const url = new URL(request.url);
+    const editionId = url.searchParams.get('edition_id');
+    return HttpResponse.json(
+      paginate(
+        adminTeams.filter((t) => !editionId || t.edition_id === Number(editionId)),
+        url,
+      ),
+    );
+  }),
+  http.get('*/api/admin/courses', () => adminOnly() ?? HttpResponse.json(ADMIN_COURSES)),
+
+  ...adminEditionHandlers({ setup: () => evaluationSetup, courses, deny: adminOnly }),
+  ...adminTeacherHandlers({ courses, deny: adminOnly }),
+  // Por último: as rotas genéricas /api/admin/{kind} não podem cobrir as específicas.
+  ...adminOpsHandlers,
 ];
 
 /** Usado nos testes para isolar a sessão simulada entre os casos. */
 export function resetMockSession() {
   session = null;
   resetTeacherMock();
-  resetEvaluatorMock();
+  resetFinalists();
   resetAdminTeamsMock();
   for (const email of Object.keys(users)) delete users[email];
   Object.assign(users, structuredClone(initialUsers));
@@ -1849,6 +1859,10 @@ export function resetMockSession() {
   resetEmailDomains();
   evaluationSetup = buildEvaluationSetup();
   nextSetupId = 900;
+  resetRegistry();
+  resetAdminEditionsMock();
+  resetAdminTeachersMock();
+  resetAdminOpsMock();
   resetMyTeams();
   resetProjects();
 }

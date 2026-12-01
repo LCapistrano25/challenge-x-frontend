@@ -7,8 +7,8 @@ import type { IncompleteRequirement, StudentDashboard } from '../types';
 export function getFormationDeadline(dashboard: Pick<StudentDashboard, 'stages'>): string | null {
   const formation = dashboard.stages
     .map((item) => item.stage)
-    .filter((stage) => stage.type === 'FORMATION')
-    .sort((a, b) => a.position - b.position);
+    .filter((stage) => stage.kind === 'FORMATION')
+    .sort((a, b) => a.order - b.order);
 
   const current =
     formation.find((stage) => stage.phase_status === 'OPEN') ??

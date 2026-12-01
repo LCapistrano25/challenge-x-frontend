@@ -1,26 +1,24 @@
 export { MemberEvaluationPage } from './pages/MemberEvaluationPage';
-export { FinalistProjectsPage } from './pages/FinalistProjectsPage';
-export { FinalistProjectDetailPage } from './pages/FinalistProjectDetailPage';
 export { EvaluationFormPage } from './pages/EvaluationFormPage';
 export { MyEvaluationsPage } from './pages/MyEvaluationsPage';
-export { EvaluationViewPage } from './pages/EvaluationViewPage';
 export { StudentScoresPage } from './pages/StudentScoresPage';
+export { FinalistProjectsPage } from './pages/FinalistProjectsPage';
+export { FinalistProjectDetailPage } from './pages/FinalistProjectDetailPage';
+export {
+  useFinalEvaluation,
+  useFinalists,
+  useSaveFinalEvaluation,
+} from './hooks/useFinalEvaluation';
 export type {
   FinalAnswer,
-  FinalAnswerWrite,
   FinalEvaluation,
   FinalEvaluationForm,
   FinalEvaluationStatus,
   FinalEvaluationWrite,
   FinalForm,
-  FinalQuestion,
-  QuestionType,
-  FinalistMaterial,
-  FinalistMember,
-  FinalistProject,
-  FinalistProjectDetail,
   FinalistRow,
-  FinalistsQuery,
+  FinalQuestion,
+  FinalQuestionKind,
   MemberEvaluationDraft,
   MemberEvaluationStatus,
   MemberNoteCreate,

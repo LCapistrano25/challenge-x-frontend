@@ -5,7 +5,6 @@ import type {
   ProjectCategoryInput,
   ProjectChallengeInput,
   ProjectDetailsInput,
-  ProjectDraft,
   ProjectOptions,
 } from '../types';
 
@@ -58,21 +57,5 @@ export async function selectProjectCategory(
   input: ProjectCategoryInput,
 ): Promise<Project> {
   const { data } = await http.put<Project>(`/api/teams/${teamId}/project/category`, input);
-  return data;
-}
-
-/**
- * PROPOSTA (ainda não está no openapi): GET /api/teams/{team_id}/project/draft.
- * Retorna null quando a equipe ainda não salvou rascunho (404).
- */
-export function fetchProjectDraft(teamId: number): Promise<ProjectDraft | null> {
-  return orNullOn404(http.get<ProjectDraft>(`/api/teams/${teamId}/project/draft`));
-}
-
-/**
- * PROPOSTA (ainda não está no openapi): PUT /api/teams/{team_id}/project/draft.
- */
-export async function saveProjectDraft(teamId: number, draft: ProjectDraft): Promise<ProjectDraft> {
-  const { data } = await http.put<ProjectDraft>(`/api/teams/${teamId}/project/draft`, draft);
   return data;
 }

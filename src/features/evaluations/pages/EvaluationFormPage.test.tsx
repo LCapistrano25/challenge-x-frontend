@@ -1,185 +1,144 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { http as mockHttp, HttpResponse } from 'msw';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { http as mswHttp, HttpResponse } from 'msw';
+import { createMemoryRouter, RouterProvider } from 'react-router-dom';
+import { routes } from '@/app/router/routes';
+import { AuthProvider } from '@/features/auth';
 import { server } from '@/mocks/server';
 import { http } from '@/shared/lib/http';
-import { EvaluationFormPage } from './EvaluationFormPage';
 
-function renderForm(projectId: number) {
+async function renderEvaluator(path: string) {
+  await http.post('/api/auth/sessions/password', {
+    email: 'avaliador@exemplo.com',
+    password: '123456',
+  });
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={[`/avaliador/projetos/${projectId}/avaliar`]}>
-        <Routes>
-          <Route path="/avaliador/projetos/:projectId/avaliar" element={<EvaluationFormPage />} />
-          <Route path="/avaliador/projetos/:projectId" element={<p>Detalhe do projeto</p>} />
-          <Route path="/avaliador/avaliacoes/:projectId" element={<p>Consulta da avaliação</p>} />
-          <Route path="/avaliador" element={<p>Projetos finalistas</p>} />
-        </Routes>
-      </MemoryRouter>
+      <AuthProvider>
+        <RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />
+      </AuthProvider>
     </QueryClientProvider>,
   );
 }
 
-const score = (criterion: string) => screen.getByLabelText(`Nota atribuída a ${criterion}`);
-const justification = (criterion: string) =>
-  screen.getByLabelText(`Justificativa da nota de ${criterion}`);
-const reviewButton = () => screen.getByRole('button', { name: 'Revisar avaliação' });
+const ENDPOINT = '*/api/evaluator/finalists/:projectId/final-evaluation';
 
-async function goToReview() {
-  await userEvent.click(await screen.findByRole('button', { name: 'Revisar avaliação' }));
-  expect(
-    await screen.findByRole('heading', { level: 1, name: 'Revisão da avaliação' }),
-  ).toBeInTheDocument();
-}
+/** Campo de uma pergunta: o enunciado é a legenda do grupo. */
+const field = (prompt: string, label: string) =>
+  within(screen.getByRole('group', { name: new RegExp(`^${prompt}`) })).getByLabelText(label);
+const PITCH = ['Clareza e qualidade do pitch', 'Nota atribuída *'] as const;
 
-describe('EvaluationFormPage', () => {
-  beforeEach(async () => {
-    await http.post('/api/auth/sessions/password', {
-      email: 'avaliador@exemplo.com',
-      password: '123456',
-    });
-  });
+describe('Formulário de avaliação final', () => {
+  it('exige todas as respostas antes da revisão', async () => {
+    const user = userEvent.setup({ delay: null });
+    await renderEvaluator('/avaliador/projetos/40/avaliar');
 
-  it('mostra o total, a soma das notas e a configuração da etapa', async () => {
-    renderForm(40);
-
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Avaliar projeto finalista' }),
-    ).toBeInTheDocument();
-    expect(screen.getByText('86 / 100 pontos')).toBeInTheDocument();
-    expect(screen.getByText('18 + 16 + 18 + 16 + 18 = 86')).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        '5 critérios × 20 pontos = 100 pontos. Notas de 0 a 20, sem pesos adicionais. Critérios e limites definidos pelo administrador.',
-      ),
-    ).toBeInTheDocument();
-  });
-
-  it('bloqueia a revisão com nota fora do limite e justificativa vazia', async () => {
-    renderForm(40);
-    const relevance = 'Relevância e impacto social';
-    await screen.findByRole('heading', { level: 1, name: 'Avaliar projeto finalista' });
-
-    await userEvent.type(score(relevance), '4'); // 18 → 184
-    await userEvent.clear(justification(relevance));
-    await userEvent.click(reviewButton());
-
-    expect(screen.getByText('Revise 2 campos antes de continuar')).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        'A nota de Relevância e impacto social está fora do limite e a justificativa é obrigatória. Os demais dados foram preservados.',
-      ),
-    ).toBeInTheDocument();
-    expect(screen.getByText('Informe de 0 a 20.')).toBeInTheDocument();
-    expect(screen.getByText('Justifique a nota para continuar.')).toBeInTheDocument();
-    expect(screen.getByText('Total indisponível')).toBeInTheDocument();
-    expect(reviewButton()).toBeDisabled();
-    // Os demais dados continuam preenchidos.
-    expect(score('Inovação e criatividade')).toHaveValue('16');
-
-    // Corrigindo os dois campos, a revisão volta a ficar disponível.
-    await userEvent.type(score(relevance), '{Backspace}');
-    await userEvent.type(justification(relevance), 'Ok');
-
-    expect(screen.queryByText('Revise 2 campos antes de continuar')).not.toBeInTheDocument();
-    expect(reviewButton()).toBeEnabled();
-  });
-
-  it('recalcula o total ao mudar uma nota', async () => {
-    renderForm(40);
-    const relevance = 'Relevância e impacto social';
-    await screen.findByRole('heading', { level: 1, name: 'Avaliar projeto finalista' });
-
-    await userEvent.type(score(relevance), '{Backspace}{Backspace}20');
-
-    expect(screen.getByText('88 / 100 pontos')).toBeInTheDocument();
-    expect(screen.getByText('20 + 16 + 18 + 16 + 18 = 88')).toBeInTheDocument();
-  });
-
-  it('exige o parecer final com pelo menos 50 caracteres', async () => {
-    renderForm(40);
-    const feedback = await screen.findByLabelText('Parecer final *');
-
-    await userEvent.clear(feedback);
-    await userEvent.type(feedback, 'Muito bom.');
-    await userEvent.click(reviewButton());
-
-    expect(screen.getByText('Revise 1 campo antes de continuar')).toBeInTheDocument();
-    expect(screen.getByText('Escreva pelo menos 50 caracteres.')).toBeInTheDocument();
-  });
-
-  it('revisa, exige a confirmação e envia uma única vez, exibindo o protocolo', async () => {
-    let requests = 0;
-    server.use(
-      mockHttp.put('*/api/evaluator/finalists/40/final-evaluation', () => {
-        requests += 1;
-        return undefined;
-      }),
+    await user.click(
+      // 1º teste do arquivo: a rota lazy ainda está sendo importada.
+      await screen.findByRole('button', { name: 'Revisar avaliação' }, { timeout: 5000 }),
     );
-    renderForm(40);
-    await goToReview();
 
-    expect(screen.getByText('✓ Preenchimento concluído')).toBeInTheDocument();
-    expect(
-      screen.getByText('Comentário: Conexão clara entre a comunidade e as ações de extensão.'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Informe a nota.')).toBeInTheDocument();
+    expect(screen.getAllByText('Preencha a resposta.')).toHaveLength(2);
+    expect(field(...PITCH)).toHaveFocus();
+    expect(screen.queryByText('Revisão da avaliação')).not.toBeInTheDocument();
+  });
+
+  it('recusa nota acima do máximo', async () => {
+    const user = userEvent.setup({ delay: null });
+    await renderEvaluator('/avaliador/projetos/40/avaliar');
+
+    await screen.findByRole('button', { name: 'Salvar rascunho' }, { timeout: 5000 });
+    await user.type(field(...PITCH), '11');
+    await user.click(screen.getByRole('button', { name: 'Salvar rascunho' }));
+    expect(await screen.findByText(/Informe uma nota de 0 a 10/)).toBeInTheDocument();
+  });
+
+  it('salva rascunho, revisa e envia a avaliação', { timeout: 15_000 }, async () => {
+    const user = userEvent.setup({ delay: null });
+    await renderEvaluator('/avaliador/projetos/40/avaliar');
+
+    await screen.findByRole('button', { name: 'Salvar rascunho' }, { timeout: 5000 });
+    await user.type(field(...PITCH), '8,5');
+    expect(screen.getAllByText('8,5 / 10 pontos').length).toBeGreaterThan(0);
+    await user.click(screen.getByRole('button', { name: 'Salvar rascunho' }));
+    // O rascunho salvo volta do servidor com o decimal do contrato.
+    await waitFor(() => expect(field(...PITCH)).toHaveValue('8.5'));
+
+    await user.type(field('Conceito geral do projeto', 'Conceito *'), 'Muito bom');
+    await user.type(field('Pontos fortes e sugestões', 'Resposta *'), 'Boa validação.');
+    await user.click(screen.getByRole('button', { name: 'Revisar avaliação' }));
+
+    // Etapa 2: revisão com confirmação obrigatória.
+    expect(await screen.findByText('Revisão da avaliação')).toBeInTheDocument();
+    expect(screen.getByText('Muito bom')).toBeInTheDocument();
     const send = screen.getByRole('button', { name: 'Confirmar e enviar avaliação' });
     expect(send).toBeDisabled();
+    await user.click(screen.getByRole('checkbox', { name: /Revisei as notas/ }));
+    await user.click(send);
 
-    await userEvent.click(
-      screen.getByLabelText(
-        'Revisei as notas e os pareceres. Confirmo o envio definitivo desta avaliação.',
-      ),
-    );
-    await userEvent.dblClick(send);
-
-    expect(
-      await screen.findByRole('heading', { name: 'Avaliação enviada com sucesso' }),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/Protocolo: AV-2026-014-EA/)).toBeInTheDocument();
-    expect(screen.getByText('86 / 100 pontos')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Ver avaliação enviada' })).toBeInTheDocument();
-    // Um PUT de rascunho ao revisar e um único PUT de envio definitivo.
-    expect(requests).toBe(2);
+    expect(await screen.findByText('Avaliação publicada com sucesso')).toBeInTheDocument();
+    const { data } = await http.get('/api/evaluator/finalists/40/final-evaluation');
+    expect(data.evaluation).toMatchObject({ status: 'EVALUATED', answers: expect.any(Array) });
   });
 
-  it('mantém os dados e oferece novo envio quando a conexão falha', async () => {
+  it('"Voltar e corrigir" volta ao formulário com as respostas', async () => {
+    const user = userEvent.setup({ delay: null });
+    await renderEvaluator('/avaliador/projetos/40/avaliar');
+
+    await screen.findByRole('button', { name: 'Revisar avaliação' }, { timeout: 5000 });
+    await user.type(field(...PITCH), '7');
+    await user.type(field('Conceito geral do projeto', 'Conceito *'), 'Bom');
+    await user.type(field('Pontos fortes e sugestões', 'Resposta *'), 'Ok.');
+    await user.click(screen.getByRole('button', { name: 'Revisar avaliação' }));
+    await user.click(await screen.findByRole('button', { name: 'Voltar e corrigir' }));
+
+    expect(field(...PITCH)).toHaveValue('7');
+  });
+
+  it('avaliação já enviada abre só para leitura', async () => {
+    await renderEvaluator('/avaliador/projetos/42/avaliar');
+
+    expect(
+      await screen.findByText('Avaliação publicada · Somente leitura', {}, { timeout: 5000 }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText('9 / 10 pontos').length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: 'Revisar avaliação' })).not.toBeInTheDocument();
+  });
+
+  it('mostra a mensagem da API quando o envio é recusado', async () => {
+    const user = userEvent.setup({ delay: null });
     server.use(
-      mockHttp.put('*/api/evaluator/finalists/:projectId/final-evaluation', async ({ request }) => {
-        const body = (await request.clone().json()) as { status: string };
-        return body.status === 'FINALIZED' ? HttpResponse.error() : undefined;
-      }),
-    );
-    renderForm(40);
-    await goToReview();
-    await userEvent.click(screen.getByRole('checkbox'));
-    await userEvent.click(screen.getByRole('button', { name: 'Confirmar e enviar avaliação' }));
-
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Revisão · Envio não concluído' }),
-    ).toBeInTheDocument();
-    expect(screen.getByText('Não foi possível enviar sua avaliação')).toBeInTheDocument();
-    expect(
-      within(screen.getByRole('region', { name: 'Relevância e impacto social' })).getByText(
-        '18 / 20 pontos',
+      mswHttp.put(ENDPOINT, () =>
+        HttpResponse.json(
+          {
+            error: {
+              code: 'edition_closed',
+              message: 'A edição está encerrada e não pode ser alterada.',
+              details: null,
+            },
+          },
+          { status: 409 },
+        ),
       ),
-    ).toBeInTheDocument();
+    );
+    await renderEvaluator('/avaliador/projetos/40/avaliar');
 
-    server.resetHandlers();
-    await userEvent.click(screen.getByRole('button', { name: 'Tentar enviar novamente' }));
+    await user.click(await screen.findByRole('button', { name: 'Salvar rascunho' }));
     expect(
-      await screen.findByRole('heading', { name: 'Avaliação enviada com sucesso' }),
+      await screen.findByText('A edição está encerrada e não pode ser alterada.'),
     ).toBeInTheDocument();
   });
 
-  it('abre a consulta quando a avaliação já foi enviada (somente leitura)', async () => {
-    renderForm(44);
-
-    expect(await screen.findByText('Consulta da avaliação')).toBeInTheDocument();
+  it('mostra erro ao carregar o formulário', async () => {
+    server.use(mswHttp.get(ENDPOINT, () => HttpResponse.json(null, { status: 500 })));
+    await renderEvaluator('/avaliador/projetos/40/avaliar');
+    expect(
+      await screen.findByText('Não foi possível carregar o formulário de avaliação.'),
+    ).toBeInTheDocument();
   });
 });

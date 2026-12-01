@@ -82,7 +82,9 @@ describe('MyTeamPage — líder', () => {
 
     expect(memberRow('Ana Maria').getByText('Ana Maria (você)')).toBeInTheDocument();
     expect(memberRow('Ana Maria').getByText('Responsável')).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: /^Remover / })).toHaveLength(3);
+    // O contrato não prevê remover integrante nem cancelar convite.
+    expect(screen.queryByRole('button', { name: /^Remover / })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Cancelar convite/ })).not.toBeInTheDocument();
     expect(screen.getByText('2 vagas disponíveis')).toBeInTheDocument();
 
     expect(screen.getByRole('heading', { name: 'Pendências (3)' })).toBeInTheDocument();
@@ -106,20 +108,7 @@ describe('MyTeamPage — líder', () => {
     expect(fact('Pendências')).toBe('2 convites');
   });
 
-  it('remove integrante somente após confirmar', async () => {
-    const user = userEvent.setup();
-    renderPage();
-
-    await user.click(await screen.findByRole('button', { name: 'Remover José Pereira' }));
-    const dialog = within(await screen.findByRole('dialog'));
-    expect(dialog.getByText('Remover José Pereira?')).toBeInTheDocument();
-    await user.click(dialog.getByRole('button', { name: 'Remover' }));
-
-    await waitFor(() => expect(fact('Integrantes')).toBe('3 de 6 estudantes'));
-    expect(screen.queryByRole('listitem', { name: 'José Pereira' })).not.toBeInTheDocument();
-  });
-
-  it('envia convite por e-mail e cancela convite pendente', async () => {
+  it('envia convite por e-mail', async () => {
     const user = userEvent.setup();
     renderPage();
 
@@ -135,9 +124,6 @@ describe('MyTeamPage — líder', () => {
       await screen.findByRole('listitem', { name: 'nova@universidade.edu.br' }),
     ).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'Pendências (4)' })).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: 'Cancelar convite para Pedro Alves' }));
-    expect(await screen.findByRole('heading', { name: 'Pendências (3)' })).toBeInTheDocument();
   });
 
   it('não deixa o líder sair sem transferir a liderança', async () => {
@@ -286,5 +272,31 @@ describe('MyTeamPage — mudancas-equipes', () => {
     expect((await screen.findAllByText(/Prazo extra até/)).length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: 'Enviar convite' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Sair da equipe' })).toBeDisabled();
+  });
+});
+
+describe('MyTeamPage — equipe desclassificada', () => {
+  it('avisa e não oferece ações de equipe', async () => {
+    const dashboard = buildStudentDashboard();
+    const team = {
+      ...dashboard.team!,
+      status: 'DISQUALIFIED',
+      disqualification_reason: 'Descumpriu o edital.',
+    };
+    server.use(
+      mswHttp.get('*/api/me/dashboard', () =>
+        HttpResponse.json({ ...dashboard, team, is_leader: true }),
+      ),
+      mswHttp.get('*/api/teams/:teamId', () => HttpResponse.json(team)),
+    );
+
+    renderPage();
+
+    expect(await screen.findByText('Equipe desclassificada')).toBeInTheDocument();
+    expect(screen.getByText(/Descumpriu o edital\./)).toBeInTheDocument();
+    expect(screen.queryByText(/A equipe pode ter até/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /Editar|Transferir|Sair|Convidar/ }),
+    ).not.toBeInTheDocument();
   });
 });

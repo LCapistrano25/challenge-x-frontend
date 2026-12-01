@@ -25,7 +25,7 @@ export interface StageDeliveryListProps {
 /** Figma: "Entregas por etapa" (551:12480 · 555:8646) — status, prazo, envio e reenvio. */
 export function StageDeliveryList({ items, submitHref, now = new Date() }: StageDeliveryListProps) {
   const [details, setDetails] = useState<StageDeliverable | null>(null);
-  const ordered = [...items].sort((a, b) => a.stage.position - b.stage.position);
+  const ordered = [...items].sort((a, b) => a.stage.order - b.stage.order);
   const pending = countPendingActions(items, now);
 
   return (
