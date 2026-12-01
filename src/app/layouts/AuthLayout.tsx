@@ -9,7 +9,7 @@ type AuthLayoutProps = {
 };
 
 /**
- * Moldura das telas de acesso (login, primeiro acesso, recuperar senha).
+ * Moldura das telas de acesso (login e primeiro acesso).
  * Não tem sidebar: quem ainda não entrou não precisa do menu da plataforma.
  */
 export function AuthLayout({ variant = 'plain' }: AuthLayoutProps) {

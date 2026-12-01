@@ -28,16 +28,13 @@ describe('rotas e layouts', () => {
     ]);
   });
 
-  it.each(['/login', '/admin/login', '/recuperar-senha'])(
-    '%s usa o AuthLayout, sem sidebar',
-    async (path) => {
-      renderAt(path);
+  it.each(['/login', '/admin/login'])('%s usa o AuthLayout, sem sidebar', async (path) => {
+    renderAt(path);
 
-      expect(await screen.findByRole('link', { name: 'Desafio X' })).toBeInTheDocument();
-      expect(screen.getByRole('contentinfo')).toBeInTheDocument();
-      expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
-    },
-  );
+    expect(await screen.findByRole('link', { name: 'Desafio X' })).toBeInTheDocument();
+    expect(screen.getByRole('contentinfo')).toBeInTheDocument();
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+  });
 
   it('a tela de login aparece uma única vez (sem moldura duplicada)', async () => {
     renderAt('/login');
@@ -71,5 +68,13 @@ describe('rotas e layouts', () => {
       await screen.findByRole('heading', { name: 'Página não encontrada' }),
     ).toBeInTheDocument();
     expect(screen.getByRole('complementary')).toBeInTheDocument();
+  });
+
+  it('não oferece recuperação de senha, que ainda não existe na API', async () => {
+    renderAt('/recuperar-senha');
+
+    expect(
+      await screen.findByRole('heading', { name: 'Página não encontrada' }),
+    ).toBeInTheDocument();
   });
 });

@@ -8,4 +8,3 @@ export type { Role, User } from './types';
 export { LoginPage } from './pages/LoginPage';
 export { MicrosoftCallbackPage } from './pages/MicrosoftCallbackPage';
 export { CompleteProfilePage } from './pages/CompleteProfilePage';
-export { ForgotPasswordPage } from './pages/ForgotPasswordPage';
