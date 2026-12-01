@@ -178,7 +178,20 @@ function ComingSoon({ edition }: { edition: EditionSummary }) {
   );
 }
 
-/** Pódio (1º/2º/3º) de uma edição encerrada. */
+/** Há um pódio por categoria; a ordem de colocação vem da lista já ordenada. */
+function byCategory(winners: Winner[]) {
+  const groups = new Map<number, { category: Winner['category']; places: Winner[] }>();
+  for (const winner of winners) {
+    const group = groups.get(winner.category.id) ?? { category: winner.category, places: [] };
+    group.places.push(winner);
+    groups.set(winner.category.id, group);
+  }
+  return [...groups.values()].sort((a, b) =>
+    a.category.name.localeCompare(b.category.name, 'pt-BR'),
+  );
+}
+
+/** Pódio (1º/2º/3º) por categoria de uma edição encerrada. */
 function EditionPodium({
   edition,
   query,
@@ -203,13 +216,18 @@ function EditionPodium({
           description="Os vencedores desta edição ainda não foram divulgados."
         />
       ) : (
-        <ol className={styles.podium}>
-          {winners.map((winner) => (
-            <li key={winner.project.id} className={PLACE_CLASS[winner.award]}>
-              <WinnerCard winner={winner} />
-            </li>
-          ))}
-        </ol>
+        byCategory(winners).map(({ category, places }) => (
+          <div key={category.id} className={styles.category}>
+            <p className={styles.categoryTitle}>{category.name}</p>
+            <ol className={styles.podium} aria-label={category.name}>
+              {places.map((winner) => (
+                <li key={winner.project.id} className={PLACE_CLASS[winner.award]}>
+                  <WinnerCard winner={winner} />
+                </li>
+              ))}
+            </ol>
+          </div>
+        ))
       )}
     </section>
   );

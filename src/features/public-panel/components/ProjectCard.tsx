@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
+import { Link } from 'react-router-dom';
 import { useDragScroll } from '@/shared/lib/use-drag-scroll';
-import { AvatarGroup, ButtonLink } from '@/shared/ui';
 import type { PublicProject } from '../types';
 import styles from './ProjectCard.module.css';
 
@@ -14,35 +14,25 @@ export interface ProjectCardProps {
 export function ProjectCard({ project, href = `/projetos/${project.id}` }: ProjectCardProps) {
   const odsColor = { '--ods-color': `var(--color-ods${project.sdg.number})` } as CSSProperties;
   const titleId = `project-${project.id}`;
+  const total = project.members.length;
 
   return (
     <article className={styles.card} aria-labelledby={titleId}>
-      <div className={styles.band} style={odsColor}>
-        <span className={styles.ods} title={project.sdg.title}>
-          ODS {project.sdg.number}
-        </span>
-      </div>
-      <div className={styles.body}>
-        <h3 id={titleId} className={styles.name}>
-          {project.title}
-        </h3>
-        <p className={styles.info}>
-          <span>{project.sdg.title}</span>
-          <span>{project.course.name}</span>
-        </p>
-        <p className={styles.description}>{project.summary}</p>
-        <div className={styles.footer}>
-          <AvatarGroup names={project.members.map((member) => member.name)} />
-          <ButtonLink
-            to={href}
-            variant="ghost"
-            size="large"
-            className={styles.cta}
-            aria-label={`Ver projeto ${project.title}`}
-          >
-            Ver Projeto
-          </ButtonLink>
-        </div>
+      <p className={styles.ods}>
+        <span className={styles.dot} style={odsColor} aria-hidden="true" />
+        <span className={styles.odsText}>{`ODS ${project.sdg.number} · ${project.sdg.title}`}</span>
+      </p>
+      <h3 id={titleId} className={styles.name}>
+        {project.title}
+      </h3>
+      <p className={styles.course}>{project.course.name}</p>
+      <p className={styles.description}>{project.summary}</p>
+      <div className={styles.footer}>
+        <span>{`${total} ${total === 1 ? 'integrante' : 'integrantes'}`}</span>
+        {/* O link cobre o cartão inteiro (CSS): o clique em qualquer ponto abre o projeto. */}
+        <Link to={href} className={styles.cta} aria-label={`Ver projeto ${project.title}`}>
+          Ver projeto <span aria-hidden="true">→</span>
+        </Link>
       </div>
     </article>
   );
