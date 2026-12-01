@@ -53,6 +53,7 @@
   font-size: var(--font-size-body);
   font-weight: var(--font-weight-semibold);
   line-height: 1.35;
+  text-wrap: balance;
   overflow-wrap: anywhere;
 }
 

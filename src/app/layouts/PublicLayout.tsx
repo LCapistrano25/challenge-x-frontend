@@ -34,6 +34,9 @@ export function PublicLayout() {
 
   return (
     <div className="layout app-shell app-shell--menu">
+      <a href="#conteudo" className="skip-link">
+        Pular para o conteúdo
+      </a>
       <Sidebar
         area="Plataforma"
         nav={NAV_ITEMS.publico}
@@ -57,7 +60,7 @@ export function PublicLayout() {
             <span>Desafio X</span>
           </Link>
         </header>
-        <main className="app-content">
+        <main id="conteudo" tabIndex={-1} className="app-content">
           <Outlet />
         </main>
       </div>

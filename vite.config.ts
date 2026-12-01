@@ -9,6 +9,15 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
+  // Mesma origem em dev (VITE_API_URL vazio): o back-end não configura CORS, o Vite repassa /api.
+  server: {
+    proxy: {
+      '/api': {
+        target: process.env.API_PROXY_TARGET ?? 'http://localhost:8000',
+        changeOrigin: false,
+      },
+    },
+  },
   test: {
     globals: true,
     environment: 'jsdom',

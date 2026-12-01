@@ -33,7 +33,7 @@ function SectionState({
   if (query.data !== undefined) return <>{children}</>;
 
   if (query.isLoading) {
-    return <Spinner label={`Carregando ${label}...`} />;
+    return <Spinner label={`Carregando ${label}…`} />;
   }
 
   if (query.error) {
@@ -69,6 +69,7 @@ export function PublicHomePage() {
           <EditionHero
             edition={currentEdition.data.edition}
             noticeUrl={noticeUrl}
+            headingLevel="h1"
             description="Conheça o Desafio X, acompanhe o cronograma e descubra os projetos desta edição."
           />
         )}
@@ -107,7 +108,7 @@ export function PublicHomePage() {
         </SectionState>
 
         <ButtonLink to="/projetos" size="large" className={styles.projectsAction}>
-          Ver Todos
+          Ver todos os projetos
         </ButtonLink>
       </section>
 
