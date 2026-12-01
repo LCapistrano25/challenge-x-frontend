@@ -25,7 +25,7 @@ export const http = axios.create({
   headers: { 'Content-Type': 'application/json' },
 
   // No ambiente de testes, utiliza Fetch para permitir a interceptação pelo MSW.
-  ...(import.meta.env.MODE === 'test' ? { adapter: 'fetch' as const } : {}),
+  ...(import.meta.env.MODE === 'test' || env.enableMocks ? { adapter: 'fetch' as const } : {}),
 });
 
 /** Solicita o cookie/token CSRF ao backend (GET /api/auth/csrf). */

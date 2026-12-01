@@ -5,10 +5,13 @@ import { env } from '@/shared/config/env';
 import './styles.css';
 
 async function enableMocking() {
-  // Só em desenvolvimento: em produção o MSW é removido do bundle.
   if (!import.meta.env.DEV || !env.enableMocks) return;
+
   const { worker } = await import('@/mocks/browser');
-  await worker.start({ onUnhandledFrame: 'bypass' });
+
+  await worker.start({
+    onUnhandledRequest: 'bypass',
+  });
 }
 
 enableMocking().then(() => {

@@ -333,7 +333,28 @@ const courses = [
   { id: 4, name: 'Design Digital' },
   { id: 5, name: 'Administração' },
 ];
+type MockEdition = {
+  id: number;
+  year: number;
+  semester: 1 | 2;
+  name: string | null;
+  status: 'SETUP' | 'PUBLISHED' | 'IN_PROGRESS' | 'CLOSED';
+  notice_url: string | null;
+  min_members: number;
+  max_members: number;
+  published_at: string | null;
+  closed_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
 
+let editions: MockEdition[] = [];
+let nextEditionId = 1;
+
+function resetEditions() {
+  editions = [];
+  nextEditionId = 1;
+}
 let emailDomains = [
   { id: 1, name: 'alunos.universidade.edu.br', role: 'STUDENT' as const, active: true },
   { id: 2, name: 'docentes.universidade.edu.br', role: 'TEACHER' as const, active: true },
@@ -1499,7 +1520,136 @@ export const handlers = [
       read_at: notification.read_at ?? new Date().toISOString(),
     });
   }),
+  http.get('*/api/admin/editions', () => {
+    if (!session || session.role !== 'ADMIN') {
+      return apiError(403, 'FORBIDDEN', 'Acesso negado.');
+    }
 
+    return HttpResponse.json(editions);
+  }),
+  http.post('*/api/admin/editions', async ({ request }) => {
+    if (!session || session.role !== 'ADMIN') {
+      return apiError(403, 'FORBIDDEN', 'Acesso negado.');
+    }
+
+    const body = (await request.json()) as {
+      year?: number;
+      semester?: number;
+      name?: string | null;
+    };
+
+    if (!Number.isInteger(body.year) || !body.year || ![1, 2].includes(body.semester ?? 0)) {
+      return apiError(400, 'VALIDATION_ERROR', 'Ano ou semestre inválido.');
+    }
+
+    const alreadyExists = editions.some(
+      (edition) => edition.year === body.year && edition.semester === body.semester,
+    );
+
+    if (alreadyExists) {
+      return apiError(409, 'CONFLICT', 'Esta edição já está cadastrada.');
+    }
+
+    const now = new Date().toISOString();
+
+    const edition: MockEdition = {
+      id: nextEditionId++,
+      year: body.year,
+      semester: body.semester as 1 | 2,
+      name: body.name?.trim() || null,
+      status: 'SETUP',
+      notice_url: null,
+      min_members: 2,
+      max_members: 5,
+      published_at: null,
+      closed_at: null,
+      created_at: now,
+      updated_at: now,
+    };
+
+    editions.push(edition);
+
+    return HttpResponse.json(edition, { status: 201 });
+  }),
+  http.patch('*/api/admin/editions/:editionId', async ({ params, request }) => {
+    if (!session || session.role !== 'ADMIN') {
+      return apiError(403, 'FORBIDDEN', 'Acesso negado.');
+    }
+
+    const edition = editions.find((item) => item.id === Number(params.editionId));
+
+    if (!edition) {
+      return apiError(404, 'NOT_FOUND', 'Edição não encontrada.');
+    }
+
+    const body = (await request.json()) as {
+      name?: string | null;
+      min_members?: number;
+      max_members?: number;
+    };
+
+    const min = body.min_members ?? edition.min_members;
+    const max = body.max_members ?? edition.max_members;
+
+    if (min < 1 || max < min) {
+      return apiError(400, 'VALIDATION_ERROR', 'Limites inválidos.');
+    }
+
+    Object.assign(edition, {
+      ...body,
+      updated_at: new Date().toISOString(),
+    });
+
+    return HttpResponse.json(edition);
+  }),
+  http.post('*/api/admin/editions/:editionId/publish', async ({ params, request }) => {
+    if (!session || session.role !== 'ADMIN') {
+      return apiError(403, 'FORBIDDEN', 'Acesso negado.');
+    }
+
+    const edition = editions.find((item) => item.id === Number(params.editionId));
+
+    if (!edition) {
+      return apiError(404, 'NOT_FOUND', 'Edição não encontrada.');
+    }
+
+    const formData = await request.formData();
+    const file = formData.get('notice_file');
+
+    if (!(file instanceof File) || file.size === 0) {
+      return apiError(400, 'VALIDATION_ERROR', 'Envie o arquivo do edital.');
+    }
+
+    edition.status = 'PUBLISHED';
+    edition.notice_url = file.name;
+    edition.published_at = new Date().toISOString();
+    edition.updated_at = new Date().toISOString();
+
+    return HttpResponse.json(edition);
+  }),
+  http.post('*/api/admin/editions/:editionId/close', async ({ params, request }) => {
+    if (!session || session.role !== 'ADMIN') {
+      return apiError(403, 'FORBIDDEN', 'Acesso negado.');
+    }
+
+    const edition = editions.find((item) => item.id === Number(params.editionId));
+
+    if (!edition) {
+      return apiError(404, 'NOT_FOUND', 'Edição não encontrada.');
+    }
+
+    const body = (await request.json()) as { confirm?: boolean };
+
+    if (body.confirm !== true) {
+      return apiError(400, 'VALIDATION_ERROR', 'Confirme o encerramento.');
+    }
+
+    edition.status = 'CLOSED';
+    edition.closed_at = new Date().toISOString();
+    edition.updated_at = new Date().toISOString();
+
+    return HttpResponse.json(edition);
+  }),
   http.get('*/api/admin/email-domains', ({ request }) => {
     if (!session || session.role !== 'ADMIN') {
       return apiError(403, 'forbidden', 'Acesso restrito a administradores.');
@@ -1566,6 +1716,7 @@ export function resetMockSession() {
   receivedInvitations = buildReceivedInvitations();
   createdTeam = null;
   resetEmailDomains();
+  resetEditions();
   resetMyTeams();
   resetProjects();
 }
