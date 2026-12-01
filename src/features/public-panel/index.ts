@@ -43,3 +43,4 @@ export type {
   PublicSdg,
   Winner,
 } from './types';
+export { NoOpenEdition } from './components/NoOpenEdition';

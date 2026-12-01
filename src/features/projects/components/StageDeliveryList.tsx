@@ -19,11 +19,17 @@ export interface StageDeliveryListProps {
   items: StageDeliverable[];
   /** Rota de "Enviar entrega" / "Atualizar entrega"; sem ela a lista é só de consulta. */
   submitHref?: (stageId: number) => string;
+  gradedStageIds?: ReadonlySet<number>;
   now?: Date;
 }
 
 /** Figma: "Entregas por etapa" (551:12480 · 555:8646) — status, prazo, envio e reenvio. */
-export function StageDeliveryList({ items, submitHref, now = new Date() }: StageDeliveryListProps) {
+export function StageDeliveryList({
+  items,
+  submitHref,
+  gradedStageIds,
+  now = new Date(),
+}: StageDeliveryListProps) {
   const [details, setDetails] = useState<StageDeliverable | null>(null);
   const ordered = [...items].sort((a, b) => a.stage.order - b.stage.order);
   const pending = countPendingActions(items, now);
@@ -50,7 +56,7 @@ export function StageDeliveryList({ items, submitHref, now = new Date() }: Stage
       ) : (
         <ul className={styles.stageList}>
           {ordered.map((item) => {
-            const view = getStageView(item, now);
+            const view = getStageView(item, now, gradedStageIds?.has(item.stage.id));
             const material = describeStageMaterial(item, view);
             const resubmission = describeResubmission(item, view);
             const name = item.stage.name;
@@ -126,8 +132,7 @@ export function StageDeliveryList({ items, submitHref, now = new Date() }: Stage
       )}
 
       <p className={styles.caption}>
-        Integrantes podem enviar arquivos. Apenas a liderança pode editar os dados cadastrais do
-        projeto.
+        Apenas a liderança envia as entregas e edita os dados do projeto.
       </p>
 
       <StageDetailsDialog item={details} onOpenChange={(open) => !open && setDetails(null)} />

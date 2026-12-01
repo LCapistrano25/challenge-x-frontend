@@ -5,6 +5,7 @@ import {
   formToStagePayload,
   scheduleSummary,
   stageStatus,
+  stageToForm,
   stagesTotal,
   totalSituation,
   validateStageForm,
@@ -63,6 +64,7 @@ const form = (overrides: Partial<StageFormValues> = {}): StageFormValues => ({
   evaluationDay: '2027-05-28',
   maxScore: '3,0',
   criterionIds: ['703'],
+  fields: [],
   ...overrides,
 });
 
@@ -177,12 +179,83 @@ describe('formToStagePayload', () => {
       evaluation_ends_at: '2027-05-29T02:59:00.000Z',
       scored: true,
       max_score: '3.00',
+      submission_fields: [],
     });
     expect(formToStagePayload(form({ kind: 'FINAL' }))).toMatchObject({
       scored: false,
       max_score: null,
       evaluation_ends_at: null,
     });
+  });
+});
+
+describe('campos de entrega', () => {
+  const link = {
+    kind: 'LINK' as const,
+    label: 'Repositório',
+    required: true,
+    formats: '',
+    maxSizeMb: '',
+  };
+  const file = {
+    kind: 'FILE' as const,
+    label: 'Relatório',
+    required: false,
+    formats: 'pdf, zip',
+    maxSizeMb: '10',
+  };
+
+  it('vão no corpo da etapa de entrega; arquivo leva formatos e tamanho, link não', () => {
+    const payload = formToStagePayload(form({ fields: [{ ...link, id: 5 }, file] }));
+
+    expect(payload.submission_fields).toEqual([
+      {
+        id: 5,
+        kind: 'LINK',
+        label: 'Repositório',
+        required: true,
+        formats: null,
+        max_size_mb: null,
+      },
+      { kind: 'FILE', label: 'Relatório', required: false, formats: 'pdf, zip', max_size_mb: 10 },
+    ]);
+  });
+
+  it('etapa sem entrega não manda campos', () => {
+    expect(formToStagePayload(form({ kind: 'FINAL', fields: [link] }))).not.toHaveProperty(
+      'submission_fields',
+    );
+  });
+
+  it('exigem rótulo e, no arquivo, tamanho inteiro maior que zero', () => {
+    const errors = (fields: StageFormValues['fields']) =>
+      validateStageForm(form({ fields }), { others: [] }).errors.fields;
+
+    expect(errors([{ ...link, label: ' ' }])).toBe('Informe o nome de cada campo de entrega.');
+    expect(errors([{ ...file, maxSizeMb: '0' }])).toBe(
+      'O tamanho máximo do arquivo deve ser um número inteiro de MB.',
+    );
+    expect(errors([link, file])).toBeUndefined();
+  });
+
+  it('a tela de edição os traz da API', () => {
+    const saved = {
+      ...ideation,
+      submission_fields: [
+        {
+          id: 9,
+          kind: 'FILE' as const,
+          label: 'PDF',
+          required: true,
+          formats: 'pdf',
+          max_size_mb: 2,
+        },
+      ],
+    };
+
+    expect(stageToForm(saved, []).fields).toEqual([
+      { id: 9, kind: 'FILE', label: 'PDF', required: true, formats: 'pdf', maxSizeMb: '2' },
+    ]);
   });
 });
 
@@ -196,6 +269,7 @@ describe('etapa de formação (não pontuada)', () => {
     evaluationDay: '',
     maxScore: '',
     criterionIds: [],
+    fields: [],
   };
 
   it('não exige pontuação, critérios nem avaliação, e envia scored=false', () => {

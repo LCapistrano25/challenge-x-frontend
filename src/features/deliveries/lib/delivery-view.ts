@@ -39,17 +39,19 @@ export const byPriority = (rows: TeacherProjectRow[]) =>
 
 export const rowKey = (row: TeacherProjectRow) => `${row.project.id}-${row.stage.id}`;
 
-/** Entrega pendente de equipe inativa não pode ser avaliada: fica fora das contas. */
+/** Equipe desclassificada ou desfeita não entrega nem é avaliada; o que já foi avaliado fica. */
+export const isBlockedByTeam = (row: TeacherProjectRow) =>
+  row.team_status !== 'ACTIVE' && deliveryStatus(row) !== 'EVALUATED';
+
 export function summarize(all: TeacherProjectRow[]) {
-  const rows = all.filter(
-    (r) => !(deliveryStatus(r) === 'PENDING_EVALUATION' && r.team_status !== 'ACTIVE'),
-  );
+  const rows = all.filter((r) => !isBlockedByTeam(r));
   const count = (status: DeliveryStatus) => rows.filter((r) => deliveryStatus(r) === status).length;
   const total = rows.length;
   const evaluated = count('EVALUATED');
   return {
-    // O rodapé e o card de projetos continuam contando todas as linhas.
+    // Uma linha por etapa: o rodapé conta linhas e o card, projetos.
     total: all.length,
+    projects: new Set(all.map((r) => r.project.id)).size,
     evaluable: total,
     pending: count('PENDING_EVALUATION'),
     evaluated,

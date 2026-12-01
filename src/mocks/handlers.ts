@@ -85,6 +85,8 @@ import type {
   EditionEvaluator,
   ExternalEvaluatorCreate,
   Stage,
+  DeliverableField,
+  DeliverableFieldWrite,
   StageCreate,
   StageCriteriaItem,
 } from '@/features/admin';
@@ -460,6 +462,10 @@ function resetEmailDomains() {
     { id: 2, name: 'docentes.universidade.edu.br', role: 'TEACHER', active: true },
   ];
 }
+
+/** Campos de entrega novos nascem com id, como na API. */
+const withFieldIds = (fields: DeliverableFieldWrite[] = []): DeliverableField[] =>
+  fields.map((field) => ({ ...field, id: field.id ?? nextSetupId++ }));
 
 export const handlers = [
   // Detalhe da equipe para a administração; os demais perfis seguem para os handlers abaixo.
@@ -1623,12 +1629,12 @@ export const handlers = [
     const editionId = Number(params.editionId);
     const denied = adminOnly() ?? frozenEdition(editionId);
     if (denied) return denied;
-    const body = (await request.json()) as StageCreate;
+    const { submission_fields, ...body } = (await request.json()) as StageCreate;
     const created: Stage = {
       id: nextSetupId++,
       edition_id: editionId,
       min_evaluations: 1,
-      submission_fields: [],
+      submission_fields: withFieldIds(submission_fields),
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
       ...body,
@@ -1649,8 +1655,15 @@ export const handlers = [
     if (!existing) return adminOnly() ?? apiError(404, 'not_found', 'Etapa não encontrada.');
     const denied = adminOnly() ?? frozenEdition(existing.edition_id);
     if (denied) return denied;
-    const body = (await request.json()) as Partial<StageCreate>;
-    const updated: Stage = { ...existing, ...body, updated_at: new Date().toISOString() };
+    const { submission_fields, ...body } = (await request.json()) as Partial<StageCreate>;
+    const updated: Stage = {
+      ...existing,
+      ...body,
+      submission_fields: submission_fields
+        ? withFieldIds(submission_fields)
+        : existing.submission_fields,
+      updated_at: new Date().toISOString(),
+    };
     const invalid = checkStage(updated);
     if (invalid) return invalid;
     evaluationSetup.stages = evaluationSetup.stages.map((s) => (s.id === updated.id ? updated : s));

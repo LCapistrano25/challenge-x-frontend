@@ -76,18 +76,21 @@ export function initialValues(form: EvaluationForm): Record<string, string> {
   );
 }
 
-/** Corpo do PUT que finaliza a avaliação: um item por critério, pontos em decimal ("1.5"). */
+/** Corpo do PUT: um item por critério (no rascunho, só os preenchidos), pontos em decimal. */
 export function toEvaluationWrite(
   criteria: EvaluationCriterion[],
   values: Record<string, string>,
   comment: string,
+  status: EvaluationWrite['status'] = 'FINALIZED',
 ): EvaluationWrite {
   const text = comment.trim();
+  const filled = (criterion: EvaluationCriterion) =>
+    status === 'FINALIZED' || parseScore(values[criterionKey(criterion)] ?? '') !== null;
   return {
-    status: 'FINALIZED',
+    status,
     // Sem comentário, o campo é omitido: o back-end hoje recusa `null` (o contrato aceita).
     ...(text && { comment: text }),
-    items: criteria.map((criterion) => ({
+    items: criteria.filter(filled).map((criterion) => ({
       stage_criterion_id: criterion.stage_criterion_id,
       points: String(parseScore(values[criterionKey(criterion)] ?? '') ?? 0),
     })),

@@ -3,7 +3,9 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { useState, type ReactNode } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { http as mswHttp, HttpResponse } from 'msw';
 import { AuthProvider } from '@/features/auth';
+import { server } from '@/mocks/server';
 import { http } from '@/shared/lib/http';
 import {
   PageHeaderContentContext,
@@ -139,6 +141,36 @@ describe('Configuração da avaliação (administração)', () => {
     expect(await screen.findByText('03/05 a 13/05/2027')).toBeInTheDocument();
   });
 
+  it('define os campos de entrega da etapa e manda no corpo do PATCH', async () => {
+    const user = userEvent.setup({ delay: null });
+    let body: { submission_fields?: unknown[] } = {};
+    server.use(
+      mswHttp.patch('*/api/admin/stages/73', async ({ request }) => {
+        body = (await request.json()) as typeof body;
+        return HttpResponse.json({ id: 73 });
+      }),
+    );
+    renderAt('/admin/etapas/73');
+
+    await screen.findByLabelText('Fim *');
+    await user.click(screen.getByRole('button', { name: 'Adicionar campo de entrega' }));
+    await user.type(screen.getByLabelText('Nome do campo 1 *'), 'Link do repositório');
+    await user.click(screen.getByRole('button', { name: 'Adicionar campo de entrega' }));
+    await user.selectOptions(screen.getByLabelText('Tipo do campo 2'), 'FILE');
+    await user.type(screen.getByLabelText('Nome do campo 2 *'), 'Relatório');
+    await user.type(screen.getByLabelText('Formatos do campo 2'), 'pdf');
+    await user.type(screen.getByLabelText('Tamanho máximo (MB) do campo 2'), '5');
+    await user.click(screen.getByRole('button', { name: 'Salvar etapa' }));
+
+    await waitFor(() => expect(body.submission_fields).toHaveLength(2));
+    expect(body.submission_fields?.[1]).toMatchObject({
+      kind: 'FILE',
+      label: 'Relatório',
+      formats: 'pdf',
+      max_size_mb: 5,
+    });
+  });
+
   it('cadastro: bloqueia salvar enquanto faltam dados e quando a soma passa de 10,0', async () => {
     renderAt('/admin/etapas/nova');
 
@@ -192,7 +224,7 @@ describe('Configuração da avaliação (administração)', () => {
 
     await user.click(screen.getByRole('button', { name: 'Editar Clareza da apresentação' }));
     expect(screen.getByText('Critério selecionado: Clareza da apresentação')).toBeInTheDocument();
-    const max = screen.getByLabelText('Pontuação máxima *');
+    const max = screen.getByLabelText('Pontuação máxima');
     expect(max).toHaveValue('0,8');
     expect(screen.getByText(/funciona como peso na nota da etapa/)).toBeVisible();
 

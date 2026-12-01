@@ -16,7 +16,7 @@ import { ProjectSummaryCard } from '../components/ProjectSummaryCard';
 import { StageDeliveryList } from '../components/StageDeliveryList';
 import { useProjectDeliverables } from '../hooks/useProjectDeliverables';
 import { useTeamProject } from '../hooks/useProjectRegistration';
-import { getProjectMetrics } from '../lib/deliverables';
+import { getProjectMetrics, gradedStageIds } from '../lib/deliverables';
 import { isProjectIncomplete } from '../lib/project-registration';
 import {
   EDIT_PROJECT_PATH,
@@ -57,8 +57,8 @@ function LoadError({ what, onRetry }: { what: string; onRetry: () => void }) {
 /**
  * Projeto da equipe (task #13, Figma: 03 - Acadêmico › "Projeto — cadastrado", líder 551:12364 e
  * participante 555:8606). Resumo do projeto, indicadores, entregas por etapa (com histórico de
- * versões e aviso de reenvio) e cronograma da edição. Qualquer integrante envia arquivos; só a
- * liderança edita os dados cadastrais.
+ * versões e aviso de reenvio) e cronograma da edição. Só a liderança envia as entregas e
+ * edita os dados cadastrais.
  *
  * Fontes (docs/api/openapi.yaml):
  * - GET /api/me/dashboard                    → equipe, papel e cronograma (PROPOSTO, P-23)
@@ -155,6 +155,7 @@ function TeamProjectContent({ dashboard, team, project, isLeader }: TeamProjectC
   const items = deliverables.data ?? [];
   const timeline = dashboard.stages.map((item) => item.stage);
   const active = team.status === 'ACTIVE';
+  const graded = gradedStageIds(dashboard.stages);
   const teamLine = `${team.name} · ${describeMembersBadge(team.members.length)}`;
 
   return (
@@ -172,7 +173,7 @@ function TeamProjectContent({ dashboard, team, project, isLeader }: TeamProjectC
           teamLine={teamLine}
           responsibleLine={describeResponsibles(findLeader(team)?.student.name ?? null, project)}
           contextLine={describeProjectContext(project, team, dashboard.edition)}
-          metrics={getProjectMetrics(items)}
+          metrics={getProjectMetrics(items, undefined, graded)}
         />
       </div>
 
@@ -181,7 +182,11 @@ function TeamProjectContent({ dashboard, team, project, isLeader }: TeamProjectC
       ) : deliverables.isError && !deliverables.data ? (
         <LoadError what="as entregas por etapa" onRetry={() => void deliverables.refetch()} />
       ) : (
-        <StageDeliveryList items={items} submitHref={active ? submitDeliveryPath : undefined} />
+        <StageDeliveryList
+          items={items}
+          gradedStageIds={graded}
+          submitHref={active && isLeader ? submitDeliveryPath : undefined}
+        />
       )}
 
       {timeline.length > 0 && (

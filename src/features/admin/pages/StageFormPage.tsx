@@ -1,6 +1,15 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Alert, Button, ButtonLink, MultiSelect, Select, TextField, notify } from '@/shared/ui';
+import {
+  Alert,
+  Button,
+  ButtonLink,
+  Checkbox,
+  MultiSelect,
+  Select,
+  TextField,
+  notify,
+} from '@/shared/ui';
 import {
   Notice,
   SetupCard,
@@ -29,9 +38,11 @@ import { isEditionEditable, lockedReason } from '../lib/editions';
 import { describeSetupError } from '../lib/errors';
 import { TOTAL_CENTS, formatPoints, pointsLabel, toCents } from '../lib/score';
 import {
+  FIELD_KIND_LABEL,
   STAGE_KIND_OPTIONS,
   STAGE_STATUS_LABEL,
   STAGE_KIND_LABEL,
+  emptyFieldDraft,
   emptyStageForm,
   formToStagePayload,
   isScoredKind,
@@ -42,10 +53,18 @@ import {
   stagesTotal,
   totalSituation,
   validateStageForm,
+  type FieldDraft,
   type StageFormField,
   type StageFormValues,
 } from '../lib/stages';
-import type { AdminEdition, Stage, StageKind } from '../types';
+import type { AdminEdition, DeliverableFieldKind, Stage, StageKind } from '../types';
+
+const FIELD_KIND_OPTIONS = (Object.keys(FIELD_KIND_LABEL) as DeliverableFieldKind[]).map(
+  (kind) => ({
+    value: kind,
+    label: FIELD_KIND_LABEL[kind],
+  }),
+);
 
 const LIST_PATH = '/admin/etapas';
 const DATE_FIELDS: StageFormField[] = ['startDay', 'endDay', 'evaluationDay'];
@@ -309,6 +328,97 @@ function StageForm({ edition, setup, stage, initial, crumbs, description }: Stag
       onChange={(event) => update('maxScore', event.target.value)}
     />
   );
+  const patchField = (index: number, change: Partial<FieldDraft>) =>
+    update(
+      'fields',
+      values.fields.map((field, position) =>
+        position === index ? { ...field, ...change } : field,
+      ),
+    );
+  const fieldsCard = values.kind === 'SUBMISSION' && (
+    <SetupCard title="Campos de entrega" subtitle="O que a equipe envia nesta etapa.">
+      <div className={styles.fields}>
+        {values.fields.length === 0 && (
+          <Notice tone="warning" title="Nenhum campo de entrega">
+            Sem campos, a equipe não terá o que enviar nesta etapa.
+          </Notice>
+        )}
+        {values.fields.map((field, index) => (
+          <fieldset key={field.id ?? `novo-${index}`} className={styles.fields} disabled={readOnly}>
+            <legend className="sr-only">Campo de entrega {index + 1}</legend>
+            <div className={styles.row}>
+              <Select
+                label={`Tipo do campo ${index + 1}`}
+                options={FIELD_KIND_OPTIONS}
+                value={field.kind}
+                onChange={(event) =>
+                  patchField(index, { kind: event.target.value as DeliverableFieldKind })
+                }
+              />
+              <TextField
+                label={`Nome do campo ${index + 1} *`}
+                maxLength={150}
+                value={field.label}
+                onChange={(event) => patchField(index, { label: event.target.value })}
+              />
+            </div>
+            {field.kind === 'FILE' && (
+              <div className={styles.row}>
+                <TextField
+                  label={`Formatos do campo ${index + 1}`}
+                  placeholder="pdf, zip"
+                  maxLength={200}
+                  value={field.formats}
+                  onChange={(event) => patchField(index, { formats: event.target.value })}
+                />
+                <TextField
+                  label={`Tamanho máximo (MB) do campo ${index + 1}`}
+                  inputMode="numeric"
+                  value={field.maxSizeMb}
+                  onChange={(event) => patchField(index, { maxSizeMb: event.target.value })}
+                />
+              </div>
+            )}
+            <Checkbox
+              label="Entrega obrigatória"
+              checked={field.required}
+              onChange={(event) => patchField(index, { required: event.target.checked })}
+            />
+            <div>
+              <button
+                type="button"
+                className={styles.link}
+                onClick={() =>
+                  update(
+                    'fields',
+                    values.fields.filter((_, position) => position !== index),
+                  )
+                }
+              >
+                Remover campo {index + 1}
+              </button>
+            </div>
+          </fieldset>
+        ))}
+        {errorFor('fields') && (
+          <p role="alert" className={styles.actionsError}>
+            {errorFor('fields')}
+          </p>
+        )}
+        {!readOnly && (
+          <div>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => update('fields', [...values.fields, emptyFieldDraft()])}
+            >
+              Adicionar campo de entrega
+            </Button>
+          </div>
+        )}
+      </div>
+    </SetupCard>
+  );
   const dateFields = (
     <div className={styles.row}>
       <TextField
@@ -433,6 +543,8 @@ function StageForm({ edition, setup, stage, initial, crumbs, description }: Stag
             )}
           </SetupCard>
 
+          {fieldsCard}
+
           <SetupCard
             title={`Prazos da etapa${datesDirty ? ' • alteração não salva' : ''}`}
             subtitle={
@@ -501,6 +613,8 @@ function StageForm({ edition, setup, stage, initial, crumbs, description }: Stag
               )}
             </div>
           </SetupCard>
+
+          {fieldsCard}
 
           {chronologyNotice}
 

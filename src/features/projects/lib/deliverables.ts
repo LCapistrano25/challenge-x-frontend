@@ -87,7 +87,13 @@ export const describeVersionSender = (version: DeliverableVersion) =>
 /* --- Situação de cada etapa --- */
 
 export type StageViewStatus =
-  'UPCOMING' | 'OPEN' | 'AWAITING_REVIEW' | 'APPROVED' | 'CHANGES_REQUESTED' | 'NOT_DELIVERED';
+  | 'UPCOMING'
+  | 'OPEN'
+  | 'AWAITING_REVIEW'
+  | 'EVALUATED'
+  | 'APPROVED'
+  | 'CHANGES_REQUESTED'
+  | 'NOT_DELIVERED';
 
 export type StageTone = 'neutral' | 'primary' | 'positive' | 'attention' | 'danger';
 
@@ -95,6 +101,7 @@ export const STAGE_STATUS_LABEL: Record<StageViewStatus, string> = {
   UPCOMING: 'Em breve',
   OPEN: 'Em andamento',
   AWAITING_REVIEW: 'Aguardando avaliação',
+  EVALUATED: 'Avaliada',
   APPROVED: 'Aprovada',
   CHANGES_REQUESTED: 'Ajustes solicitados',
   NOT_DELIVERED: 'Não entregue',
@@ -104,6 +111,7 @@ export const STAGE_STATUS_TONE: Record<StageViewStatus, StageTone> = {
   UPCOMING: 'neutral',
   OPEN: 'primary',
   AWAITING_REVIEW: 'primary',
+  EVALUATED: 'positive',
   APPROVED: 'positive',
   CHANGES_REQUESTED: 'attention',
   NOT_DELIVERED: 'danger',
@@ -128,7 +136,7 @@ const time = (iso: string) => new Date(iso).getTime();
  * Situação exibida na lista, a partir do contrato (datas da etapa, versões e status derivado) e
  * do parecer da orientação (PROPOSTA: StageDeliverable.review).
  */
-export function getStageView(item: StageDeliverable, now = new Date()): StageView {
+export function getStageView(item: StageDeliverable, now = new Date(), graded = false): StageView {
   const nowMs = now.getTime();
   const latest = item.versions[0] ?? null;
   const review = latest && item.review?.version_id === latest.id ? item.review : null;
@@ -143,13 +151,13 @@ export function getStageView(item: StageDeliverable, now = new Date()): StageVie
   if (!started) status = 'UPCOMING';
   else if (review?.status === 'APPROVED') status = 'APPROVED';
   else if (review?.status === 'CHANGES_REQUESTED') status = 'CHANGES_REQUESTED';
-  else if (latest) status = 'AWAITING_REVIEW';
+  else if (latest) status = graded ? 'EVALUATED' : 'AWAITING_REVIEW';
   else status = open ? 'OPEN' : 'NOT_DELIVERED';
 
   const canSubmit =
     status === 'CHANGES_REQUESTED'
       ? resubmissionDeadline != null && nowMs <= time(resubmissionDeadline)
-      : open && status !== 'APPROVED';
+      : open && status !== 'APPROVED' && status !== 'EVALUATED';
 
   let action: StageView['action'];
   if (status === 'OPEN') action = { kind: 'submit', label: 'Enviar entrega', primary: true };
@@ -207,16 +215,31 @@ export interface ProjectMetric {
   label: string;
 }
 
-/** "1 de 4 · entregas aprovadas", "1 ajuste · aguardando reenvio até 23/04" e o próximo prazo. */
-export function getProjectMetrics(items: StageDeliverable[], now = new Date()): ProjectMetric[] {
-  const views = items.map((item) => ({ item, view: getStageView(item, now) }));
-  const approved = views.filter(({ view }) => view.status === 'APPROVED').length;
+/** Etapas com nota definitiva: a API de entregas não tem status de avaliada, o painel tem. */
+export const gradedStageIds = (
+  stages: { stage: { id: number }; score: { status: string } | null }[],
+): ReadonlySet<number> =>
+  new Set(stages.filter((s) => s.score?.status === 'DEFINITIVE').map((s) => s.stage.id));
+
+/** "1 de 4 · entregas avaliadas", "1 ajuste · aguardando reenvio até 23/04" e o próximo prazo. */
+export function getProjectMetrics(
+  items: StageDeliverable[],
+  now = new Date(),
+  graded: ReadonlySet<number> = new Set(),
+): ProjectMetric[] {
+  const views = items.map((item) => ({
+    item,
+    view: getStageView(item, now, graded.has(item.stage.id)),
+  }));
+  const done = ({ view }: (typeof views)[number]) =>
+    view.status === 'APPROVED' || view.status === 'EVALUATED';
+  const evaluated = views.filter(done).length;
   const adjustments = views
     .filter(({ view }) => view.status === 'CHANGES_REQUESTED' && view.canSubmit)
     .map(({ view }) => view.resubmissionDeadline as string)
     .sort();
   const current = views
-    .filter(({ view }) => view.status !== 'UPCOMING' && view.status !== 'APPROVED')
+    .filter((entry) => entry.view.status !== 'UPCOMING' && !done(entry))
     .find(({ item }) => now.getTime() <= time(item.stage.ends_at));
   const next = views.find(({ view }) => view.status === 'UPCOMING');
 
@@ -233,7 +256,7 @@ export function getProjectMetrics(items: StageDeliverable[], now = new Date()): 
       : { value: '—', label: 'sem etapas em aberto' };
 
   return [
-    { value: `${approved} de ${items.length}`, label: 'entregas aprovadas' },
+    { value: `${evaluated} de ${items.length}`, label: 'entregas avaliadas' },
     {
       value: plural(adjustments.length, 'ajuste', 'ajustes'),
       label: adjustments[0]

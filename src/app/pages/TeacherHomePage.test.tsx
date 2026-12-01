@@ -46,7 +46,7 @@ describe('Painel de acompanhamento do professor', () => {
       'aria-valuenow',
       '33',
     );
-    expect(screen.getByText('3 projetos aguardam sua avaliação.')).toBeInTheDocument();
+    expect(screen.getByText('3 entregas aguardam sua avaliação.')).toBeInTheDocument();
     expect(
       screen.getByText(/Comece pelo Portal de Extensão, da Equipe Aurora/),
     ).toBeInTheDocument();
@@ -64,7 +64,7 @@ describe('Painel de acompanhamento do professor', () => {
     expect(first.queryByRole('link', { name: /Avaliar entrega/ })).not.toBeInTheDocument();
     // Os contadores e a próxima avaliação também deixam a equipe de fora.
     expect(screen.getByText('Entregas que faltam avaliar').closest('div')).toHaveTextContent('2');
-    expect(screen.getByText('2 projetos aguardam sua avaliação.')).toBeInTheDocument();
+    expect(screen.getByText('2 entregas aguardam sua avaliação.')).toBeInTheDocument();
     expect(screen.getByText('2 de 5 avaliados • 40%')).toBeInTheDocument();
     expect(screen.queryByText(/Comece pelo Portal de Extensão/)).not.toBeInTheDocument();
   });
@@ -87,7 +87,7 @@ describe('Painel de acompanhamento do professor', () => {
     expect(notSent.queryByRole('link')).not.toBeInTheDocument();
     expect(within(rows()[5]!).getByRole('link', { name: /^Ver avaliação/ })).toBeInTheDocument();
     expect(
-      screen.getByText('Exibindo 6 de 6 projetos • Ordenados por prioridade de avaliação'),
+      screen.getByText('Exibindo 6 de 6 entregas • Ordenados por prioridade de avaliação'),
     ).toBeInTheDocument();
   });
 
@@ -99,7 +99,7 @@ describe('Painel de acompanhamento do professor', () => {
       target: { value: 'EVALUATED' },
     });
     expect(rows()).toHaveLength(2);
-    expect(screen.getByText(/Exibindo 2 de 6 projetos/)).toBeInTheDocument();
+    expect(screen.getByText(/Exibindo 2 de 6 entregas/)).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('Status da entrega'), { target: { value: '' } });
     fireEvent.change(screen.getByLabelText('Curso vinculado'), {

@@ -123,6 +123,33 @@ describe('Ajustes de etapas, critérios e prazos', () => {
     await waitFor(() => expect(deleted).toBe('799'));
   });
 
+  it('cadastra o primeiro critério sem etapa, para poder criar a primeira etapa pontuada', async () => {
+    let created: unknown;
+    let linked = false;
+    server.use(
+      mswHttp.get('*/api/admin/editions/7/criteria', () => HttpResponse.json([])),
+      mswHttp.post('*/api/admin/editions/7/criteria', async ({ request }) => {
+        created = await request.json();
+        return HttpResponse.json(
+          { id: 1, edition_id: 7, name: 'Relevância', rubric: null },
+          { status: 201 },
+        );
+      }),
+      mswHttp.put('*/api/admin/stages/:stageId/criteria', () => {
+        linked = true;
+        return HttpResponse.json([]);
+      }),
+    );
+    const user = renderAt('/admin/criterios-rubricas');
+
+    await user.click(await screen.findByRole('button', { name: 'Adicionar critério' }));
+    await user.type(screen.getByLabelText('Nome do critério *'), 'Relevância');
+    await user.click(screen.getByRole('button', { name: 'Salvar critério' }));
+
+    await waitFor(() => expect(created).toMatchObject({ name: 'Relevância' }));
+    expect(linked).toBe(false);
+  });
+
   it('prorroga o prazo de uma equipe em uma etapa', async () => {
     let body: unknown;
     server.use(

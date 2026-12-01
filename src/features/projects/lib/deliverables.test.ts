@@ -137,6 +137,21 @@ describe('deliverables — situação das etapas', () => {
     expect(getStageView(resent, NOW).status).toBe('AWAITING_REVIEW');
   });
 
+  it('com a nota definitiva, a entrega enviada aparece como avaliada', () => {
+    const sent = { ...open, versions: [version(31, 1)] };
+    const graded = new Set([sent.stage.id]);
+
+    expect(getStageView(sent, NOW, true)).toMatchObject({
+      status: 'EVALUATED',
+      canSubmit: false,
+      action: { label: 'Consultar envio' },
+    });
+    expect(getProjectMetrics([sent], NOW, graded)[0]).toEqual({
+      value: '1 de 1',
+      label: 'entregas avaliadas',
+    });
+  });
+
   it('sem envio e com prazo encerrado, a etapa fica não entregue', () => {
     const missed = stage(5, '2027-03-01T03:00:00Z', '2027-04-01T02:59:00Z');
     expect(getStageView(missed, NOW)).toMatchObject({ status: 'NOT_DELIVERED', canSubmit: false });
@@ -172,9 +187,9 @@ describe('deliverables — situação das etapas', () => {
 });
 
 describe('deliverables — indicadores', () => {
-  it('conta aprovadas, ajustes e o prazo da etapa atual', () => {
+  it('conta avaliadas, ajustes e o prazo da etapa atual', () => {
     expect(getProjectMetrics(items, NOW)).toEqual([
-      { value: '1 de 4', label: 'entregas aprovadas' },
+      { value: '1 de 4', label: 'entregas avaliadas' },
       { value: '1 ajuste', label: 'aguardando reenvio até 23/04' },
       { value: '15/05', label: 'prazo de Etapa 3' },
     ]);

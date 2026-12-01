@@ -1,3 +1,4 @@
+import { NoOpenEdition } from '../components/NoOpenEdition';
 import type { ReactNode } from 'react';
 import {
   EditionHero,
@@ -65,6 +66,7 @@ export function PublicHomePage() {
   return (
     <div className={`page-flush ${styles.page}`}>
       <SectionState query={currentEdition} label="a edição vigente">
+        {currentEdition.data === null && <NoOpenEdition />}
         {currentEdition.data && (
           <EditionHero
             edition={currentEdition.data.edition}

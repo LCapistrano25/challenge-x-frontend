@@ -56,6 +56,17 @@ describe('summarize e byPriority', () => {
     expect(summarize(byPriority(items)).next?.project.id).toBe(3);
   });
 
+  it('conta projetos, não etapas, e ignora o que equipe inativa não pode entregar', () => {
+    const inactive = { team_status: 'DISQUALIFIED' as const };
+    const rows = [
+      make(1, 'SUBMITTED', 'FINALIZED'),
+      make(1, 'NOT_SUBMITTED', 'NOT_STARTED', { stage: { id: 8, name: 'Final', order: 4 } }),
+      make(2, 'NOT_SUBMITTED', 'NOT_STARTED', inactive),
+    ];
+
+    expect(summarize(rows)).toMatchObject({ projects: 2, evaluable: 2, progress: 50 });
+  });
+
   it('lista vazia não quebra', () => {
     expect(summarize([])).toMatchObject({ total: 0, progress: 0, next: null });
   });

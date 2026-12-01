@@ -70,7 +70,7 @@ export function TeacherHomePage() {
       <dl className={styles.summary}>
         <div className={`${styles.card} ${styles.total}`}>
           <dt>Projetos nos cursos vinculados</dt>
-          <dd>{summary.total}</dd>
+          <dd>{summary.projects}</dd>
         </div>
         <div className={`${styles.card} ${styles.pending}`}>
           <dt>Entregas que faltam avaliar</dt>
@@ -131,8 +131,8 @@ export function TeacherHomePage() {
           <div className={styles.priorityText}>
             <p>
               {summary.pending === 1
-                ? '1 projeto aguarda sua avaliação.'
-                : `${summary.pending} projetos aguardam sua avaliação.`}
+                ? '1 entrega aguarda sua avaliação.'
+                : `${summary.pending} entregas aguardam sua avaliação.`}
             </p>
             <p>
               Comece pelo {summary.next.project.title}, da {summary.next.team.name}. Os materiais já

@@ -138,6 +138,7 @@ export function FindTeamPage() {
           <CreateTeamCard
             studentName={user?.name}
             maxMembers={dashboard.data?.max_members}
+            minMembers={dashboard.data?.min_members}
             disabled={blocked}
             onCreated={() => navigate('/academico/equipe')}
           />

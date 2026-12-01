@@ -10,6 +10,7 @@ import {
   formatDateAtTime,
   formatDateBR,
   getStageView,
+  gradedStageIds,
   stagePosition,
   type CanvasContent,
   type Project,
@@ -150,6 +151,12 @@ function blockedMessage(item: StageDeliverable, view: StageView) {
       text: `O envio fica disponível a partir de ${formatDateAtTime(item.stage.starts_at)}. Consulte as orientações pela lista de entregas.`,
     };
   }
+  if (view.status === 'EVALUATED') {
+    return {
+      title: 'Esta entrega já foi avaliada',
+      text: 'A nota e o parecer estão em Notas.',
+    };
+  }
   if (view.status === 'APPROVED') {
     return {
       title: 'Esta entrega já foi aprovada',
@@ -180,9 +187,9 @@ function SubmitDeliveryContent({
   const [closedByApi, setClosedByApi] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const view = getStageView(item);
+  const view = getStageView(item, undefined, gradedStageIds(dashboard.stages).has(item.stage.id));
   const inactiveTeam = team.status !== 'ACTIVE';
-  const blocked = inactiveTeam || closedByApi || !view.canSubmit;
+  const blocked = inactiveTeam || !dashboard.is_leader || closedByApi || !view.canSubmit;
   const position = stagePosition(items, item.stage.id);
   const leader = findLeader(team);
   const isLeader = dashboard.is_leader;
@@ -293,9 +300,14 @@ function SubmitDeliveryContent({
         title: 'Equipe sem permissão de envio',
         text: 'Equipes desclassificadas ou desfeitas não enviam entregas.',
       }
-    : blocked
-      ? blockedMessage(item, closedByApi ? { ...view, status: 'NOT_DELIVERED' } : view)
-      : null;
+    : !isLeader
+      ? {
+          title: 'Somente a liderança envia',
+          text: `Peça a ${leader?.student.name ?? 'quem lidera a equipe'} para enviar o material.`,
+        }
+      : blocked
+        ? blockedMessage(item, closedByApi ? { ...view, status: 'NOT_DELIVERED' } : view)
+        : null;
 
   return (
     <DeliveryPage>

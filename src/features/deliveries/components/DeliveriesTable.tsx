@@ -6,6 +6,7 @@ import {
   STATUS_NOTE,
   deliveryPath,
   deliveryStatus,
+  isBlockedByTeam,
   rowKey,
 } from '../lib/delivery-view';
 import type { TeacherProjectRow } from '../types';
@@ -35,10 +36,7 @@ export function DeliveriesTable({ deliveries, total }: DeliveriesTableProps) {
           {deliveries.map((row) => {
             const status = deliveryStatus(row);
             const action = ACTION_LABEL[status];
-            const blocked =
-              status === 'PENDING_EVALUATION' && row.team_status !== 'ACTIVE'
-                ? row.team_status
-                : undefined;
+            const blocked = isBlockedByTeam(row) ? row.team_status : undefined;
             return (
               <TableRow
                 key={rowKey(row)}
@@ -55,7 +53,7 @@ export function DeliveriesTable({ deliveries, total }: DeliveriesTableProps) {
                 </TableCell>
                 <TableCell>
                   <StatusBadge status={status} />
-                  <span className={styles.meta}>{STATUS_NOTE[status]}</span>
+                  {!blocked && <span className={styles.meta}>{STATUS_NOTE[status]}</span>}
                 </TableCell>
                 <TableCell>
                   {blocked ? (
@@ -79,7 +77,7 @@ export function DeliveriesTable({ deliveries, total }: DeliveriesTableProps) {
         </TableBody>
       </Table>
       <p className={styles.count}>
-        Exibindo {deliveries.length} de {total} projetos • Ordenados por prioridade de avaliação
+        Exibindo {deliveries.length} de {total} entregas • Ordenados por prioridade de avaliação
       </p>
     </div>
   );

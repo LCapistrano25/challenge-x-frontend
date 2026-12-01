@@ -78,7 +78,7 @@ export function TeamStatusCards({
         icon={<IconChatOutline />}
         title="Pendências"
         value={pendingActions}
-        description={plural(pendingActions, 'solicitação pendente', 'solicitações pendentes')}
+        description={plural(pendingActions, 'ação pendente', 'ações pendentes')}
       />
       <StatCard
         icon={<IconEventBusy />}

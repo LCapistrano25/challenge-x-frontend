@@ -146,7 +146,9 @@ export function CriteriaRubricsPage() {
     const changes = planCriterionLink(
       criterionId!,
       { stageId: editingRow?.stage?.id ?? null, maxScore: editingRow?.maxScore ?? null },
-      { stageId: Number(values.stageId), maxScore: parsePoints(values.maxScore)! },
+      values.stageId
+        ? { stageId: Number(values.stageId), maxScore: parsePoints(values.maxScore)! }
+        : null,
       stageCriteria,
     );
     try {
@@ -348,8 +350,8 @@ export function CriteriaRubricsPage() {
                     onChange={(event) => update('name', event.target.value)}
                   />
                   <Select
-                    label="Etapa *"
-                    placeholder="Selecione a etapa"
+                    label="Etapa"
+                    placeholder="Sem etapa por enquanto"
                     options={scoredStages.map((stage) => ({
                       value: String(stage.id),
                       label: stage.name,
@@ -359,7 +361,7 @@ export function CriteriaRubricsPage() {
                     onChange={(event) => update('stageId', event.target.value)}
                   />
                   <TextField
-                    label="Pontuação máxima *"
+                    label="Pontuação máxima"
                     placeholder="0,0"
                     inputMode="decimal"
                     value={values.maxScore}

@@ -15,6 +15,17 @@ const valid = {
   inviteEmails: 'ana@universidade.edu.br',
 };
 
+describe('validateCreateTeam — mínimo da edição', () => {
+  it('exige convites para chegar ao mínimo de integrantes (líder + convidados)', () => {
+    const one = { name: 'Alfa', inviteEmails: 'a@aluno.edu.br' };
+
+    expect(validateCreateTeam(one, 5, 3).inviteEmails).toBe(
+      'Convide ao menos 2 estudantes para criar a equipe.',
+    );
+    expect(validateCreateTeam({ ...one, inviteEmails: 'a@x.br, b@x.br' }, 5, 3)).toEqual({});
+  });
+});
+
 describe('validateCreateTeam', () => {
   it('aceita um formulário completo', () => {
     expect(validateCreateTeam(valid)).toEqual({});

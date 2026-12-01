@@ -286,3 +286,47 @@ describe('Avaliação da entrega: navegação a partir do painel', () => {
     ).toBeInTheDocument();
   });
 });
+
+describe('Avaliação da entrega: rascunho e recusas', () => {
+  it('salva rascunho com o que já foi preenchido', async () => {
+    let body: unknown;
+    server.use(
+      mswHttp.put('*/api/projects/41/stages/22/evaluation', async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({});
+      }),
+    );
+    await renderTeacher('/professor/projetos/41/etapas/22');
+    await screen.findByText('Rascunho');
+    fireEvent.change(score(CRITERIA[0]!), { target: { value: '1,5' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar rascunho' }));
+
+    await waitFor(() => expect(body).toMatchObject({ status: 'DRAFT' }));
+    expect((body as { items: unknown[] }).items).toHaveLength(1);
+  });
+
+  it('mostra o motivo quando o prazo da equipe ainda está aberto', async () => {
+    server.use(
+      mswHttp.put('*/api/projects/41/stages/22/evaluation', () =>
+        HttpResponse.json(
+          {
+            error: {
+              code: 'validation_error',
+              message: 'Dados inválidos.',
+              details: { stage: ['O prazo de entrega da equipe ainda está aberto.'] },
+            },
+          },
+          { status: 400 },
+        ),
+      ),
+    );
+    await renderTeacher('/professor/projetos/41/etapas/22');
+    await screen.findByText('Rascunho');
+    fillScores(['1', '1', '1', '1']);
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar avaliação' }));
+
+    expect(
+      await screen.findByText('O prazo de entrega da equipe ainda está aberto.'),
+    ).toBeInTheDocument();
+  });
+});

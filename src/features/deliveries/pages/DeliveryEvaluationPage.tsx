@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom';
 import { isStructuredItem, formatDeadline, useProjectDeliverables } from '@/features/projects';
 import { getApiError } from '@/shared/lib/api-error';
 import { usePageHeader } from '@/shared/lib/page-header';
-import { Alert, Button, ButtonLink, IconCheckCircle, Spinner, Textarea } from '@/shared/ui';
+import { Alert, Button, ButtonLink, IconCheckCircle, Spinner, Textarea, notify } from '@/shared/ui';
 import { EvaluationRubric } from '../components/EvaluationRubric';
 import { StatusBadge } from '../components/StatusBadge';
 import { SubmittedMaterial } from '../components/SubmittedMaterial';
@@ -109,25 +109,36 @@ export function DeliveryEvaluationPage() {
     setErrors((current) => ({ ...current, [criterionId]: '' }));
   }
 
-  async function handlePublish(event: SyntheticEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function save(status: 'DRAFT' | 'FINALIZED') {
     setSubmitError(null);
     const found = validateScores(data!.criteria, values);
+    // Rascunho aceita critério em branco, mas não nota inválida.
+    if (status === 'DRAFT') {
+      for (const key of Object.keys(found)) if (!values[key]?.trim()) delete found[key];
+    }
     setErrors(found);
     if (Object.keys(found).length > 0) return;
 
     try {
-      await publish.mutateAsync(toEvaluationWrite(data!.criteria, values, feedback));
-      setView('published');
+      await publish.mutateAsync(toEvaluationWrite(data!.criteria, values, feedback, status));
+      if (status === 'DRAFT') notify.success('Rascunho salvo.');
+      else setView('published');
     } catch (err) {
       const apiError = getApiError(err);
-      const details = apiError?.details as { team?: unknown } | null | undefined;
+      const details = apiError?.details as { team?: unknown; stage?: string[] } | null | undefined;
       setSubmitError(
         details?.team
           ? 'A equipe está desclassificada ou desfeita e não pode ser avaliada.'
-          : (apiError?.message ?? 'Não foi possível publicar a avaliação. Tente novamente.'),
+          : (details?.stage?.[0] ??
+              apiError?.message ??
+              'Não foi possível salvar a avaliação. Tente novamente.'),
       );
     }
+  }
+
+  function handlePublish(event: SyntheticEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void save('FINALIZED');
   }
 
   return (
@@ -209,9 +220,18 @@ export function DeliveryEvaluationPage() {
                 Voltar ao painel
               </ButtonLink>
               {!readOnly && (
-                <Button type="submit" loading={publish.isPending}>
-                  {publish.isPending ? 'Publicando…' : 'Publicar avaliação'}
-                </Button>
+                <>
+                  <Button
+                    variant="secondary"
+                    disabled={publish.isPending}
+                    onClick={() => void save('DRAFT')}
+                  >
+                    Salvar rascunho
+                  </Button>
+                  <Button type="submit" loading={publish.isPending}>
+                    {publish.isPending ? 'Publicando…' : 'Publicar avaliação'}
+                  </Button>
+                </>
               )}
             </div>
           </form>
