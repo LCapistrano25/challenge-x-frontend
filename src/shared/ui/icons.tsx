@@ -41,6 +41,14 @@ export const IconClipboard = make(
   </>,
   'IconClipboard',
 );
+export const IconChecklist = make(
+  <>
+    <rect x="5" y="4" width="14" height="17" rx="2" />
+    <path d="M9 4V3h6v1" />
+    <path d="m9 14 2 2 4-4" />
+  </>,
+  'IconChecklist',
+);
 export const IconArchive = make(
   <>
     <rect x="3" y="4" width="18" height="5" rx="1" />

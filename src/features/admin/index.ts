@@ -1,5 +1,6 @@
 export { AdminDashboardPage } from './pages/AdminDashboardPage';
 export { CoursesTeachersPage } from './pages/CoursesTeachersPage';
+export { PrepareEditionPage } from './pages/PrepareEditionPage';
 export { OdsChallengesPage } from './pages/OdsChallengesPage';
 export { CriteriaRubricsPage } from './pages/CriteriaRubricsPage';
 export { RubricsPage } from './pages/RubricsPage';
