@@ -3,6 +3,7 @@ export { MyTeamPage } from './pages/MyTeamPage';
 export { MemberObservationsPage } from './pages/MemberObservationsPage';
 export { LeadershipApprovalPage } from './pages/LeadershipApprovalPage';
 export { TeamStatusCards } from './components/TeamStatusCards';
+export { InactiveTeamAlert } from './components/InactiveTeamAlert';
 export { TeamMembersCard } from './components/TeamMembersCard';
 export {
   InvitationsCard,

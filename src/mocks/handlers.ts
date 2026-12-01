@@ -89,6 +89,7 @@ import type {
   StageCriteriaItem,
 } from '@/features/admin';
 import { buildFinalistsMock, resetFinalists } from './fixtures/finalists';
+import { adminCatalogHandlers, resetCatalogMock } from './fixtures/admin-catalog';
 import { adminFinalPhaseHandlers, resetFinalPhaseMock } from './fixtures/admin-final-phase';
 import type { MemberNoteCreate } from '@/features/evaluations';
 import { adminOpsHandlers, resetAdminOpsMock } from './admin-ops';
@@ -712,12 +713,7 @@ export const handlers = [
       .filter((team) => team.available_slots > 0)
       .filter((team) => {
         if (!search) return true;
-        const text = [
-          team.name,
-          team.code,
-          team.description ?? '',
-          ...team.courses.map((c) => c.name),
-        ]
+        const text = [team.name, team.code, ...team.courses.map((c) => c.name)]
           .map(normalize)
           .join(' ');
         return (
@@ -767,8 +763,11 @@ export const handlers = [
       name,
       code: `DX27-${String(id).slice(-4)}`,
       status: 'ACTIVE',
-      qualification: null,
+      situation: null,
       disqualification_reason: null,
+      disqualified_at: null,
+      disqualified_by: null,
+      disqualified_by_name: null,
       members: [
         {
           id: nextId++,
@@ -846,9 +845,11 @@ export const handlers = [
         name: team.name,
         code: team.code,
         status: 'ACTIVE',
-        qualification: null,
+        situation: null,
         disqualification_reason: null,
-        description: team.description ?? null,
+        disqualified_at: null,
+        disqualified_by: null,
+        disqualified_by_name: null,
         members: [
           {
             id: nextId++,
@@ -927,10 +928,20 @@ export const handlers = [
       ),
     );
   }),
+  http.get('*/api/teams/:teamId/invitable-students', ({ params, request }) => {
+    const found = viewerTeam(params.teamId, { leader: true });
+    if ('error' in found) return found.error;
+    const search = normalize(new URL(request.url).searchParams.get('search') ?? '');
+    if (search.length < 3) return setupValidationError('search', 'Digite ao menos 3 letras.');
+    const results = [
+      { id: 42, name: 'Maria Souza', course: { id: 1, name: 'Engenharia de Software' } },
+    ].filter((student) => normalize(student.name).includes(search));
+    return HttpResponse.json({ count: results.length, next: null, previous: null, results });
+  }),
   http.post('*/api/teams/:teamId/invitations', async ({ params, request }) => {
     const found = viewerTeam(params.teamId, { leader: true });
     if ('error' in found) return found.error;
-    const body = (await request.json()) as { email?: string; student_id?: string };
+    const body = (await request.json()) as { email?: string; student_id?: number };
     const email = body.email?.trim().toLowerCase();
     if (!email && !body.student_id) {
       return HttpResponse.json(
@@ -949,7 +960,7 @@ export const handlers = [
     }
     if (
       teamInvitations.some(
-        (i) => i.team.id === found.team.id && i.status === 'PENDING' && i.invited_email === email,
+        (i) => i.team.id === found.team.id && i.status === 'PENDING' && i.student.name === email,
       )
     ) {
       return apiError(
@@ -962,10 +973,11 @@ export const handlers = [
       id: nextId++,
       team: teamRef(found.team),
       student: { user_id: String(nextId), name: email ?? 'Estudante convidado' },
-      invited_email: email ?? null,
       status: 'PENDING',
       created_at: new Date().toISOString(),
       responded_at: null,
+      leader: null,
+      expires_at: null,
     };
     teamInvitations = [invitation, ...teamInvitations];
     return HttpResponse.json(invitation, { status: 201 });
@@ -1721,6 +1733,55 @@ export const handlers = [
     );
     return HttpResponse.json(updated);
   }),
+  http.delete('*/api/admin/criteria/:criterionId', ({ params }) => {
+    const id = Number(params.criterionId);
+    const existing = evaluationSetup.criteria.find((c) => c.id === id);
+    if (!existing) return adminOnly() ?? apiError(404, 'not_found', 'Critério não encontrado.');
+    const denied = adminOnly() ?? frozenEdition(existing.edition_id);
+    if (denied) return denied;
+    if (Object.values(evaluationSetup.links).some((l) => l.some((i) => i.criterion_id === id))) {
+      return apiError(409, 'criterion_linked_to_stage', 'Critério vinculado a uma etapa.');
+    }
+    evaluationSetup.criteria = evaluationSetup.criteria.filter((c) => c.id !== id);
+    return new HttpResponse(null, { status: 204 });
+  }),
+  // shortcut: os dados simulados não guardam histórico nem avaliações para retificar; testar essas
+  // telas contra o backend, ou gravar os ajustes aqui se o modo simulado precisar deles.
+  ...[
+    '*/api/admin/stages/:stageId/deadline-extensions',
+    '*/api/admin/teams/:teamId/deadline-extensions',
+    '*/api/admin/projects/:projectId/evaluations',
+    '*/api/admin/evaluations/:evaluationId/rectifications',
+  ].map((path) => http.get(path, () => adminOnly() ?? HttpResponse.json([]))),
+  http.post('*/api/admin/stages/:stageId/deadline-extensions', async ({ params, request }) => {
+    const denied = adminOnly();
+    if (denied) return denied;
+    const existing = evaluationSetup.stages.find((s) => s.id === Number(params.stageId));
+    if (!existing) return apiError(404, 'not_found', 'Etapa não encontrada.');
+    const body = (await request.json()) as Partial<Stage> & { reason: string };
+    evaluationSetup.stages = evaluationSetup.stages.map((s) =>
+      s.id === existing.id
+        ? {
+            ...s,
+            ends_at: body.ends_at ?? s.ends_at,
+            evaluation_ends_at: body.evaluation_ends_at ?? s.evaluation_ends_at,
+          }
+        : s,
+    );
+    return HttpResponse.json(
+      { id: nextSetupId++, stage_id: existing.id, ...body },
+      { status: 201 },
+    );
+  }),
+  http.post('*/api/admin/teams/:teamId/deadline-extensions', async ({ params, request }) => {
+    const denied = adminOnly();
+    if (denied) return denied;
+    const body = (await request.json()) as object;
+    return HttpResponse.json(
+      { id: nextSetupId++, team_id: Number(params.teamId), ...body },
+      { status: 201 },
+    );
+  }),
   // --- Avaliadores externos (task #24) ---
   http.get('*/api/admin/editions/:editionId/evaluators', ({ params }) => {
     const denied = adminOnly();
@@ -1836,7 +1897,7 @@ export const handlers = [
       ),
     );
   }),
-  http.get('*/api/admin/courses', () => adminOnly() ?? HttpResponse.json(ADMIN_COURSES)),
+  ...adminCatalogHandlers(adminOnly),
 
   ...adminEditionHandlers({ setup: () => evaluationSetup, courses, deny: adminOnly }),
   ...adminTeacherHandlers({ courses, deny: adminOnly }),
@@ -1851,6 +1912,7 @@ export function resetMockSession() {
   resetTeacherMock();
   resetFinalists();
   resetFinalPhaseMock();
+  resetCatalogMock();
   resetAdminTeamsMock();
   for (const email of Object.keys(users)) delete users[email];
   Object.assign(users, structuredClone(initialUsers));

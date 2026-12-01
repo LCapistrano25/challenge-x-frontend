@@ -102,9 +102,7 @@ describe('AcademicHomePage', () => {
     );
 
     expect(await screen.findByText('Raízes do Futuro')).toBeInTheDocument();
-    expect(
-      screen.getByText('Convidou você · Agronomia e Engenharia de Software'),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Líder · Agronomia e Engenharia de Software')).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Aceitar convite da equipe Cidade em Rede' }),
     ).toBeInTheDocument();
@@ -152,6 +150,31 @@ describe('AcademicHomePage', () => {
     renderPage();
 
     expect(await screen.findByText('Sua equipe ainda está incompleta.')).toBeInTheDocument();
+  });
+
+  it('avisa a equipe desclassificada e esconde o que depende dela estar ativa', async () => {
+    const dashboard = buildStudentDashboard();
+    server.use(
+      http.get('*/api/me/dashboard', () =>
+        HttpResponse.json({
+          ...dashboard,
+          team: {
+            ...dashboard.team,
+            status: 'DISQUALIFIED',
+            disqualification_reason: 'Descumpriu o edital.',
+          },
+          incomplete_requirements: ['MIN_MEMBERS'],
+        }),
+      ),
+    );
+    renderPage();
+
+    expect(await screen.findByText('Equipe desclassificada')).toBeInTheDocument();
+    expect(screen.getByText(/Descumpriu o edital\./)).toBeInTheDocument();
+    expect(screen.queryByText('Sua equipe ainda está incompleta.')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('list', { name: 'Situação da formação da equipe' }),
+    ).not.toBeInTheDocument();
   });
 
   it('isola o erro de uma seção sem derrubar a página', async () => {

@@ -6,16 +6,15 @@ import { UsersTab } from '../components/UsersTab';
 
 const TABS: { value: string; label: string; kind: AdminUserKind }[] = [
   { value: 'alunos', label: 'Alunos', kind: 'students' },
-  { value: 'professores', label: 'Professores', kind: 'teachers' },
   { value: 'avaliadores', label: 'Avaliadores externos', kind: 'external-evaluators' },
 ];
 
-/** Usuários da plataforma por perfil (GET/PATCH /api/admin/{students|teachers|external-evaluators}). */
+/**
+ * Usuários por perfil (GET/PATCH /api/admin/{students|external-evaluators}).
+ * Professores ficam em /admin/professores, que também cuida dos vínculos com cursos.
+ */
 export function UsersPage() {
-  usePageHeader(
-    'Usuários',
-    'Consulte, edite e ative ou desative alunos, professores e avaliadores.',
-  );
+  usePageHeader('Usuários', 'Consulte, edite e ative ou desative alunos e avaliadores externos.');
   const [params, setParams] = useSearchParams();
   const tab = TABS.some((t) => t.value === params.get('aba')) ? params.get('aba')! : 'alunos';
 

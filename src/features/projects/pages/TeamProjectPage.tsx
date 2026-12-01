@@ -6,6 +6,7 @@ import {
   useStudentDashboard,
   type StudentDashboard,
   type Team,
+  InactiveTeamAlert,
 } from '@/features/teams';
 import { usePageHeader } from '@/shared/lib/page-header';
 import { toTimelineSteps } from '@/shared/lib/stage-timeline';
@@ -116,9 +117,12 @@ export function TeamProjectPage() {
 
   if (!project.data || isProjectIncomplete(project.data)) {
     // O líder segue para o cadastro (task #12); os demais aguardam a liderança.
-    if (isLeader) return <Navigate to="/academico/projeto/novo" replace />;
+    if (isLeader && team.status === 'ACTIVE') {
+      return <Navigate to="/academico/projeto/novo" replace />;
+    }
     return (
       <div className={`page-flush ${styles.page}`}>
+        {team.status !== 'ACTIVE' && <InactiveTeamAlert team={team} />}
         <EmptyState
           title="O projeto da equipe ainda não foi cadastrado"
           description="A liderança cadastra o projeto. Depois disso, as etapas e as entregas aparecem aqui."
@@ -150,15 +154,18 @@ function TeamProjectContent({ dashboard, team, project, isLeader }: TeamProjectC
   const deliverables = useProjectDeliverables(project.id);
   const items = deliverables.data ?? [];
   const timeline = dashboard.stages.map((item) => item.stage);
+  const active = team.status === 'ACTIVE';
   const teamLine = `${team.name} · ${describeMembersBadge(team.members.length)}`;
 
   return (
     <div className={`page-flush ${styles.page}`}>
+      {!active && <InactiveTeamAlert team={team} />}
+
       <div className={styles.summaryRow}>
         <ProjectSummaryCard
           project={project}
           memberNames={team.members.map((member) => member.student.name)}
-          editHref={isLeader ? EDIT_PROJECT_PATH : undefined}
+          editHref={isLeader && active ? EDIT_PROJECT_PATH : undefined}
         />
         <ProjectInfoCard
           project={project}
@@ -174,7 +181,7 @@ function TeamProjectContent({ dashboard, team, project, isLeader }: TeamProjectC
       ) : deliverables.isError && !deliverables.data ? (
         <LoadError what="as entregas por etapa" onRetry={() => void deliverables.refetch()} />
       ) : (
-        <StageDeliveryList items={items} submitHref={submitDeliveryPath} />
+        <StageDeliveryList items={items} submitHref={active ? submitDeliveryPath : undefined} />
       )}
 
       {timeline.length > 0 && (

@@ -99,6 +99,7 @@ export function buildTeacherProjects(): Paginated<TeacherProjectRow> {
     const mine = evaluations.get(base.project.id);
     return {
       ...base,
+      team_status: 'ACTIVE' as const,
       stage: TEACHER_STAGE,
       evaluation_count: mine?.status === 'FINALIZED' ? 1 : 0,
       min_evaluations: 2,

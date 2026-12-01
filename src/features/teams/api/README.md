@@ -34,7 +34,8 @@ A tela tem três visões, decididas por `StudentDashboard.is_leader` e pela pres
 | ------------------------ | ------------------------------------------------------------- | ------------------------- |
 | Equipe, papel e prazo    | `GET /api/me/dashboard`                                       | proposta (P-23)           |
 | Integrantes              | `GET /api/teams/{team_id}` (`teamsGet`)                       | confirmada                |
-| Convidar estudante       | `POST /api/teams/{team_id}/invitations` (`{ email }`)         | confirmada                |
+| Buscar estudante         | `GET /api/teams/{team_id}/invitable-students?search=`         | confirmada                |
+| Convidar estudante       | `POST /api/teams/{team_id}/invitations` (`student_id`/e-mail) | confirmada                |
 | Convites enviados        | `GET /api/teams/{team_id}/invitations?status=PENDING`         | confirmada                |
 | Solicitações recebidas   | `GET /api/teams/{team_id}/join-requests?status=PENDING`       | confirmada                |
 | Aprovar / Recusar        | `POST /api/join-requests/{id}/respond` (`APPROVED/REJECTED`)  | confirmada                |
@@ -42,7 +43,7 @@ A tela tem três visões, decididas por `StudentDashboard.is_leader` e pela pres
 | Sair da equipe           | `POST /api/teams/{team_id}/leave`                             | proposta (P-25)           |
 | Solicitar liderança      | `POST /api/teams/{team_id}/leadership-requests`               | confirmada                |
 | Solicitação de liderança | `GET /api/teams/{team_id}/leadership-requests`                | confirmada                |
-| Editar informações       | `PATCH /api/teams/{team_id}` (`name`, `description`)          | **proposta — não existe** |
+| Editar informações       | `PATCH /api/teams/{team_id}` (`name`)                         | **proposta — não existe** |
 | Remover integrante       | `DELETE /api/teams/{team_id}/members/{member_id}`             | **proposta — não existe** |
 | Cancelar convite         | `POST /api/invitations/{invitation_id}/cancel`                | **proposta — não existe** |
 
@@ -51,9 +52,8 @@ A tela tem três visões, decididas por `StudentDashboard.is_leader` e pela pres
 1. **Editar equipe** — `PATCH /api/teams/{team_id}` só para o LEADER, com as regras de `TeamCreate` (409 `team_name_taken`).
 2. **Remover integrante** — `DELETE /api/teams/{team_id}/members/{member_id}` só para o LEADER e durante a formação; encerra o vínculo (`left_at`, `active=false`) como a saída do RF26. Não remove o próprio líder (400).
 3. **Cancelar convite** — `InvitationStatus` já tem `CANCELLED`, mas não há rota. Sugestão: `POST /api/invitations/{id}/cancel`, 409 `invitation_not_pending`.
-4. **`Team.description`** — a apresentação enviada no cadastro aparece no cartão da equipe.
-5. **`Team.previous_leader`** (`{ name }`) — para o aviso "Ana Maria saiu da equipe sem transferir a liderança". Sem ele, a tela usa "O líder anterior".
-6. **`JoinRequest.message`** — a mensagem do aluno ("Quero contribuir com…") exibida em "Pendências".
+4. `Team.description`, `Team.previous_leader` e `JoinRequest.message`: o back-end respondeu que não entram
+   (issue challenge-x-api#338); a tela deixou de usá-los.
 
 ### Regras da tela
 
@@ -80,11 +80,7 @@ Tela: Figma › 03 - Acadêmico › "Home — sem equipe" (551:11696), rota `/ac
 | Cancelar solicitação                    | `POST /api/join-requests/{id}/cancel`           | **proposta**        |
 | Notificações                            | `GET /api/notifications`                        | confirmada          |
 
-### Propostas
+### Dados do convite
 
-1. **Resumo da equipe no convite** — o cartão do Figma mostra quem convidou, os cursos da equipe e as vagas
-   ("Marina Rocha · Convidou você · Agronomia e tecnologia", "2 vagas"). Hoje `Invitation` só traz o `TeamRef`.
-   Sugestão: incluir `invited_by` (`{ name, course }`), `team_courses` e `available_slots` na resposta de
-   `GET /api/me/invitations`. Sem esses campos, o cartão mostra só o nome da equipe.
-2. **`Invitation.expires_at`** — validade do convite ("Expira em 15/03"). Enquanto não existir, o front usa o fim da
-   etapa `FORMATION` (convites pendentes são cancelados ao fim da formação).
+O contrato traz `Invitation.leader` (`{ name, course }`) e `expires_at`. Cursos da equipe e vagas não vêm no
+convite: o front os busca em `GET /api/teams?search=<código>`; equipe lotada fica sem esses dados.

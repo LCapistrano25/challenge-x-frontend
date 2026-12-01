@@ -174,10 +174,20 @@ const MY_TEAM_ERROR: Record<string, string> = {
   leadership_request_pending_exists: 'Já existe uma solicitação de liderança pendente.',
   edition_closed: 'A edição está encerrada e não pode ser alterada.',
   team_disqualified: 'A equipe está desclassificada.',
+  challenge_not_selected: 'Escolha o desafio do projeto antes de pedir a liderança.',
+  not_team_leader: 'Somente o líder da equipe pode fazer isso.',
 };
 
 export function describeMyTeamError(error: unknown, fallback: string) {
   const code = getApiError(error)?.code;
   if (code && MY_TEAM_ERROR[code]) return MY_TEAM_ERROR[code];
   return describeTeamError(error, fallback);
+}
+
+/** Convite: o 404 diz respeito ao estudante convidado, não à equipe. */
+export function describeInviteError(error: unknown) {
+  if (getApiError(error)?.code === 'not_found') {
+    return 'Estudante não encontrado, inativo ou sem e-mail confirmado.';
+  }
+  return describeMyTeamError(error, 'Não foi possível enviar o convite.');
 }

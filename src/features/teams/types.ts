@@ -7,7 +7,14 @@ import type { CourseSummary, EditionSummary, SdgSummary, StageSchedule } from '@
 
 export type MemberRole = 'LEADER' | 'MEMBER';
 export type TeamStatus = 'ACTIVE' | 'DISQUALIFIED' | 'DISBANDED';
-export type TeamQualification = 'QUALIFIED' | 'NOT_QUALIFIED';
+/** Apurada no encerramento da formação (RF51). */
+export type TeamSituation = 'COMPLETE' | 'INCOMPLETE' | 'REQUIREMENTS_NOT_MET';
+
+/** TeamLeader — líder ativo da equipe. */
+export interface TeamLeader {
+  name: string;
+  course: CourseSummary;
+}
 
 /** TeamMember (somente vínculos ativos). */
 export interface TeamMember {
@@ -28,22 +35,16 @@ export interface Team {
   name: string;
   code: string;
   status: TeamStatus;
-  qualification: TeamQualification | null;
+  situation: TeamSituation | null;
   disqualification_reason: string | null;
+  disqualified_at: string | null;
+  disqualified_by: number | null;
+  /** Preenchido só para o administrador. */
+  disqualified_by_name: string | null;
   formation_extended_until?: string | null;
   members: TeamMember[];
   created_at: string;
   updated_at: string;
-  /**
-   * PROPOSTA (ainda não está no openapi): apresentação da equipe, a mesma enviada no cadastro
-   * (TeamCreate.description). O Figma mostra o texto no cartão de "Minha equipe".
-   */
-  description?: string | null;
-  /**
-   * PROPOSTA (ainda não está no openapi): último líder, quando a equipe está sem líder ativo.
-   * O Figma mostra "Ana Maria saiu da equipe sem transferir a liderança".
-   */
-  previous_leader?: { name: string } | null;
 }
 
 export type IncompleteRequirement =
@@ -91,11 +92,9 @@ export interface StudentDashboard {
   project: DashboardProject | null;
   stages: DashboardStage[];
   pending_actions: PendingAction[];
-  /**
-   * PROPOSTA (ainda não está no openapi): limite de integrantes da edição, hoje só em
-   * Edition.max_members (admin). Necessário para o card "Vagas" do Figma.
-   */
-  max_members?: number | null;
+  /** Limites de integrantes da edição vigente. */
+  min_members: number | null;
+  max_members: number | null;
 }
 
 /* --- Formação de equipe (task #10): /api/teams, /api/me/join-requests --- */
@@ -123,10 +122,7 @@ export interface TeamListing {
   member_count: number;
   available_slots: number;
   courses: CourseSummary[];
-  /** PROPOSTA: apresentação exibida no cartão ("Soluções digitais para…"). */
-  description?: string | null;
-  /** PROPOSTA: líder exibido no cartão (nome e curso). */
-  leader?: { name: string; course: CourseSummary } | null;
+  leader: TeamLeader | null;
 }
 
 export type RequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
@@ -143,8 +139,6 @@ export interface JoinRequest {
   status: RequestStatus;
   created_at: string;
   responded_at: string | null;
-  /** PROPOSTA (ainda não está no openapi): mensagem do aluno ao solicitar entrada. */
-  message?: string | null;
 }
 
 /** Parâmetros de GET /api/teams (Search, Page, PageSize). */
@@ -165,27 +159,29 @@ export interface UserSummary {
 }
 
 /** InvitationCreate — informe exatamente um entre student_id e email institucional. */
-export type InvitationCreate = { student_id: string } | { email: string };
+export type InvitationCreate = { student_id: number } | { email: string };
+
+/** InvitableStudent — sem e-mail, matrícula ou período (LGPD). */
+export interface InvitableStudent {
+  id: number;
+  name: string;
+  course: { id: number; name: string };
+}
 
 /** Invitation — convite enviado pela equipe. */
 export interface Invitation {
   id: number;
   team: TeamRef;
   student: UserSummary;
-  invited_email: string | null;
   status: InvitationStatus;
   created_at: string;
   responded_at: string | null;
-  /**
-   * PROPOSTA (GET /api/me/invitations): quem convidou e um resumo da equipe, para o aluno
-   * decidir na Home ("Marina Rocha · Convidou você · Agronomia e tecnologia", "2 vagas").
-   * Hoje o Invitation só traz o TeamRef.
-   */
-  invited_by?: { name: string; course?: CourseSummary | null } | null;
+  leader: TeamLeader | null;
+  /** Prazo para responder; só em convite PENDING. */
+  expires_at: string | null;
+  /** Fora do contrato: preenchidos no front a partir de GET /api/teams?search={código}. */
   team_courses?: CourseSummary[];
   available_slots?: number | null;
-  /** PROPOSTA: fim da validade do convite (convites PENDING expiram com a formação). */
-  expires_at?: string | null;
 }
 
 /** InvitationResponse — POST /api/invitations/{id}/respond */
@@ -209,17 +205,9 @@ export interface LeadershipRequest {
   decision_justification: string | null;
   created_at: string;
   decided_at: string | null;
-  /**
-   * PROPOSTA (ainda não está no openapi): contexto exibido no Figma "Aprovação de Liderança"
-   * (projeto, curso, etapa, líder atual, motivo e o anexo de comunicação de saída). Confirmar
-   * com o back-end antes de depender destes campos.
-   */
+  /** Fora do contrato: preenchidos no front a partir de GET /api/teacher/projects. */
   project?: { id: number; title: string } | null;
   course?: string | null;
-  stage_label?: string | null;
-  current_leader?: UserSummary | null;
-  reason?: string | null;
-  attachment?: { name: string; size_label: string; description: string } | null;
 }
 
 /** LeadershipDecision — POST /api/leadership-requests/{id}/decide (RF28, RF40). */
@@ -238,17 +226,6 @@ export interface MemberNote {
   author: UserSummary;
   text: string;
   created_at: string;
-  /**
-   * PROPOSTA (ainda não está no openapi): contexto exibido no Figma "Observações sobre
-   * Integrantes" (equipe, projeto, curso, semestre, etapa, resumo e o papel do autor à época).
-   */
-  team?: { id: number; name: string } | null;
-  project?: string | null;
-  course?: string | null;
-  semester?: string | null;
-  stage_label?: string | null;
-  summary?: string | null;
-  author_role_label?: string | null;
 }
 
 /**
@@ -259,6 +236,7 @@ export interface MemberNote {
 export interface TeacherProjectRow {
   project: { id: number; title: string };
   team: TeamRef;
+  team_status: TeamStatus;
   challenge_course: { id: number; name: string; slug: string };
   stage: { id: number; name: string; position: number } | null;
   deliverable_status: DeliverableStatus | null;

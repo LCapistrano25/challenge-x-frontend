@@ -118,7 +118,7 @@ export function InvitationsCard({
           {invitations.map((invitation, index) => {
             const slots = describeInvitationSlots(invitation);
             const busy = busyInvitationId === invitation.id;
-            const inviter = invitation.invited_by?.name ?? invitation.team.name;
+            const inviter = invitation.leader?.name ?? invitation.team.name;
             return (
               <li key={invitation.id} className={styles.invitation}>
                 <div className={styles.invitationHeader}>

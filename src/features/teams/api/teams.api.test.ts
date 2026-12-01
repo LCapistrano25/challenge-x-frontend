@@ -88,7 +88,6 @@ describe('teams.api (API simulada)', () => {
           member_count: 2,
           available_slots: 4,
           courses: [],
-          description: null,
           leader: null,
         },
       ],

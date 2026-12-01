@@ -1,3 +1,5 @@
+import { http as mswHttp, HttpResponse } from 'msw';
+import { server } from '@/mocks/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -59,7 +61,11 @@ describe('LeadershipApprovalPage — professor', () => {
     expect(list.getByText('Solicitante: Lucas Matos')).toBeInTheDocument();
     expect(list.getByText('Solicitante: João Almeida')).toBeInTheDocument();
 
-    expect(detail().getByText('Equipe Aurora • Portal de Extensão')).toBeInTheDocument();
+    // Projeto e curso vêm de /api/teacher/projects: a solicitação não os traz.
+    expect(await detail().findByText('Equipe Aurora • Portal de Extensão')).toBeInTheDocument();
+    expect(detail().getByText('Sistemas de Informação')).toBeInTheDocument();
+    expect(detail().getByText('Sem líder ativo')).toBeInTheDocument();
+    expect(screen.queryByText(/Abrir anexo|Motivo:/)).not.toBeInTheDocument();
     expect(detail().getByText('Justificativa do solicitante')).toBeInTheDocument();
   });
 
@@ -85,5 +91,37 @@ describe('LeadershipApprovalPage — professor', () => {
     await waitFor(() =>
       expect(screen.getByText('Exibindo 2 de 2 solicitações pendentes')).toBeInTheDocument(),
     );
+  });
+
+  it('mostra o pedido cancelado como encerrado, não como rejeitado', async () => {
+    server.use(
+      mswHttp.get('*/api/teacher/leadership-requests', () =>
+        HttpResponse.json({
+          count: 1,
+          next: null,
+          previous: null,
+          results: [
+            {
+              id: 5,
+              team: { id: 12, name: 'Equipe Aurora', code: 'DXA7K2' },
+              requester: { user_id: '1', name: 'Lucas Matos' },
+              justification: 'Quero assumir.',
+              status: 'CANCELLED',
+              teacher: null,
+              decision_justification: 'Liderança definida pela coordenação.',
+              created_at: '2026-10-08T09:10:00Z',
+              decided_at: null,
+            },
+          ],
+        }),
+      ),
+    );
+    renderPage();
+
+    const result = within(await screen.findByRole('region', { name: 'Resultado da solicitação' }));
+    expect(result.getByText('Cancelada')).toBeInTheDocument();
+    expect(result.getByText(/Liderança definida pela coordenação\./)).toBeInTheDocument();
+    expect(screen.queryByText(/Rejeitada/)).not.toBeInTheDocument();
+    expect(result.queryByRole('button', { name: /Aprovar|Rejeitar/ })).not.toBeInTheDocument();
   });
 });

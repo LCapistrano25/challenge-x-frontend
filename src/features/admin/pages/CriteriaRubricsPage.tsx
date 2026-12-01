@@ -1,5 +1,13 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { Button, EmptyState, Pagination, Select, TextField, notify } from '@/shared/ui';
+import {
+  Button,
+  ConfirmDialog,
+  EmptyState,
+  Pagination,
+  Select,
+  TextField,
+  notify,
+} from '@/shared/ui';
 import {
   EvaluationSections,
   Notice,
@@ -13,6 +21,7 @@ import { useAdminEdition } from '../hooks/useAdminEdition';
 import { useSetupHeader } from '../hooks/useSetupHeader';
 import {
   useCreateCriterion,
+  useDeleteCriterion,
   useEvaluationSetup,
   useSetStageCriteria,
   useUpdateCriterion,
@@ -49,6 +58,8 @@ export function CriteriaRubricsPage() {
   const createCriterion = useCreateCriterion(edition?.id);
   const updateCriterion = useUpdateCriterion();
   const setStageCriteria = useSetStageCriteria();
+  const deleteCriterion = useDeleteCriterion();
+  const [removing, setRemoving] = useState<CriterionRow | null>(null);
 
   const [search, setSearch] = useState('');
   const [stageFilter, setStageFilter] = useState('');
@@ -259,6 +270,20 @@ export function CriteriaRubricsPage() {
                             >
                               Editar
                             </button>
+                            {!row.stage && (
+                              <>
+                                {' '}
+                                <button
+                                  type="button"
+                                  className={styles.link}
+                                  disabled={!editable}
+                                  aria-label={`Excluir ${row.criterion.name}`}
+                                  onClick={() => setRemoving(row)}
+                                >
+                                  Excluir
+                                </button>
+                              </>
+                            )}
                           </td>
                         </tr>
                       ))}
@@ -275,6 +300,29 @@ export function CriteriaRubricsPage() {
               </div>
             )}
           </SetupCard>
+
+          <ConfirmDialog
+            open={removing !== null}
+            onOpenChange={(next) => !next && setRemoving(null)}
+            title="Excluir critério?"
+            description={`${removing?.criterion.name ?? ''} será excluído da edição.`}
+            confirmLabel="Excluir"
+            tone="danger"
+            loading={deleteCriterion.isPending}
+            onConfirm={() => {
+              if (!removing) return;
+              const { id } = removing.criterion;
+              deleteCriterion.mutate(id, {
+                onSuccess: () => {
+                  notify.success('Critério excluído.');
+                  if (mode?.kind === 'edit' && mode.row.criterion.id === id) setMode(null);
+                },
+                onError: (error) =>
+                  notify.error(describeSetupError(error, 'Não foi possível excluir o critério.')),
+                onSettled: () => setRemoving(null),
+              });
+            }}
+          />
 
           {mode && editable && (
             <SetupCard

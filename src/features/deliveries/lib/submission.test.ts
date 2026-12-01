@@ -164,6 +164,25 @@ describe('submission — corpo multipart', () => {
     });
   });
 
+  it('explica quando falta a categoria do projeto', () => {
+    const error = {
+      isAxiosError: true,
+      response: {
+        status: 400,
+        data: {
+          error: {
+            code: 'validation_error',
+            message: 'Dados inválidos.',
+            details: { category: ['Obrigatório.'] },
+          },
+        },
+      },
+    };
+    expect(describeDeliveryError(error)).toBe(
+      'O projeto está sem categoria. O líder precisa escolhê-la antes do envio.',
+    );
+  });
+
   it('usa mensagem genérica para erros fora do contrato', () => {
     expect(describeDeliveryError(new Error('rede'))).toBe(
       'Não foi possível enviar a entrega. Tente novamente.',

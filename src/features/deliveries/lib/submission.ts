@@ -297,6 +297,10 @@ export function describeDeliveryError(error: unknown) {
   const apiError = getApiError(error);
   const known = apiError ? DELIVERY_ERROR[apiError.code] : undefined;
   if (known) return known;
+  const details = apiError?.details as { category?: unknown } | null | undefined;
+  if (details?.category) {
+    return 'O projeto está sem categoria. O líder precisa escolhê-la antes do envio.';
+  }
   if (apiError?.status === 503) {
     return 'Armazenamento de arquivos indisponível no momento. Tente novamente.';
   }

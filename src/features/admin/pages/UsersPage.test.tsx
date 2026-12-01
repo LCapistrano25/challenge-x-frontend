@@ -9,7 +9,7 @@ describe('UsersPage', () => {
   // Professores e avaliadores têm mocks próprios das outras telas; aqui valem os desta.
   beforeEach(() => server.use(...adminOpsHandlers));
 
-  it('lista alunos, filtra por status e troca para a aba de professores', async () => {
+  it('lista alunos, filtra por status e não repete a tela de professores', async () => {
     const user = userEvent.setup();
     renderPage(<UsersPage />, '/admin/usuarios');
 
@@ -21,9 +21,9 @@ describe('UsersPage', () => {
     await waitFor(() => expect(screen.queryByText('Maria Souza')).not.toBeInTheDocument());
     expect(screen.getByText('João Lima')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('tab', { name: 'Professores' }));
-    expect(await screen.findByText('Carla Mendes')).toBeInTheDocument();
-    expect(screen.queryByLabelText('Curso')).not.toBeInTheDocument();
+    // Professores têm tela própria, com os vínculos de cursos.
+    expect(screen.queryByRole('tab', { name: 'Professores' })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('tab')).toHaveLength(2);
   });
 
   it('abre a aba pela URL, edita o avaliador e desativa com confirmação', async () => {

@@ -71,6 +71,19 @@ describe('SubmitDeliveryPage', () => {
     }),
   );
 
+  it('bloqueia o envio de equipe desclassificada', async () => {
+    const dashboard = (await http.get('/api/me/dashboard')).data;
+    server.use(
+      mswHttp.get('*/api/me/dashboard', () =>
+        HttpResponse.json({ ...dashboard, team: { ...dashboard.team, status: 'DISQUALIFIED' } }),
+      ),
+    );
+    renderAt('/academico/projeto/entrega?etapa=23');
+
+    expect(await screen.findByText('Equipe sem permissão de envio')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Enviar entrega/ })).not.toBeInTheDocument();
+  });
+
   it('mostra a etapa, as orientações e valida os campos obrigatórios', async () => {
     const user = userEvent.setup();
     renderAt('/academico/projeto/entrega?etapa=23');

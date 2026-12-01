@@ -12,12 +12,25 @@ export const teacherLeadershipRequestsKey = ['teams', 'teacher', 'leadership-req
 export const teacherProjectsKey = ['teams', 'teacher', 'projects'] as const;
 export const teamMemberNotesKey = (teamId: number) => ['teams', teamId, 'member-notes'] as const;
 
-/** Solicitações de liderança dos cursos do professor (RF40). */
+/** Solicitações de liderança dos cursos do professor (RF40), com projeto e curso da equipe. */
 export function useTeacherLeadershipRequests() {
-  return useQuery({
+  const requests = useQuery({
     queryKey: teacherLeadershipRequestsKey,
     queryFn: () => fetchTeacherLeadershipRequests(),
   });
+  // Contexto opcional: se falhar, a fila continua utilizável sem ele.
+  const projects = useQuery({ queryKey: teacherProjectsKey, queryFn: fetchTeacherProjects });
+  const data = useMemo(
+    () =>
+      requests.data?.map((request) => {
+        const row = projects.data?.find((item) => item.team.id === request.team.id);
+        return row
+          ? { ...request, project: row.project, course: row.challenge_course.name }
+          : request;
+      }),
+    [requests.data, projects.data],
+  );
+  return { ...requests, data };
 }
 
 /** Registra a decisão do professor e recarrega a fila de solicitações. */

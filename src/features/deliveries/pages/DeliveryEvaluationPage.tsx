@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import { useParams } from 'react-router-dom';
-import { formatDeadline, useProjectDeliverables } from '@/features/projects';
+import { isStructuredItem, formatDeadline, useProjectDeliverables } from '@/features/projects';
 import { getApiError } from '@/shared/lib/api-error';
 import { usePageHeader } from '@/shared/lib/page-header';
 import { Alert, Button, ButtonLink, IconCheckCircle, Spinner, Textarea } from '@/shared/ui';
@@ -9,6 +9,7 @@ import { StatusBadge } from '../components/StatusBadge';
 import { SubmittedMaterial } from '../components/SubmittedMaterial';
 import { useSaveStageEvaluation, useStageEvaluation } from '../hooks/useDeliveryEvaluation';
 import {
+  shownVersion,
   formatScore,
   formatTotal,
   initialValues,
@@ -119,8 +120,12 @@ export function DeliveryEvaluationPage() {
       await publish.mutateAsync(toEvaluationWrite(data!.criteria, values, feedback));
       setView('published');
     } catch (err) {
+      const apiError = getApiError(err);
+      const details = apiError?.details as { team?: unknown } | null | undefined;
       setSubmitError(
-        getApiError(err)?.message ?? 'Não foi possível publicar a avaliação. Tente novamente.',
+        details?.team
+          ? 'A equipe está desclassificada ou desfeita e não pode ser avaliada.'
+          : (apiError?.message ?? 'Não foi possível publicar a avaliação. Tente novamente.'),
       );
     }
   }
@@ -142,7 +147,12 @@ export function DeliveryEvaluationPage() {
       {published ? (
         <PublishedSummary form={data} onSeeDetails={() => setView('details')} />
       ) : (
-        <div className={styles.columns}>
+        // Canvas e SWOT precisam da largura toda: a rubrica desce.
+        <div
+          className={
+            shownVersion(stage)?.items.some(isStructuredItem) ? styles.stacked : styles.columns
+          }
+        >
           <SubmittedMaterial
             stage={stage}
             isLoading={deliverables.isLoading}

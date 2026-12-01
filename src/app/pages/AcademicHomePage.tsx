@@ -12,6 +12,7 @@ import {
   usePublicProjects,
 } from '@/features/public-panel';
 import {
+  InactiveTeamAlert,
   InvitationsCard,
   JourneyCard,
   NoTeamStatusCards,
@@ -241,11 +242,15 @@ function TeamHomeSections({
   noticeUrl: string | null;
 }) {
   const team = dashboard.data?.team ?? null;
+  // Equipe inativa não tem formação a completar nem pendências a resolver.
+  const inactive = team !== null && team.status !== 'ACTIVE';
   return (
     <>
       <div className={styles.inset}>
         <SectionState query={dashboard} label="sua equipe">
-          {dashboard.data && dashboard.data.incomplete_requirements.length > 0 && (
+          {inactive && <InactiveTeamAlert team={team} />}
+
+          {!inactive && dashboard.data && dashboard.data.incomplete_requirements.length > 0 && (
             <Alert tone="warning" title="Sua equipe ainda está incompleta.">
               <ul className={styles.requirements}>
                 {dashboard.data.incomplete_requirements.map((requirement) => (
@@ -255,7 +260,7 @@ function TeamHomeSections({
             </Alert>
           )}
 
-          {dashboard.data && team && (
+          {!inactive && dashboard.data && team && (
             <TeamStatusCards
               membersCount={team.members.length}
               maxMembers={dashboard.data.max_members}

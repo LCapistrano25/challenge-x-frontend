@@ -35,6 +35,10 @@ export function DeliveriesTable({ deliveries, total }: DeliveriesTableProps) {
           {deliveries.map((row) => {
             const status = deliveryStatus(row);
             const action = ACTION_LABEL[status];
+            const blocked =
+              status === 'PENDING_EVALUATION' && row.team_status !== 'ACTIVE'
+                ? row.team_status
+                : undefined;
             return (
               <TableRow
                 key={rowKey(row)}
@@ -54,7 +58,11 @@ export function DeliveriesTable({ deliveries, total }: DeliveriesTableProps) {
                   <span className={styles.meta}>{STATUS_NOTE[status]}</span>
                 </TableCell>
                 <TableCell>
-                  {action ? (
+                  {blocked ? (
+                    <span className={styles.meta}>
+                      {blocked === 'DISQUALIFIED' ? 'Equipe desclassificada' : 'Equipe desfeita'}
+                    </span>
+                  ) : action ? (
                     <Link to={deliveryPath(row)} className={styles.action}>
                       {action}
                       <span className="sr-only">

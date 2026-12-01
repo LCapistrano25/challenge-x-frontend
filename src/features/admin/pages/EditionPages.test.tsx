@@ -108,6 +108,15 @@ describe('Administração de edições', () => {
     expect(await screen.findByRole('button', { name: 'Encerrar edição' })).toBeInTheDocument();
   });
 
+  it('limita a equipe a 20 integrantes', async () => {
+    const user = renderAt('/admin/edicoes/7');
+    const max = await screen.findByLabelText(/Máximo de integrantes/);
+    await user.clear(max);
+    await user.type(max, '21');
+    await user.click(screen.getByRole('button', { name: 'Salvar dados' }));
+    expect(screen.getByText('Máximo de 20 integrantes.')).toBeInTheDocument();
+  });
+
   it('categoria com nome repetido mostra erro no campo', async () => {
     const user = renderAt('/admin/edicoes/7');
     await user.click(await screen.findByRole('tab', { name: 'Categorias' }));
@@ -127,7 +136,12 @@ describe('Administração de edições', () => {
     const user = renderAt('/admin/edicoes/3');
     await user.click(await screen.findByRole('button', { name: 'Encerrar edição' }));
     const dialog = screen.getByRole('dialog', { name: 'Encerrar a edição?' });
-    await user.click(within(dialog).getByRole('button', { name: 'Encerrar edição' }));
+    const confirm = within(dialog).getByRole('button', { name: 'Encerrar edição' });
+    // A ação não tem volta: só libera depois de digitar a frase pedida.
+    expect(confirm).toBeDisabled();
+    const field = within(dialog).getByLabelText(/^Digite ENCERRAR/);
+    await user.type(field, field.closest('div')!.textContent!.match(/ENCERRAR \d{4}/)![0]);
+    await user.click(confirm);
     expect(await screen.findByText('Edição encerrada')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Salvar dados' })).toBeDisabled();
   });

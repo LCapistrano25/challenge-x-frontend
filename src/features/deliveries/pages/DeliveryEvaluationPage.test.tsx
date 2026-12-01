@@ -59,6 +59,42 @@ describe('Avaliação da entrega: preencher e publicar', () => {
     expect(screen.getByText('0,0 / 10,0')).toBeInTheDocument();
   });
 
+  it('mostra o conteúdo do Canvas enviado pela equipe', async () => {
+    server.use(
+      mswHttp.get('*/api/projects/41/deliverables', () =>
+        HttpResponse.json([
+          {
+            stage: { id: 22, name: 'Proposta de solução', ends_at: '2030-04-20T23:59:00Z' },
+            fields: [{ id: 5, label: '' }],
+            status: 'SUBMITTED',
+            official_version_id: 1,
+            versions: [
+              {
+                id: 1,
+                number: 1,
+                submitted_by: { user_id: 1, name: 'João Silva' },
+                submitted_at: '2030-04-10T12:00:00Z',
+                notes: null,
+                items: [
+                  {
+                    id: 9,
+                    field_id: 5,
+                    type: 'CANVAS',
+                    content: { value_propositions: 'Regularizar terrenos.' },
+                  },
+                ],
+              },
+            ],
+          },
+        ]),
+      ),
+    );
+    await renderTeacher('/professor/projetos/41/etapas/22');
+
+    const canvas = await screen.findByRole('region', { name: 'Business Model Canvas' });
+    expect(within(canvas).getByText('Regularizar terrenos.')).toBeInTheDocument();
+  });
+
   it('o total acompanha a digitação', async () => {
     await renderTeacher('/professor/projetos/41/etapas/22');
     await screen.findByText('Rascunho');
@@ -87,6 +123,32 @@ describe('Avaliação da entrega: preencher e publicar', () => {
     expect(await screen.findByText('A nota máxima é 2,0.')).toBeInTheDocument();
     expect(screen.getByText('Use um número, ex.: 1,5.')).toBeInTheDocument();
     expect(onPublish).not.toHaveBeenCalled();
+  });
+
+  it('explica a recusa quando a equipe não está mais ativa', async () => {
+    server.use(
+      mswHttp.put('*/api/projects/:projectId/stages/:stageId/evaluation', () =>
+        HttpResponse.json(
+          {
+            error: {
+              code: 'validation_error',
+              message: 'Dados inválidos.',
+              details: { team: ['Equipe inativa.'] },
+            },
+          },
+          { status: 400 },
+        ),
+      ),
+    );
+    await renderTeacher('/professor/projetos/41/etapas/22');
+    await screen.findByText('Rascunho');
+
+    fillScores(['1,5', '2,5', '2', '2']);
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar avaliação' }));
+
+    expect(
+      await screen.findByText('A equipe está desclassificada ou desfeita e não pode ser avaliada.'),
+    ).toBeInTheDocument();
   });
 
   it('publica, confirma e passa a mostrar a entrega como avaliada no painel', async () => {

@@ -4,6 +4,7 @@ export { TeamProjectPage } from './pages/TeamProjectPage';
 export { ProjectSummaryCard } from './components/ProjectSummaryCard';
 export { StageStatusTag } from './components/StageStatusTag';
 export { TeamResponsibleCard } from './components/TeamResponsibleCard';
+export { StructuredContent } from './components/StructuredContent';
 export { useTeamProject, teamProjectKey } from './hooks/useProjectRegistration';
 export { useProjectDeliverables, projectDeliverablesKey } from './hooks/useProjectDeliverables';
 export {
@@ -16,6 +17,7 @@ export {
   formatDeadline,
   formatFileSize,
   getStageView,
+  isStructuredItem,
   parseFormats,
   stagePosition,
 } from './lib/deliverables';

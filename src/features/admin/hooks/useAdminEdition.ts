@@ -49,7 +49,7 @@ function subscribe(listener: () => void) {
 }
 
 /** Edições da administração e a edição em uso nas telas de configuração. */
-export function useAdminEdition() {
+export function useAdminEdition({ preferPublished = false } = {}) {
   const query = useQuery({
     queryKey: adminEditionsKey,
     queryFn: fetchAdminEditions,
@@ -61,7 +61,12 @@ export function useAdminEdition() {
     () => null,
   );
   const editions = query.data ?? [];
-  const edition = editions.find((item) => item.id === selectedId) ?? defaultEdition(editions);
+  // O painel acompanha a edição em andamento enquanto o usuário não escolhe outra.
+  const published = preferPublished
+    ? editions.find((item) => item.status === 'PUBLISHED')
+    : undefined;
+  const edition =
+    editions.find((item) => item.id === selectedId) ?? published ?? defaultEdition(editions);
 
   return {
     editions,

@@ -1,8 +1,8 @@
-import { useState, type ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { isNavItemActive, type NavItem } from '@/app/config/navigation';
 import { BrandLogo, NavIconUser } from '@/app/config/nav-icons';
-import { Avatar, Tooltip } from '@/shared/ui';
+import { Avatar, IconLogout, Tooltip } from '@/shared/ui';
 
 export type SidebarFooter =
   | { label: string; to: string; onClick?: never }
@@ -69,7 +69,7 @@ function WithTooltip({
 
 /**
  * Barra lateral (Figma: "Tab Bar - Acadêmico"). Fechada mostra só os ícones (72px);
- * clicar na logo abre com os rótulos (202px). No celular vira uma barra inferior.
+ * clicar na logo abre com os rótulos (256px). No celular vira uma barra inferior.
  */
 export function Sidebar({ area, nav, footer, drawer }: SidebarProps) {
   const { pathname } = useLocation();
@@ -139,22 +139,27 @@ export function Sidebar({ area, nav, footer, drawer }: SidebarProps) {
         </button>
 
         <nav className="sidebar__nav">
-          {nav.map((item) => (
-            <WithTooltip key={item.to} show={!expanded} label={item.label}>
-              <NavLink
-                to={item.to}
-                end={item.end}
-                // String, não função: o Tooltip (Radix Slot) mescla o className do link.
-                className={
-                  isNavItemActive(item, pathname) ? 'sidebar__link active' : 'sidebar__link'
-                }
-                data-bar={item.mobileBar ? '' : undefined}
-                onClick={closeOnMobile}
-              >
-                <span className="sidebar__icon">{item.icon}</span>
-                <Label>{item.label}</Label>
-              </NavLink>
-            </WithTooltip>
+          {nav.map((item, index) => (
+            <Fragment key={item.to}>
+              {item.group && item.group !== nav[index - 1]?.group && (
+                <p className="sidebar__group">{item.group}</p>
+              )}
+              <WithTooltip show={!expanded} label={item.label}>
+                <NavLink
+                  to={item.to}
+                  end={item.end}
+                  // String, não função: o Tooltip (Radix Slot) mescla o className do link.
+                  className={
+                    isNavItemActive(item, pathname) ? 'sidebar__link active' : 'sidebar__link'
+                  }
+                  data-bar={item.mobileBar ? '' : undefined}
+                  onClick={closeOnMobile}
+                >
+                  <span className="sidebar__icon">{item.icon}</span>
+                  <Label>{item.label}</Label>
+                </NavLink>
+              </WithTooltip>
+            </Fragment>
           ))}
         </nav>
 
@@ -172,8 +177,9 @@ export function Sidebar({ area, nav, footer, drawer }: SidebarProps) {
                   className="sidebar__logout"
                   onClick={footer.onLogout}
                   aria-label={`Sair da conta de ${footer.avatarName}`}
+                  title="Sair"
                 >
-                  Sair
+                  <IconLogout />
                 </button>
               </div>
             ) : (

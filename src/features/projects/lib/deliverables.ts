@@ -1,4 +1,10 @@
-import type { DeliverableField, DeliverableVersion, Project, StageDeliverable } from '../types';
+import type {
+  DeliverableItem,
+  DeliverableField,
+  DeliverableVersion,
+  Project,
+  StageDeliverable,
+} from '../types';
 
 /* --- Datas (todos os horários seguem o horário de Brasília) --- */
 
@@ -284,3 +290,7 @@ export function stagePosition(items: StageDeliverable[], stageId: number) {
   const index = ordered.findIndex((item) => item.stage.id === stageId);
   return { index: index + 1, total: ordered.length };
 }
+
+/** Se o item da entrega é um Canvas ou uma SWOT preenchida na plataforma. */
+export const isStructuredItem = (item: DeliverableItem) =>
+  (item.type === 'CANVAS' || item.type === 'SWOT') && Boolean(item.content);

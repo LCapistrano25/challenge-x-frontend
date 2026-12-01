@@ -1,3 +1,5 @@
+import { http as mswHttp, HttpResponse } from 'msw';
+import { server } from '@/mocks/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -153,6 +155,26 @@ describe('TeamProjectPage — participante', () => {
         'Integrantes podem enviar arquivos. Apenas a liderança pode editar os dados cadastrais do projeto.',
       ),
     ).toBeInTheDocument();
+  });
+});
+
+describe('TeamProjectPage — equipe desclassificada', () => {
+  it('mostra o aviso e não oferece envio nem edição', async () => {
+    await signIn('lider.projeto@exemplo.com');
+    const dashboard = (await http.get('/api/me/dashboard')).data;
+    server.use(
+      mswHttp.get('*/api/me/dashboard', () =>
+        HttpResponse.json({ ...dashboard, team: { ...dashboard.team, status: 'DISQUALIFIED' } }),
+      ),
+    );
+    renderPage();
+
+    expect(await screen.findByText('Equipe desclassificada')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('listitem', { name: 'Protótipo e validação' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Enviar|Atualizar/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Editar projeto' })).not.toBeInTheDocument();
   });
 });
 

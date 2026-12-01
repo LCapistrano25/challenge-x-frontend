@@ -46,16 +46,8 @@ export function useFinalFormActions(editionId: number) {
 export function useResults(editionId: number | undefined) {
   return useQuery({
     queryKey: resultsKey(editionId ?? 0),
-    queryFn: () =>
-      fetchResults(editionId!).catch((error: unknown) => {
-        if (isNotFound(error)) return null;
-        throw error;
-      }),
+    queryFn: () => fetchResults(editionId!),
     enabled: editionId !== undefined,
-    // Sem a consulta no servidor, uma nova busca apagaria o retorno das ações.
-    refetchOnWindowFocus: false,
-    staleTime: Infinity,
-    gcTime: Infinity,
   });
 }
 

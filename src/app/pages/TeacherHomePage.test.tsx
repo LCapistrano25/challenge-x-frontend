@@ -4,6 +4,7 @@ import { http as mswHttp, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { routes } from '@/app/router/routes';
 import { AuthProvider, simulateMicrosoftLogin } from '@/features/auth';
+import { buildTeacherProjects } from '@/mocks/fixtures/teacher-projects';
 import { server } from '@/mocks/server';
 import { http } from '@/shared/lib/http';
 
@@ -49,6 +50,23 @@ describe('Painel de acompanhamento do professor', () => {
     expect(
       screen.getByText(/Comece pelo Portal de Extensão, da Equipe Aurora/),
     ).toBeInTheDocument();
+  });
+
+  it('não oferece avaliação para equipe desclassificada', async () => {
+    const data = buildTeacherProjects();
+    data.results[0]!.team_status = 'DISQUALIFIED';
+    server.use(mswHttp.get('*/api/teacher/projects', () => HttpResponse.json(data)));
+    await renderTeacher();
+    await screen.findByRole('table');
+
+    const first = within(rows()[0]!);
+    expect(await first.findByText('Equipe desclassificada')).toBeInTheDocument();
+    expect(first.queryByRole('link', { name: /Avaliar entrega/ })).not.toBeInTheDocument();
+    // Os contadores e a próxima avaliação também deixam a equipe de fora.
+    expect(screen.getByText('Entregas que faltam avaliar').closest('div')).toHaveTextContent('2');
+    expect(screen.getByText('2 projetos aguardam sua avaliação.')).toBeInTheDocument();
+    expect(screen.getByText('2 de 5 avaliados • 40%')).toBeInTheDocument();
+    expect(screen.queryByText(/Comece pelo Portal de Extensão/)).not.toBeInTheDocument();
   });
 
   it('lista as seis entregas com etapa, status e ação', async () => {

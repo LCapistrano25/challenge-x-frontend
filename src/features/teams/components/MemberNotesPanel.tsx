@@ -40,7 +40,9 @@ export function MemberNotesPanel() {
   }, [notesQuery.data, query]);
 
   const selected = notes.find((n) => n.id === selectedNote) ?? notes[0] ?? null;
-  const stageLabel = notes[0]?.stage_label;
+  // A observação só traz autor, integrante e texto: o contexto é o da equipe escolhida.
+  const teamName = teamsQuery.teams.find((team) => team.id === teamId)?.name;
+  const context = rows.find((row) => row.team.id === teamId);
 
   if (teamsQuery.isLoading) return <Spinner label="Carregando suas equipes…" />;
   if (teamsQuery.isError) {
@@ -123,7 +125,6 @@ export function MemberNotesPanel() {
             <h3 className={styles.listTitle}>Observações registradas</h3>
             <p className={styles.listSubtitle}>
               {notes.length} {notes.length === 1 ? 'registro' : 'registros'}
-              {stageLabel ? ` • ${stageLabel}` : ''}
             </p>
           </div>
 
@@ -155,10 +156,10 @@ export function MemberNotesPanel() {
                         <span className={styles.caption}>{formatShortDate(note.created_at)}</span>
                       </div>
                       <p className={styles.rowMeta}>
-                        {note.team?.name ?? ''}
+                        {teamName ?? ''}
                         {note.author ? ` • Líder: ${note.author.name}` : ''}
                       </p>
-                      {note.summary && <p className={styles.rowMeta}>{note.summary}</p>}
+                      <p className={styles.rowMeta}>{preview(note.text)}</p>
                       <span className={styles.rowLink}>
                         {active ? 'Registro selecionado' : 'Ler observação'}
                       </span>
@@ -171,7 +172,12 @@ export function MemberNotesPanel() {
         </section>
 
         {selected ? (
-          <ConfidentialNote note={selected} />
+          <ConfidentialNote
+            note={selected}
+            teamName={teamName}
+            projectTitle={context?.project.title}
+            courseName={context?.challenge_course.name}
+          />
         ) : (
           <section className={styles.card}>
             <p className={styles.emptyDetail}>
@@ -184,7 +190,25 @@ export function MemberNotesPanel() {
   );
 }
 
-function ConfidentialNote({ note }: { note: MemberNote }) {
+const PREVIEW_LIMIT = 80;
+
+/** Começo do texto para a lista: o contrato não tem resumo. */
+function preview(text: string) {
+  const line = text.split('\n')[0]!.trim();
+  return line.length > PREVIEW_LIMIT ? `${line.slice(0, PREVIEW_LIMIT).trimEnd()}…` : line;
+}
+
+function ConfidentialNote({
+  note,
+  teamName,
+  projectTitle,
+  courseName,
+}: {
+  note: MemberNote;
+  teamName?: string;
+  projectTitle?: string;
+  courseName?: string;
+}) {
   return (
     <section className={`${styles.card} ${styles.detail}`} aria-label="Observação confidencial">
       <div className={styles.detailHead}>
@@ -194,29 +218,20 @@ function ConfidentialNote({ note }: { note: MemberNote }) {
 
       <div>
         <h3 className={styles.detailTitle}>{note.member.name}</h3>
-        {(note.team || note.project) && (
+        {teamName && (
           <p className={styles.detailMeta}>
-            {[note.team?.name, note.project].filter(Boolean).join(' • ')}
+            {[teamName, projectTitle].filter(Boolean).join(' • ')}
           </p>
         )}
-        {(note.course || note.semester) && (
-          <p className={styles.detailMeta}>
-            {[note.course, note.semester ? `Semestre ${note.semester}` : null]
-              .filter(Boolean)
-              .join(' • ')}
-          </p>
-        )}
+        {courseName && <p className={styles.detailMeta}>{courseName}</p>}
       </div>
 
       <div className={styles.decided}>
         <p className={styles.rowMeta}>
           <span className={styles.rowMetaStrong}>Registrado por: {note.author.name}</span>
-          {note.author_role_label ? ` • ${note.author_role_label}` : ''}
+          {' • Líder'}
         </p>
-        <p className={styles.caption}>
-          {formatDateAtHour(note.created_at)}
-          {note.stage_label ? ` • ${note.stage_label}` : ''}
-        </p>
+        <p className={styles.caption}>{formatDateAtHour(note.created_at)}</p>
       </div>
 
       <h4 className={styles.sectionTitle}>Registro do líder</h4>

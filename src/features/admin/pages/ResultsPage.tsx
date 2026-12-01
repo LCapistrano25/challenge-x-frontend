@@ -40,12 +40,12 @@ export function ResultsPage() {
         description="Calcule as notas, escolha os finalistas, monte o pódio e homologue."
       />
       {blocked ??
-        (edition && (
+        (edition && query.data && (
           <Flow
             key={edition.id}
             editionId={edition.id}
             closed={edition.status === 'CLOSED'}
-            data={query.data ?? null}
+            data={query.data}
           />
         ))}
       <SetupFooter edition={edition} />
@@ -53,15 +53,15 @@ export function ResultsPage() {
   );
 }
 
-function emptyRanking(data: EditionResults | null) {
-  if (data?.excluded.length) {
+function emptyRanking(data: EditionResults) {
+  if (data.excluded.length) {
     return {
       title: 'Nenhum projeto entrou no ranking',
       description: 'Veja abaixo o motivo de cada projeto ter ficado de fora.',
     };
   }
   return {
-    title: data ? 'Resultado ainda não calculado' : 'Nada para mostrar ainda',
+    title: 'Resultado ainda não calculado',
     description: 'Calcule o resultado quando as notas das etapas estiverem lançadas.',
   };
 }
@@ -73,26 +73,21 @@ function Flow({
 }: {
   editionId: number;
   closed: boolean;
-  /** `null`: o servidor não tem a consulta e nenhuma ação rodou nesta visita. */
-  data: EditionResults | null;
+  data: EditionResults;
 }) {
   const action = useResultsAction(editionId);
   // Marcações ainda não salvas; `null` = o que o servidor devolveu.
   const [selection, setSelection] = useState<Set<number> | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
-  // Fica verdadeiro quando a consulta respondeu 404 ao abrir a tela.
-  const [unavailable] = useState(data === null);
 
-  const rows = data?.results ?? [];
-  const excluded = data?.excluded ?? [];
-  const approved = Boolean(data?.approved_at);
+  const { results: rows, excluded } = data;
+  const approved = Boolean(data.approved_at);
   const locked = closed || approved || action.isPending;
   const finalists = new Set(rows.filter((r) => r.finalist).map((r) => r.project.id));
   const checked = selection ?? finalists;
   const podium = podiumByCategory(rows);
-  // Sem a consulta, as ações do passo seguinte ficam liberadas e a API decide.
-  const missing = data !== null && rows.length === 0;
+  const missing = rows.length === 0;
 
   async function run(next: ResultsAction) {
     setSubmitError(null);
@@ -113,13 +108,7 @@ function Flow({
 
   return (
     <>
-      {unavailable && (
-        <Notice tone="info" title="Consulta do resultado ainda indisponível">
-          O servidor só devolve o resultado ao executar uma ação. Ao recarregar a página, calcule de
-          novo para vê-lo.
-        </Notice>
-      )}
-      {data?.approved_at && (
+      {data.approved_at && (
         <Notice tone="success" title="Resultado homologado">
           Em {formatDateTime(data.approved_at)}. O resultado não muda mais.
         </Notice>

@@ -8,19 +8,23 @@ import {
   SetupFooter,
   type Crumb,
 } from '../components/setup/SetupParts';
+import { ExtensionDialog } from '../components/ExtensionDialog';
+import { StageExtensionHistory } from '../components/ExtensionHistory';
 import styles from '../components/setup/Setup.module.css';
 import { setupStateView } from '../components/setup/SetupState';
+import { extendStageDeadline } from '../api/deadlines.api';
 import { useAdminEdition } from '../hooks/useAdminEdition';
 import { useSetupHeader } from '../hooks/useSetupHeader';
 import {
   useCreateStage,
   useEvaluationSetup,
   useSetStageCriteria,
+  useStageEdition,
   useUpdateStage,
 } from '../hooks/useEvaluationSetup';
 import { planStageCriteria, sameStageCriteria } from '../lib/criteria';
 import { distributionFormula } from '../lib/distribution';
-import { formatDay, formatPeriod } from '../lib/dates';
+import { endOfDayIso, formatDay, formatPeriod, toDateInput } from '../lib/dates';
 import { isEditionEditable, lockedReason } from '../lib/editions';
 import { describeSetupError } from '../lib/errors';
 import { TOTAL_CENTS, formatPoints, pointsLabel, toCents } from '../lib/score';
@@ -60,7 +64,11 @@ export function StageFormPage() {
   const setup = useEvaluationSetup(edition?.id);
   const stage = editing ? setup.stages.find((item) => String(item.id) === stageId) : undefined;
 
-  const blocked = setupStateView(editionState, setup);
+  const finding = useStageEdition(Number(stageId) || undefined);
+  const blocked = setupStateView(editionState, {
+    ...setup,
+    isLoading: setup.isLoading || (editing && !stage && finding),
+  });
   const savedDays = stage ? stageDays(stage) : null;
   const crumbs = [
     { label: 'Início', to: '/admin' },
@@ -108,7 +116,7 @@ export function StageFormPage() {
   return (
     <StageForm
       // Um formulário novo por etapa (e por edição): o rascunho não passa de uma para outra.
-      key={`${edition.id}-${stage?.id ?? 'nova'}`}
+      key={`${edition.id}-${stage?.id ?? 'nova'}-${stage?.ends_at ?? ''}-${stage?.evaluation_ends_at ?? ''}`}
       edition={edition}
       setup={setup}
       stage={stage}
@@ -144,6 +152,13 @@ function StageForm({ edition, setup, stage, initial, crumbs, description }: Stag
   const [touched, setTouched] = useState<Set<StageFormField>>(new Set());
   const [submitted, setSubmitted] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [extending, setExtending] = useState(false);
+  // Fixado na montagem: o prazo é medido em dias, não precisa acompanhar o relógio.
+  const [openedAt] = useState(() => Date.now());
+  const extendable =
+    stage && edition.status === 'PUBLISHED' && new Date(stage.ends_at).getTime() > openedAt
+      ? stage
+      : null;
 
   const editable = isEditionEditable(edition);
   const scored = isScoredKind(values.kind);
@@ -429,7 +444,36 @@ function StageForm({ edition, setup, stage, initial, crumbs, description }: Stag
             <div className={styles.fields}>{dateFields}</div>
             {chronologyNotice}
             {actions}
+            {extendable && (
+              <div className={styles.buttons}>
+                <Button type="button" variant="secondary" onClick={() => setExtending(true)}>
+                  Adiar prazo da etapa
+                </Button>
+              </div>
+            )}
+            {stage && <StageExtensionHistory stageId={stage.id} />}
           </SetupCard>
+          {extending && extendable && (
+            <ExtensionDialog
+              title="Adiar prazo da etapa"
+              description={`Vale para todas as equipes em ${extendable.name}. Só é possível adiar.`}
+              endLabel="Novo fim das entregas *"
+              confirmLabel="Adiar prazo"
+              successMessage="Prazo da etapa adiado."
+              currentEndDay={toDateInput(extendable.ends_at)}
+              currentEvaluationDay={
+                extendable.scored ? toDateInput(extendable.evaluation_ends_at) : undefined
+              }
+              submit={({ endDay, evaluationDay, reason }) =>
+                extendStageDeadline(extendable.id, {
+                  ends_at: endOfDayIso(endDay),
+                  ...(evaluationDay ? { evaluation_ends_at: endOfDayIso(evaluationDay) } : {}),
+                  reason,
+                })
+              }
+              onClose={() => setExtending(false)}
+            />
+          )}
         </>
       ) : (
         <>

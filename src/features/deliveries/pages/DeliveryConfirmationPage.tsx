@@ -1,4 +1,6 @@
 import {
+  StructuredContent,
+  isStructuredItem,
   EDIT_PROJECT_PATH,
   STAGE_STATUS_LABEL,
   StageStatusTag,
@@ -204,6 +206,14 @@ function ConfirmationContent({
                 </div>
                 <StageStatusTag tone="positive">Entregue</StageStatusTag>
               </div>
+            ))}
+
+            {version.items.filter(isStructuredItem).map((entry) => (
+              <StructuredContent
+                key={entry.id}
+                item={entry}
+                label={item.fields.find((f) => f.id === entry.field_id)?.label}
+              />
             ))}
 
             {links.length > 0 && (

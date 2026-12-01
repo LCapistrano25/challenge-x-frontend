@@ -2,7 +2,7 @@ import { http } from '@/shared/lib/http';
 import type { CourseSummary, EditionSummary, Paginated } from '@/shared/types/api';
 
 /** Segmento da rota de cada perfil gerenciado em /api/admin/{kind}. */
-export type AdminUserKind = 'students' | 'teachers' | 'external-evaluators';
+export type AdminUserKind = 'students' | 'external-evaluators';
 
 interface AdminUserBase {
   user_id: number;
@@ -20,27 +20,21 @@ export interface StudentAdmin extends AdminUserBase {
   term: number;
 }
 
-/** TeacherAdmin */
-export interface TeacherAdmin extends AdminUserBase {
-  courses: { course: CourseSummary; active: boolean }[];
-}
-
 /** ExternalEvaluatorAdmin */
 export interface ExternalEvaluatorAdmin extends AdminUserBase {
   institution: string | null;
   editions: { edition: EditionSummary; course: CourseSummary | null }[];
 }
 
-export type AdminUser = StudentAdmin | TeacherAdmin | ExternalEvaluatorAdmin;
+export type AdminUser = StudentAdmin | ExternalEvaluatorAdmin;
 
-/** StudentAdminUpdate | TeacherAdminUpdate | ExternalEvaluatorAdminUpdate (ao menos um campo). */
+/** StudentAdminUpdate | ExternalEvaluatorAdminUpdate (ao menos um campo). */
 export interface AdminUserUpdate {
   name?: string;
   registration_number?: string;
   course_id?: number;
   term?: number;
   institution?: string | null;
-  courses?: { course_id: number; active: boolean }[];
 }
 
 export interface AdminUsersQuery {
@@ -52,7 +46,7 @@ export interface AdminUsersQuery {
   page_size?: number;
 }
 
-/** GET /api/admin/{students|teachers|external-evaluators} — lista paginada com filtros. */
+/** GET /api/admin/{students|external-evaluators} — lista paginada com filtros. */
 export async function fetchAdminUsers(kind: AdminUserKind, params: AdminUsersQuery) {
   const { data } = await http.get<Paginated<AdminUser>>(`/api/admin/${kind}`, { params });
   return data;

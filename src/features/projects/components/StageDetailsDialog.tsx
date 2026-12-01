@@ -5,33 +5,16 @@ import {
   formatDateAtTime,
   formatDeadline,
   formatFileSize,
+  isStructuredItem,
 } from '../lib/deliverables';
-import type { CanvasContent, StageDeliverable, SwotContent } from '../types';
+import type { StageDeliverable } from '../types';
+import { StructuredContent } from './StructuredContent';
 import styles from './TeamProject.module.css';
 
 export interface StageDetailsDialogProps {
   item: StageDeliverable | null;
   onOpenChange: (open: boolean) => void;
 }
-
-const CANVAS_LABELS: [keyof CanvasContent, string][] = [
-  ['customer_segments', 'Segmentos de clientes'],
-  ['value_propositions', 'Proposta de valor'],
-  ['channels', 'Canais'],
-  ['customer_relationships', 'Relacionamento'],
-  ['revenue_streams', 'Fontes de receita'],
-  ['key_resources', 'Recursos-chave'],
-  ['key_activities', 'Atividades-chave'],
-  ['key_partnerships', 'Parcerias-chave'],
-  ['cost_structure', 'Estrutura de custos'],
-];
-
-const SWOT_LABELS: [keyof SwotContent, string][] = [
-  ['strengths', 'Forças'],
-  ['weaknesses', 'Fraquezas'],
-  ['opportunities', 'Oportunidades'],
-  ['threats', 'Ameaças'],
-];
 
 /**
  * Orientações da etapa e histórico de versões ("Ver detalhes", "Consultar envio" e
@@ -100,23 +83,12 @@ export function StageDetailsDialog({ item, onOpenChange }: StageDetailsDialogPro
                           )}
                           {entry.size_bytes != null && ` · ${formatFileSize(entry.size_bytes)}`}
                         </p>
-                      ) : entry.type === 'CANVAS' && entry.content ? (
-                        <div key={entry.id} className={styles.text}>
-                          {CANVAS_LABELS.map(([key, label]) => (
-                            <p key={key}>
-                              <strong>{label}:</strong> {(entry.content as CanvasContent)[key]}
-                            </p>
-                          ))}
-                        </div>
-                      ) : entry.type === 'SWOT' && entry.content ? (
-                        <div key={entry.id} className={styles.text}>
-                          {SWOT_LABELS.map(([key, label]) => (
-                            <p key={key}>
-                              <strong>{label}:</strong>{' '}
-                              {((entry.content as SwotContent)[key] ?? []).join('; ')}
-                            </p>
-                          ))}
-                        </div>
+                      ) : isStructuredItem(entry) ? (
+                        <StructuredContent
+                          key={entry.id}
+                          item={entry}
+                          label={item.fields.find((f) => f.id === entry.field_id)?.label}
+                        />
                       ) : (
                         entry.link && (
                           <p key={entry.id} className={styles.text}>

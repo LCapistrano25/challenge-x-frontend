@@ -23,10 +23,7 @@ export async function publishFinalForm(editionId: number): Promise<FinalForm> {
   return data;
 }
 
-/**
- * GET …/results — PROPOSTA (docs/pedido-backend-consulta-resultado.md): o contrato ainda não tem
- * a consulta; enquanto o servidor responder 404, a tela mostra só o retorno das ações.
- */
+/** GET …/results — ranking gravado, sem recalcular. */
 export async function fetchResults(editionId: number): Promise<EditionResults> {
   const { data } = await http.get<EditionResults>(`${base(editionId)}/results`);
   return data;

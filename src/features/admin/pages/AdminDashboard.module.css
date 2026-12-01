@@ -4,52 +4,7 @@
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
-  padding: 0 var(--spacing-5) var(--spacing-8);
-}
-
-/* --- Topo: saudação + seletor de edição --- */
-.top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--spacing-4);
-  flex-wrap: wrap;
-}
-
-.greeting {
-  display: grid;
-  gap: var(--spacing-1);
-  min-width: 0;
-}
-
-.hello {
-  margin: 0;
-  font-size: 24px;
-  font-weight: var(--font-weight-bold);
-}
-
-.helloSub {
-  margin: 0;
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-body);
-}
-
-.editionControls {
-  display: grid;
-  gap: var(--spacing-2);
-  justify-items: end;
-  min-width: 16rem;
-}
-
-.editionMeta {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-3);
-}
-
-.date {
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-small);
+  padding: var(--spacing-6) var(--spacing-8) var(--spacing-8);
 }
 
 /* --- Métricas --- */
@@ -237,8 +192,8 @@
 /* --- Inferior: equipes + pendências --- */
 .bottom {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-  gap: var(--spacing-4);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-6);
   align-items: start;
 }
 
@@ -304,17 +259,13 @@
 
 @media (max-width: 40rem) {
   .page {
-    padding: 0 var(--spacing-4) var(--spacing-6);
+    padding: var(--spacing-4) var(--spacing-4) var(--spacing-6);
   }
   .card {
     padding: var(--spacing-5);
   }
   .metrics {
     grid-template-columns: 1fr;
-  }
-  .editionControls {
-    justify-items: start;
-    width: 100%;
   }
   .quickActions :global(.button) {
     flex: 1 1 auto;

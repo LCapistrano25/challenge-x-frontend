@@ -181,7 +181,8 @@ function SubmitDeliveryContent({
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const view = getStageView(item);
-  const blocked = closedByApi || !view.canSubmit;
+  const inactiveTeam = team.status !== 'ACTIVE';
+  const blocked = inactiveTeam || closedByApi || !view.canSubmit;
   const position = stagePosition(items, item.stage.id);
   const leader = findLeader(team);
   const isLeader = dashboard.is_leader;
@@ -287,9 +288,14 @@ function SubmitDeliveryContent({
     });
   }
 
-  const blockedInfo = blocked
-    ? blockedMessage(item, closedByApi ? { ...view, status: 'NOT_DELIVERED' } : view)
-    : null;
+  const blockedInfo = inactiveTeam
+    ? {
+        title: 'Equipe sem permissão de envio',
+        text: 'Equipes desclassificadas ou desfeitas não enviam entregas.',
+      }
+    : blocked
+      ? blockedMessage(item, closedByApi ? { ...view, status: 'NOT_DELIVERED' } : view)
+      : null;
 
   return (
     <DeliveryPage>

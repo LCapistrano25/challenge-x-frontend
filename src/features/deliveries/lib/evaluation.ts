@@ -1,3 +1,4 @@
+import type { StageDeliverable } from '@/features/projects';
 import type { EvaluationCriterion, EvaluationForm, EvaluationWrite } from '../types';
 
 const round2 = (value: number) => Math.round(value * 100) / 100;
@@ -117,3 +118,8 @@ export function formatDateOnly(dateOnly: string): string {
   const [year, month, day] = dateOnly.split('-');
   return `${day}/${month}/${year}`;
 }
+
+/** A versão oficial da entrega ou, sem ela, a última. */
+export const shownVersion = (stage: StageDeliverable | undefined) =>
+  stage?.versions.find((v) => v.id === stage.official_version_id) ??
+  stage?.versions.reduce((last, v) => (v.number > last.number ? v : last), stage.versions[0]!);

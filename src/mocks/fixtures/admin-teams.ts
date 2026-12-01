@@ -219,8 +219,11 @@ export function buildAdminTeam(id: number): Team | null {
     name: seed.name,
     code: seed.code,
     status: disqualified.has(seed.id) ? 'DISQUALIFIED' : 'ACTIVE',
-    qualification: null,
+    situation: null,
     disqualification_reason: disqualified.get(seed.id) ?? null,
+    disqualified_at: null,
+    disqualified_by: null,
+    disqualified_by_name: null,
     members: seed.memberNames.map((name, index) => ({
       id: index + 1,
       student: { user_id: String(900 + index), name, course: { id: 1, name: seed.course } },

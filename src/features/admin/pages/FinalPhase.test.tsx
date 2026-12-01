@@ -169,17 +169,16 @@ describe('ResultsPage', () => {
     expect(await screen.findByText('Nenhum projeto entrou no ranking')).toBeInTheDocument();
   });
 
-  it('avisa quando o servidor ainda não tem a consulta, e mostra o retorno das ações', async () => {
-    const user = userEvent.setup({ delay: null });
+  it('avisa quando não consegue consultar o resultado', async () => {
     server.use(
       mswHttp.get('*/api/admin/editions/:editionId/results', () =>
-        HttpResponse.json({}, { status: 404 }),
+        HttpResponse.json({ error: { code: 'not_found', message: 'x' } }, { status: 404 }),
       ),
     );
     renderPage(<ResultsPage />);
 
-    expect(await screen.findByText('Consulta do resultado ainda indisponível')).toBeInTheDocument();
-    await click(user, 'Calcular resultado');
-    expect(await screen.findByText('Saúde em Rede')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Não foi possível carregar a configuração da edição.'),
+    ).toBeInTheDocument();
   });
 });
