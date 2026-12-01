@@ -76,6 +76,24 @@ ol {
   }
 }
 
+/* Link "pular para o conteúdo": escondido até receber foco pelo teclado. */
+.skip-link {
+  position: fixed;
+  top: var(--spacing-2);
+  left: var(--spacing-2);
+  z-index: 1000;
+  padding: var(--spacing-2) var(--spacing-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-primary);
+  color: var(--color-text-on-primary);
+  font-weight: var(--font-weight-semibold);
+  transform: translateY(-200%);
+}
+
+.skip-link:focus-visible {
+  transform: none;
+}
+
 /* Texto só para leitores de tela. */
 .sr-only {
   position: absolute;

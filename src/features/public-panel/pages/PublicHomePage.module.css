@@ -15,6 +15,7 @@
   font-size: var(--font-size-h3);
   font-weight: var(--font-weight-semibold);
   line-height: 1.4;
+  text-wrap: balance;
 }
 
 .stages {
@@ -33,6 +34,7 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-xl);
   background: var(--color-bg-secondary);
+  font-variant-numeric: tabular-nums;
 }
 
 .projects {
