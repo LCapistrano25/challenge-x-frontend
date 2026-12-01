@@ -191,4 +191,55 @@ describe('Ajustes de etapas, critérios e prazos', () => {
 
     expect(await screen.findByText('Desclassificada em 10/09/2026.')).toBeInTheDocument();
   });
+
+  it('só consulta a equipe de uma edição encerrada', async () => {
+    server.use(
+      mswHttp.get('*/api/teams/9', () =>
+        HttpResponse.json({
+          id: 9,
+          edition_id: 3,
+          name: 'Delta',
+          code: 'D1',
+          status: 'ACTIVE',
+          members: [],
+          disqualification_reason: null,
+        }),
+      ),
+      mswHttp.get('*/api/admin/editions/3', () =>
+        HttpResponse.json({ id: 3, year: 2026, status: 'CLOSED' }),
+      ),
+      mswHttp.get('*/api/teams/9/project', () =>
+        HttpResponse.json({ id: 55, title: 'Projeto Delta', category: null, challenge: null }),
+      ),
+      mswHttp.get('*/api/projects/55/deliverables', () =>
+        HttpResponse.json([{ stage: STAGE, fields: [], status: 'NOT_SUBMITTED', versions: [] }]),
+      ),
+      mswHttp.get('*/api/admin/projects/55/evaluations', () =>
+        HttpResponse.json([
+          {
+            id: 7,
+            stage: STAGE,
+            teacher: { id: 2, name: 'Ana Prado' },
+            finalized_at: '2030-04-22T15:00:00Z',
+            items: [
+              {
+                stage_criterion_id: 1,
+                criterion_name: 'Clareza',
+                points: '8.00',
+                max_score: '10.00',
+              },
+            ],
+          },
+        ]),
+      ),
+    );
+    renderAt('/admin/equipes/9');
+
+    expect(await screen.findByText('Edição encerrada: somente consulta.')).toBeInTheDocument();
+    expect(await screen.findByText('Entrega Preliminar')).toBeInTheDocument();
+    expect(await screen.findByText('Clareza')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Desclassificar equipe' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Prorrogar prazo/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Retificar/ })).not.toBeInTheDocument();
+  });
 });
