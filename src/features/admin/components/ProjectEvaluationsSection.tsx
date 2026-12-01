@@ -22,7 +22,13 @@ const score = (value: string | number) =>
 type Item = AdminEvaluation['items'][number];
 
 /** Avaliações finalizadas do projeto, com a retificação de nota e o histórico (RF14, RF16). */
-export function ProjectEvaluationsSection({ projectId }: { projectId: number }) {
+export function ProjectEvaluationsSection({
+  projectId,
+  readOnly,
+}: {
+  projectId: number;
+  readOnly: boolean;
+}) {
   const { data = [], isError } = useQuery({
     queryKey: ['admin', 'project-evaluations', projectId],
     queryFn: () => fetchProjectEvaluations(projectId),
@@ -38,13 +44,15 @@ export function ProjectEvaluationsSection({ projectId }: { projectId: number }) 
       ) : data.length === 0 ? (
         <p className={teamStyles.cardMeta}>Nenhuma avaliação finalizada.</p>
       ) : (
-        data.map((evaluation) => <Evaluation key={evaluation.id} evaluation={evaluation} />)
+        data.map((evaluation) => (
+          <Evaluation key={evaluation.id} evaluation={evaluation} readOnly={readOnly} />
+        ))
       )}
     </section>
   );
 }
 
-function Evaluation({ evaluation }: { evaluation: AdminEvaluation }) {
+function Evaluation({ evaluation, readOnly }: { evaluation: AdminEvaluation; readOnly: boolean }) {
   const [item, setItem] = useState<Item | null>(null);
   const rectifications = useQuery({
     queryKey: ['admin', 'rectifications', evaluation.id],
@@ -99,14 +107,16 @@ function Evaluation({ evaluation }: { evaluation: AdminEvaluation }) {
                 <span>
                   <strong>{score(row.points)}</strong> de {score(row.max_score)}
                 </span>
-                <Button
-                  size="small"
-                  variant="secondary"
-                  aria-label={`Retificar ${row.criterion_name} de ${teacher.name} em ${stage.name}`}
-                  onClick={() => setItem(row)}
-                >
-                  Retificar
-                </Button>
+                {!readOnly && (
+                  <Button
+                    size="small"
+                    variant="secondary"
+                    aria-label={`Retificar ${row.criterion_name} de ${teacher.name} em ${stage.name}`}
+                    onClick={() => setItem(row)}
+                  >
+                    Retificar
+                  </Button>
+                )}
               </div>
               {changes.length > 0 && (
                 <ul className={history.list}>

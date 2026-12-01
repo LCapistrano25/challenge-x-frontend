@@ -28,6 +28,7 @@ import { ExtensionDialog } from '../components/ExtensionDialog';
 import { ProjectEvaluationsSection } from '../components/ProjectEvaluationsSection';
 import { endOfDayIso, formatDay, toDateInput } from '../lib/dates';
 import { useDisqualifyTeam } from '../hooks/useAdminTeams';
+import { useEdition } from '../hooks/useEditions';
 import {
   SITUATION_LABEL,
   SITUATION_TONE,
@@ -96,6 +97,11 @@ function TeamDetail({ team }: { team: Team }) {
   const [formError, setFormError] = useState<string | null>(null);
 
   const disqualified = team.status === 'DISQUALIFIED';
+  const edition = useEdition(team.edition_id);
+  // Edição encerrada é só consulta (RN33). Enquanto não se sabe, as ações ficam escondidas.
+  const closed = edition.data?.status === 'CLOSED';
+  const readOnly = edition.isPending || closed;
+  const canChange = !disqualified && !readOnly;
   const [extending, setExtending] = useState<{ id: number; name: string; ends_at: string } | null>(
     null,
   );
@@ -141,6 +147,12 @@ function TeamDetail({ team }: { team: Team }) {
         <span aria-hidden="true">/</span>
         <span>Detalhes da equipe</span>
       </nav>
+
+      {closed && (
+        <Alert tone="info" title="Edição encerrada: somente consulta.">
+          Prazos, notas e situação da equipe não podem mais ser alterados.
+        </Alert>
+      )}
       <p className={styles.context}>
         {team.name} • {team.code}
       </p>
@@ -185,7 +197,7 @@ function TeamDetail({ team }: { team: Team }) {
           <p className={styles.description}>Motivo: {team.disqualification_reason}</p>
         )}
 
-        {!disqualified && (
+        {canChange && (
           <div>
             <Button variant="danger" onClick={openDialog}>
               Desclassificar equipe
@@ -236,7 +248,7 @@ function TeamDetail({ team }: { team: Team }) {
                 <TableHeader>Etapa</TableHeader>
                 <TableHeader>Último envio</TableHeader>
                 <TableHeader>Situação</TableHeader>
-                {!disqualified && <TableHeader>Prazo</TableHeader>}
+                {canChange && <TableHeader>Prazo</TableHeader>}
               </TableRow>
             </TableHead>
             <TableBody>
@@ -247,7 +259,7 @@ function TeamDetail({ team }: { team: Team }) {
                     {item.versions[0] ? formatDay(toDateInput(item.versions[0].submitted_at)) : '—'}
                   </TableCell>
                   <TableCell>{DELIVERY_LABEL[item.status]}</TableCell>
-                  {!disqualified && (
+                  {canChange && (
                     <TableCell>
                       <Button
                         size="small"
@@ -271,7 +283,9 @@ function TeamDetail({ team }: { team: Team }) {
         stages={(deliverables.data ?? []).map((item) => item.stage)}
       />
 
-      {project.data && <ProjectEvaluationsSection projectId={project.data.id} />}
+      {project.data && (
+        <ProjectEvaluationsSection projectId={project.data.id} readOnly={readOnly} />
+      )}
 
       <div className={styles.notice}>
         <IconInfo size={20} className={styles.noticeIcon} aria-hidden="true" />
