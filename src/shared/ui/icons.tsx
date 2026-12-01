@@ -113,6 +113,7 @@ export const IconUpload = make(
 );
 export const IconCheck = make(<path d="m5 12.5 4.5 4.5L19 7.5" />, 'IconCheck');
 export const IconClose = make(<path d="M6 6l12 12M18 6 6 18" />, 'IconClose');
+export const IconMenu = make(<path d="M4 6h16M4 12h16M4 18h16" />, 'IconMenu');
 export const IconPlus = make(<path d="M12 5v14M5 12h14" />, 'IconPlus');
 export const IconTrash = make(
   <>
@@ -161,4 +162,38 @@ export const IconCheckCircle = make(
     <path d="m8 12.5 2.7 2.7L16 9.5" />
   </>,
   'IconCheckCircle',
+);
+export const IconUserCheck = make(
+  <>
+    <circle cx="9" cy="8" r="4" />
+    <path d="M2 21a7 7 0 0 1 14 0" />
+    <path d="m16 11 2 2 4-4" />
+  </>,
+  'IconUserCheck',
+);
+export const IconUserPlus = make(
+  <>
+    <circle cx="9" cy="8" r="4" />
+    <path d="M2 21a7 7 0 0 1 14 0" />
+    <path d="M19 8v6M16 11h6" />
+  </>,
+  'IconUserPlus',
+);
+export const IconBoard = make(
+  <>
+    <rect x="3" y="4" width="18" height="16" rx="2" />
+    <path d="M9 4v16M15 4v16" />
+  </>,
+  'IconBoard',
+);
+export const IconFlag = make(
+  <>
+    <path d="M5 22V3" />
+    <path d="M5 4h13l-3 4.5 3 4.5H5" />
+  </>,
+  'IconFlag',
+);
+export const IconLogout = make(
+  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />,
+  'IconLogout',
 );

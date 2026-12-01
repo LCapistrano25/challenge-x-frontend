@@ -1,0 +1,157 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useState, type ReactNode } from 'react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { http } from '@/shared/lib/http';
+import {
+  PageHeaderContentContext,
+  PageHeaderSetterContext,
+  type PageHeaderContent,
+} from '@/shared/lib/page-header';
+import { resetAdminEditionSelection } from '../hooks/useAdminEdition';
+import { EditionDetailPage } from './EditionDetailPage';
+import { EditionsPage } from './EditionsPage';
+import { OdsChallengesPage } from './OdsChallengesPage';
+
+function HeaderProbe({ children }: { children: ReactNode }) {
+  const [content, setContent] = useState<PageHeaderContent | null>(null);
+  return (
+    <PageHeaderSetterContext.Provider value={setContent}>
+      <PageHeaderContentContext.Provider value={content}>
+        {content && (
+          <header>
+            <h1>{content.title}</h1>
+            {content.actions}
+          </header>
+        )}
+        {children}
+      </PageHeaderContentContext.Provider>
+    </PageHeaderSetterContext.Provider>
+  );
+}
+
+function renderAt(path: string) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter initialEntries={[path]}>
+        <HeaderProbe>
+          <Routes>
+            <Route path="/admin/edicoes" element={<EditionsPage />} />
+            <Route path="/admin/edicoes/:editionId" element={<EditionDetailPage />} />
+            <Route path="/admin/ods-desafios" element={<OdsChallengesPage />} />
+          </Routes>
+        </HeaderProbe>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  return userEvent.setup({ delay: null });
+}
+
+describe('Administração de edições', () => {
+  beforeEach(async () => {
+    resetAdminEditionSelection();
+    await http.post('/api/auth/sessions/password', {
+      email: 'admin@exemplo.com',
+      password: '123456',
+    });
+  });
+
+  it('cadastra edição, trata ano/semestre duplicado e abre a página da edição', async () => {
+    const user = renderAt('/admin/edicoes');
+    await screen.findByRole('link', { name: 'Desafio X 2027/1' });
+
+    await user.clear(screen.getByLabelText('Ano *'));
+    await user.type(screen.getByLabelText('Ano *'), '2027');
+    await user.click(screen.getByRole('button', { name: 'Cadastrar edição' }));
+    expect(
+      await screen.findByText('Já existe edição para este ano e semestre.'),
+    ).toBeInTheDocument();
+
+    await user.clear(screen.getByLabelText('Ano *'));
+    await user.type(screen.getByLabelText('Ano *'), '2028');
+    await user.type(screen.getByLabelText('Nome'), 'Desafio X 2028/1');
+    await user.click(screen.getByRole('button', { name: 'Cadastrar edição' }));
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Desafio X 2028/1' }),
+    ).toBeInTheDocument();
+  });
+
+  it('publica a edição e salva as ODS habilitadas', async () => {
+    const user = renderAt('/admin/edicoes/7');
+
+    const ods = await screen.findByLabelText('ODS 4 — Educação de Qualidade');
+    expect(screen.getByLabelText('ODS 9 — Indústria, Inovação e Infraestrutura')).toBeChecked();
+    await user.click(ods);
+    await user.click(screen.getByRole('button', { name: 'Salvar ODS' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Salvar ODS' })).toBeDisabled());
+    expect(ods).toBeChecked();
+
+    expect(screen.getByRole('button', { name: 'Publicar edital' })).toBeDisabled();
+    await user.upload(
+      screen.getByLabelText(/^Edital em PDF/),
+      new File(['texto'], 'edital.pdf', { type: 'application/pdf' }),
+    );
+    expect(await screen.findByText(/não é um PDF válido/)).toBeInTheDocument();
+    await user.upload(
+      screen.getByLabelText(/^Edital em PDF/),
+      new File(['%PDF-1.4'], 'edital.pdf', { type: 'application/pdf' }),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Publicar edital' })).toBeEnabled(),
+    );
+    await user.click(screen.getByRole('button', { name: 'Publicar edital' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Publicar' }));
+    expect(await screen.findByRole('button', { name: 'Encerrar edição' })).toBeInTheDocument();
+  });
+
+  it('limita a equipe a 20 integrantes', async () => {
+    const user = renderAt('/admin/edicoes/7');
+    const max = await screen.findByLabelText(/Máximo de integrantes/);
+    await user.clear(max);
+    await user.type(max, '21');
+    await user.click(screen.getByRole('button', { name: 'Salvar dados' }));
+    expect(screen.getByText('Máximo de 20 integrantes.')).toBeInTheDocument();
+  });
+
+  it('categoria com nome repetido mostra erro no campo', async () => {
+    const user = renderAt('/admin/edicoes/7');
+    await user.click(await screen.findByRole('tab', { name: 'Categorias' }));
+    await user.click(await screen.findByRole('button', { name: 'Nova categoria' }));
+    await user.type(screen.getByLabelText('Nome *'), 'Protótipos e Artefatos');
+    await user.click(screen.getByRole('button', { name: 'Salvar' }));
+    expect(
+      await screen.findByText('Já existe categoria com este nome na edição.'),
+    ).toBeInTheDocument();
+    await user.clear(screen.getByLabelText('Nome *'));
+    await user.type(screen.getByLabelText('Nome *'), 'Software');
+    await user.click(screen.getByRole('button', { name: 'Salvar' }));
+    expect(await screen.findByRole('cell', { name: 'Software' })).toBeInTheDocument();
+  });
+
+  it('encerra a edição publicada após confirmação', async () => {
+    const user = renderAt('/admin/edicoes/3');
+    await user.click(await screen.findByRole('button', { name: 'Encerrar edição' }));
+    const dialog = screen.getByRole('dialog', { name: 'Encerrar a edição?' });
+    const confirm = within(dialog).getByRole('button', { name: 'Encerrar edição' });
+    // A ação não tem volta: só libera depois de digitar a frase pedida.
+    expect(confirm).toBeDisabled();
+    const field = within(dialog).getByLabelText(/^Digite ENCERRAR/);
+    await user.type(field, field.closest('div')!.textContent!.match(/ENCERRAR \d{4}/)![0]);
+    await user.click(confirm);
+    expect(await screen.findByText('Edição encerrada')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Salvar dados' })).toBeDisabled();
+  });
+
+  it('ODS e desafios seguem a "Edição atual" do cabeçalho', async () => {
+    const user = renderAt('/admin/ods-desafios');
+    // Padrão: a edição em configuração (2027).
+    expect(await screen.findByRole('cell', { name: 'Protótipos e Artefatos' })).toBeInTheDocument();
+    expect(screen.getByText('Reduzir o desperdício de água no campus.')).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('Edição atual'), '3');
+    expect(await screen.findByText('Nenhuma categoria cadastrada')).toBeInTheDocument();
+  });
+});

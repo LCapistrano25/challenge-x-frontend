@@ -1,0 +1,158 @@
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  min-width: 0;
+  padding: var(--spacing-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-bg-secondary);
+}
+
+.card:hover {
+  border-color: var(--color-primary);
+}
+
+.card:focus-within {
+  outline: 2px solid var(--color-primary);
+  /* Por dentro: o carrossel corta o que passa da borda. */
+  outline-offset: -2px;
+}
+
+.ods {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  min-width: 0;
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.4;
+}
+
+/* A cor do ODS é só um marcador: o texto escuro garante o contraste. */
+.dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  background: var(--ods-color, var(--color-primary));
+}
+
+.odsText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.35;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.course {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  line-height: 1.4;
+}
+
+.description {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--spacing-2);
+  margin-top: auto;
+  padding-top: var(--spacing-1);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+}
+
+.cta {
+  color: var(--color-primary);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+/* O contorno de foco fica no cartão inteiro (.card:focus-within). */
+.cta:focus-visible {
+  outline: none;
+}
+
+.cta::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-xl);
+}
+
+/* --- Carrossel --- */
+.carousel {
+  display: flex;
+  gap: 0.625rem;
+  overflow-x: auto;
+  margin: 0;
+  padding: 0 0 var(--spacing-3);
+  list-style: none;
+  cursor: grab;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-scrollbar-thumb) var(--color-border);
+}
+
+.carousel::-webkit-scrollbar {
+  height: 8px;
+}
+
+.carousel::-webkit-scrollbar-track {
+  border-radius: var(--radius-full);
+  background: var(--color-border);
+}
+
+.carousel::-webkit-scrollbar-thumb {
+  border-radius: var(--radius-full);
+  background: var(--color-scrollbar-thumb);
+}
+
+/* Arrastando com o mouse: sem seleção de texto e sem "ímã" dos cards. */
+.carousel[data-dragging] {
+  cursor: grabbing;
+  scroll-snap-type: none;
+  user-select: none;
+}
+
+.carousel[data-dragging] a {
+  pointer-events: none;
+}
+
+.carousel > li {
+  display: flex;
+  flex: 0 0 min(26.3125rem, 85%);
+  scroll-snap-align: start;
+}
+
+.carousel > li > .card {
+  flex: 1 1 auto;
+}

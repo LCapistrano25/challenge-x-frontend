@@ -1,8 +1,10 @@
 export { AuthProvider } from './AuthProvider';
 export { useAuth } from './useAuth';
-export { ROLE_HOME } from './roles';
+export { simulateMicrosoftLogin } from './api/auth.api';
+export { hasPendingMicrosoftOAuthState } from './lib/microsoft-oauth';
+export { PROFILE_PATH, ROLE_HOME, ROLE_LABEL, homePathFor, needsProfile } from './roles';
 export { ROLES } from './types';
 export type { Role, User } from './types';
 export { LoginPage } from './pages/LoginPage';
-export { RegisterPage } from './pages/RegisterPage';
-export { ForgotPasswordPage } from './pages/ForgotPasswordPage';
+export { MicrosoftCallbackPage } from './pages/MicrosoftCallbackPage';
+export { CompleteProfilePage } from './pages/CompleteProfilePage';

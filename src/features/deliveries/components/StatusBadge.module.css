@@ -1,0 +1,30 @@
+.badge {
+  display: inline-flex;
+  padding: 5px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  font-size: var(--font-size-caption);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.PENDING_EVALUATION {
+  background: #fff4e5;
+  color: var(--color-text-primary);
+}
+
+.NOT_SUBMITTED {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.NOT_DELIVERED {
+  background: var(--color-danger-soft);
+  color: var(--color-danger-text);
+}
+
+.EVALUATED {
+  background: var(--color-success-soft);
+  color: var(--color-success-text);
+  font-weight: var(--font-weight-semibold);
+}
