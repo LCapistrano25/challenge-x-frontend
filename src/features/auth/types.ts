@@ -8,8 +8,8 @@ export type User = {
   email: string;
   role: Role;
   /**
-   * Só existe para quem entra pela Microsoft (aluno e professor). O back-end devolve
-   * `false` até a pessoa concluir o preenchimento do primeiro acesso. Ausente = completo.
+   * `profile_completed` do SessionResponse (login por senha, Microsoft e `GET /api/auth/me`, #368):
+   * `false` até aluno ou professor concluir o primeiro acesso. Opcional só por causa do mock.
    */
   profileComplete?: boolean;
 };
@@ -17,7 +17,8 @@ export type User = {
 export type LoginInput = { email: string; password: string };
 
 /** Curso do catálogo mantido pela administração. */
-export type Course = { id: string; name: string };
+/** Curso do catálogo mantido pela administração (`PublicCourse`). `termCount`: 8 ou 10 períodos. */
+export type Course = { id: string; name: string; termCount: number };
 
 /** Dados que o aluno informa no primeiro acesso. */
 export type StudentProfileInput = {

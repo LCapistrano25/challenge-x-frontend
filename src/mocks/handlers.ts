@@ -355,11 +355,11 @@ const normalize = (text: string) =>
     .toLowerCase();
 
 const courses = [
-  { id: 1, name: 'Engenharia de Software' },
-  { id: 2, name: 'Ciência da Computação' },
-  { id: 3, name: 'Sistemas de Informação' },
-  { id: 4, name: 'Design Digital' },
-  { id: 5, name: 'Administração' },
+  { id: 1, name: 'Engenharia de Software', term_count: 8 },
+  { id: 2, name: 'Ciência da Computação', term_count: 8 },
+  { id: 3, name: 'Sistemas de Informação', term_count: 8 },
+  { id: 4, name: 'Design Digital', term_count: 8 },
+  { id: 5, name: 'Administração', term_count: 10 },
 ];
 
 let emailDomains = [
