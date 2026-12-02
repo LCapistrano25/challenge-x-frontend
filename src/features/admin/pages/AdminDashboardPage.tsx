@@ -19,7 +19,7 @@ const editionPicker = <EditionPicker preferPublished />;
 export function AdminDashboardPage() {
   const { edition, isLoading, isError, refetch } = useAdminEdition({ preferPublished: true });
   const setup = useEvaluationSetup(edition?.id);
-  const teams = useAdminTeams({ edition_id: edition?.id, page_size: 100 });
+  const teams = useAdminTeams(edition?.id);
   usePageHeader('Painel Administrativo', 'Gestão da edição e acompanhamento geral.', {
     actions: editionPicker,
   });
@@ -56,10 +56,9 @@ export function AdminDashboardPage() {
     );
   }
 
-  // Sem filtro de edição até ela chegar, a lista poderia misturar edições.
-  const rows = teams.data?.results ?? [];
+  const rows = teams.data ?? [];
   const metrics = [
-    { label: 'Equipes', value: teams.data?.count },
+    { label: 'Equipes', value: teams.data?.length },
     {
       label: 'Acadêmicos vinculados',
       value: teams.data && rows.reduce((n, t) => n + t.member_count, 0),
@@ -79,9 +78,7 @@ export function AdminDashboardPage() {
       <dl className={styles.metrics}>
         {metrics.map((metric) => (
           <div key={metric.label} className={styles.metric}>
-            <div className={styles.metricHead}>
-              <dt>{metric.label}</dt>
-            </div>
+            <dt className={styles.metricHead}>{metric.label}</dt>
             <dd className={styles.metricValue}>{metric.value ?? '—'}</dd>
           </div>
         ))}

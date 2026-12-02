@@ -24,13 +24,13 @@ export const useEditions = () =>
 export const useEdition = (id: number) =>
   useQuery({ queryKey: editionKeys.detail(id), queryFn: () => fetchEdition(id) });
 
-/** Aviso "uma edição publicada por vez" (mensagem da API); só vale enquanto a edição está em SETUP. */
-export const usePublishedEditionPending = (edition: { id: number; status: string }) =>
+/** Todas as pendências que impedem publicar (mensagens da API); só vale enquanto a edição está em SETUP. */
+export const usePublicationPendingMessages = (edition: { id: number; status: string }) =>
   useQuery({
     queryKey: editionKeys.part(edition.id, 'publication-readiness'),
     queryFn: () => fetchPublicationReadiness(edition.id),
     enabled: edition.status === 'SETUP',
-    select: (readiness) => readiness.pending.published_edition ?? null,
+    select: (readiness) => Object.values(readiness.pending),
   });
 
 export const useSdgCatalog = () =>

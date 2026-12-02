@@ -1,12 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { disqualifyTeam, fetchAdminTeams, type AdminTeamsQuery } from '../api/teams.api';
+import { disqualifyTeam, fetchAllAdminTeams } from '../api/teams.api';
 import type { TeamDisqualifyInput } from '../types';
 
-export const adminTeamsKey = (params: AdminTeamsQuery) => ['admin', 'teams', params] as const;
+export const adminTeamsKey = (editionId: number | undefined) =>
+  ['admin', 'teams', editionId] as const;
 
-/** Lista de equipes da edição (administração, RF13). */
-export function useAdminTeams(params: AdminTeamsQuery = {}) {
-  return useQuery({ queryKey: adminTeamsKey(params), queryFn: () => fetchAdminTeams(params) });
+/** Todas as equipes da edição (administração, RF13). Espera a edição para não misturar edições. */
+export function useAdminTeams(editionId: number | undefined) {
+  return useQuery({
+    queryKey: adminTeamsKey(editionId),
+    queryFn: () => fetchAllAdminTeams(editionId as number),
+    enabled: editionId !== undefined,
+  });
 }
 
 /** Desclassifica a equipe e recarrega o detalhe e a listagem (RF13). */
