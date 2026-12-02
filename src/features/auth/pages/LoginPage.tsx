@@ -57,6 +57,8 @@ export function LoginPage({ adminOnly = false }: LoginPageProps) {
   // A guarda cai quando a sessão rejeitada sai do cache (ou ao fim de um login que não a derrubou).
   if (!user && passwordSubmitting && !submitting) setPasswordSubmitting(false);
 
+  const showAcademic = mode === 'academic' && !adminOnly;
+
   if (user && !passwordSubmitting) {
     return (
       <Navigate
@@ -111,7 +113,11 @@ export function LoginPage({ adminOnly = false }: LoginPageProps) {
         await logout();
         throw new LoginRuleError('Acesso administrativo não autorizado.');
       }
-      if (!adminOnly && (loggedUser.role === 'STUDENT' || loggedUser.role === 'TEACHER')) {
+      if (
+        !adminOnly &&
+        !env.allowPasswordLoginForAllRoles &&
+        (loggedUser.role === 'STUDENT' || loggedUser.role === 'TEACHER')
+      ) {
         // Defesa extra: o back-end já deve recusar, mas o front não mantém essa sessão.
         sessionDropped = true;
         await logout();
@@ -173,7 +179,7 @@ export function LoginPage({ adminOnly = false }: LoginPageProps) {
         </div>
       )}
 
-      {mode === 'academic' && !adminOnly ? (
+      {showAcademic && (
         <div className={styles.academic}>
           <Button
             type="button"
@@ -192,7 +198,8 @@ export function LoginPage({ adminOnly = false }: LoginPageProps) {
             <MicrosoftMockPicker onPick={handleMockPick} disabled={submitting} />
           )}
         </div>
-      ) : (
+      )}
+      {(!showAcademic || env.allowPasswordLoginForAllRoles) && (
         <form onSubmit={handleSubmit} noValidate>
           <label>
             E-mail
@@ -234,7 +241,7 @@ export function LoginPage({ adminOnly = false }: LoginPageProps) {
             />
             <span>Lembrar de mim</span>
           </label>
-          {error && <p role="alert">{error}</p>}
+          {error && !showAcademic && <p role="alert">{error}</p>}
           <Button type="submit" size="large" fullWidth disabled={submitting}>
             {submitting ? 'Entrando…' : 'Entrar'}
           </Button>
