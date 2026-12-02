@@ -24,6 +24,7 @@ const MESSAGES: Record<string, string> = {
   sdg_in_use: 'A ODS está em uso e não pode ser removida.',
   sdg_number_taken: 'Já existe ODS com este número.',
   criterion_linked_to_stage: 'O critério está vinculado a uma etapa e não pode ser excluído.',
+  edition_not_in_setup: 'A edição já foi publicada e não pode mais ser excluída.',
   edition_not_published: 'Só uma edição publicada permite esta ação.',
   edition_already_closed: 'A edição já foi encerrada.',
   stage_deadline_closed: 'O prazo desta etapa já venceu e não pode mais ser adiado.',

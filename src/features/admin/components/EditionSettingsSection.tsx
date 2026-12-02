@@ -2,8 +2,16 @@ import { useMutation } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { getApiError, getFieldErrors, type ApiError } from '@/shared/lib/api-error';
 import { Alert, Badge, Button, ConfirmDialog, TextField, notify } from '@/shared/ui';
-import { closeEdition, publishEdition, updateEdition, type Edition } from '../api/editions.api';
-import { useInvalidateEdition } from '../hooks/useEditions';
+import { useNavigate } from 'react-router-dom';
+import {
+  closeEdition,
+  deleteEdition,
+  publishEdition,
+  updateEdition,
+  type Edition,
+} from '../api/editions.api';
+import { resetAdminEditionSelection } from '../hooks/useAdminEdition';
+import { useInvalidateEdition, usePublishedEditionPending } from '../hooks/useEditions';
 import { EDITION_STATUS_LABEL, EDITION_STATUS_TONE, formatDateTime } from '../lib/editions';
 import { describeSetupError } from '../lib/errors';
 import { validatePdfFile } from '../lib/pdf';
@@ -14,7 +22,9 @@ import styles from './Admin.module.css';
 function detailLines(details: ApiError['details']): string[] {
   if (!details) return [];
   return Object.entries(details).flatMap(([key, value]) =>
-    Array.isArray(value) ? value.map(String) : [`${key}: ${String(value)}`],
+    Array.isArray(value)
+      ? value.map(String)
+      : [key === 'published_edition' ? String(value) : `${key}: ${String(value)}`],
   );
 }
 
@@ -25,7 +35,9 @@ export function EditionSettingsSection({ edition }: { edition: Edition }) {
   const [minMembers, setMinMembers] = useState(String(edition.min_members));
   const [maxMembers, setMaxMembers] = useState(String(edition.max_members));
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [confirm, setConfirm] = useState<'publish' | 'close' | null>(null);
+  const navigate = useNavigate();
+  const otherPublished = usePublishedEditionPending(edition).data;
+  const [confirm, setConfirm] = useState<'publish' | 'close' | 'delete' | null>(null);
   const [publishError, setPublishError] = useState<ApiError | null>(null);
   const [notice, setNotice] = useState<File | null>(null);
   const [noticeError, setNoticeError] = useState<string | null>(null);
@@ -80,6 +92,22 @@ export function EditionSettingsSection({ edition }: { edition: Edition }) {
     },
   });
 
+  const remove = useMutation({
+    mutationFn: () => deleteEdition(edition.id),
+    onSuccess: () => {
+      resetAdminEditionSelection();
+      notify.success('Edição excluída.');
+      void invalidate();
+      navigate('/admin/edicoes');
+    },
+    onError: (error) => {
+      setConfirm(null);
+      // Publicada por outra pessoa: recarrega a edição, o que esconde o botão.
+      if (getApiError(error)?.code === 'edition_not_in_setup') void invalidate();
+      notify.error(describeSetupError(error, 'Não foi possível excluir a edição.'));
+    },
+  });
+
   async function chooseNotice(file: File | null) {
     const reason = file ? await validatePdfFile(file) : null;
     setNoticeError(reason);
@@ -110,9 +138,14 @@ export function EditionSettingsSection({ edition }: { edition: Edition }) {
             {EDITION_STATUS_LABEL[edition.status]}
           </Badge>
           {edition.status === 'SETUP' && (
-            <Button disabled={!notice} onClick={() => setConfirm('publish')}>
-              Publicar edital
-            </Button>
+            <>
+              <Button variant="danger" onClick={() => setConfirm('delete')}>
+                Excluir edição
+              </Button>
+              <Button disabled={!notice || !!otherPublished} onClick={() => setConfirm('publish')}>
+                Publicar edital
+              </Button>
+            </>
           )}
           {edition.status === 'PUBLISHED' && (
             <Button variant="danger" onClick={() => setConfirm('close')}>
@@ -166,6 +199,12 @@ export function EditionSettingsSection({ edition }: { edition: Edition }) {
             </span>
           )}
         </label>
+      )}
+
+      {otherPublished && (
+        <Alert tone="warning" title="Não é possível publicar agora.">
+          {otherPublished}
+        </Alert>
       )}
 
       {publishError && (
@@ -225,6 +264,17 @@ export function EditionSettingsSection({ edition }: { edition: Edition }) {
         confirmLabel="Publicar"
         loading={publish.isPending}
         onConfirm={() => notice && publish.mutate(notice)}
+      />
+      <ConfirmDialog
+        open={confirm === 'delete'}
+        onOpenChange={(open) => !open && setConfirm(null)}
+        title="Excluir a edição?"
+        description="A exclusão é irreversível e leva junto os desafios, as categorias, os critérios, as etapas, as ODS habilitadas, os avaliadores vinculados e o formulário da final. Os cursos e as ODS do catálogo não são afetados."
+        confirmText={`EXCLUIR ${edition.year}`}
+        confirmLabel="Excluir edição"
+        tone="danger"
+        loading={remove.isPending}
+        onConfirm={() => remove.mutate()}
       />
       <ConfirmDialog
         open={confirm === 'close'}

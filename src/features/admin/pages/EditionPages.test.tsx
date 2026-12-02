@@ -80,7 +80,33 @@ describe('Administração de edições', () => {
     ).toBeInTheDocument();
   });
 
+  it('bloqueia a publicação enquanto outra edição está publicada', async () => {
+    renderAt('/admin/edicoes/7');
+    expect(await screen.findByText(/Encerre a edição publicada/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Publicar edital' })).toBeDisabled();
+  });
+
+  it('exclui a edição em configuração após confirmação e volta para a lista', async () => {
+    const user = renderAt('/admin/edicoes/7');
+    await user.click(await screen.findByRole('button', { name: 'Excluir edição' }));
+    const dialog = screen.getByRole('dialog', { name: 'Excluir a edição?' });
+    const confirm = within(dialog).getByRole('button', { name: 'Excluir edição' });
+    expect(confirm).toBeDisabled();
+    const field = within(dialog).getByLabelText(/^Digite EXCLUIR/);
+    await user.type(field, field.closest('div')!.textContent!.match(/EXCLUIR \d{4}/)![0]);
+    await user.click(confirm);
+    expect(await screen.findByRole('button', { name: 'Cadastrar edição' })).toBeInTheDocument();
+  });
+
+  it('não oferece excluir edição publicada', async () => {
+    renderAt('/admin/edicoes/3');
+    await screen.findByRole('button', { name: 'Encerrar edição' });
+    expect(screen.queryByRole('button', { name: 'Excluir edição' })).not.toBeInTheDocument();
+  });
+
   it('publica a edição e salva as ODS habilitadas', async () => {
+    // Só uma edição fica publicada por vez: encerra a 3 antes de publicar a 7.
+    await http.post('/api/admin/editions/3/close', { confirm: true });
     const user = renderAt('/admin/edicoes/7');
 
     const ods = await screen.findByLabelText('ODS 4 — Educação de Qualidade');

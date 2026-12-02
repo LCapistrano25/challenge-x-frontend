@@ -4,9 +4,9 @@ import { formatPoints } from './score';
 import { stagesTotal, totalSituation } from './stages';
 
 /**
- * O que uma edição precisa para publicar o edital. Repete as regras de
- * `ensure_edition_ready_for_publication` (backend, apps/editions/rules.py) porque o contrato
- * ainda não tem uma rota de prontidão; quando existir, esta função passa a ler a resposta dela.
+ * O que uma edição precisa para publicar o edital. Quem decide é o backend
+ * (`GET .../publication-readiness`, chaves de `publication_pending`): com `pending`, o estado e o
+ * texto dos obrigatórios vêm dele. O cálculo local só dá contagens, dependências e a fase final.
  */
 export type ItemState = 'done' | 'todo' | 'attn' | 'blocked' | 'locked';
 
@@ -40,8 +40,8 @@ export interface ReadinessInput {
   /** Quantidade de critérios vinculados a cada etapa pontuada, por id da etapa. */
   stageCriteria: Map<number, number>;
   rubricsToReview: number;
-  /** Professores ativos e os cursos em que estão ativos. */
-  teachers: { courseIds: number[] }[];
+  /** Pendências da rota de prontidão (só em SETUP); `null` calcula tudo localmente. */
+  pending: Record<string, string> | null;
   evaluators: number;
   finalForm: 'none' | 'draft' | 'published';
 }
@@ -65,12 +65,7 @@ export function computeReadiness(input: ReadinessInput): Readiness {
     (c) =>
       c.active && input.courseIds.includes(c.course.id) && input.enabledSdgIds.includes(c.sdg.id),
   );
-  const needed = Math.max(0, ...scored.map((stage) => stage.min_evaluations));
-  const shortCourses = [
-    ...new Map(validChallenges.map((c) => [c.course.id, c.course.name])).entries(),
-  ].filter(
-    ([courseId]) => input.teachers.filter((t) => t.courseIds.includes(courseId)).length < needed,
-  );
+  const shortTeachers = input.pending?.teachers;
   const total = stagesTotal(stages);
   const situation = totalSituation(total);
   const withoutCriteria = scored.filter((stage) => !input.stageCriteria.get(stage.id));
@@ -91,7 +86,7 @@ export function computeReadiness(input: ReadinessInput): Readiness {
 
   const base: ReadinessItem[] = [
     item(
-      'edition',
+      'team_limits',
       'Dados e limites de equipe',
       limitsOk ? 'done' : 'todo',
       limitsOk
@@ -153,12 +148,10 @@ export function computeReadiness(input: ReadinessInput): Readiness {
       : item(
           'teachers',
           'Professores por curso',
-          shortCourses.length ? 'todo' : 'done',
-          shortCourses.length
-            ? `Vincule ao menos ${plural(needed, 'professor ativo', 'professores ativos')} em: ${shortCourses.map(([, name]) => name).join(', ')}.`
-            : 'Todos os cursos com desafio têm professores ativos suficientes.',
+          shortTeachers ? 'todo' : 'done',
+          shortTeachers ?? 'Todos os cursos com desafio têm professores ativos suficientes.',
           '/admin/professores',
-          shortCourses.length ? 'Vincular' : 'Ver',
+          shortTeachers ? 'Vincular' : 'Ver',
         ),
   ];
 
@@ -187,7 +180,7 @@ export function computeReadiness(input: ReadinessInput): Readiness {
     ),
     scored.length === 0
       ? item(
-          'stageCriteria',
+          'stage_criteria',
           'Critérios por etapa',
           'blocked',
           'Toda etapa pontuada precisa de ao menos um critério.',
@@ -196,7 +189,7 @@ export function computeReadiness(input: ReadinessInput): Readiness {
           { dependsOn: 'Etapas e prazos' },
         )
       : item(
-          'stageCriteria',
+          'stage_criteria',
           'Critérios por etapa',
           withoutCriteria.length ? 'todo' : 'done',
           withoutCriteria.length
@@ -249,7 +242,30 @@ export function computeReadiness(input: ReadinessInput): Readiness {
     ),
   ];
 
+  const { pending } = input;
+  if (pending) {
+    // Pendência do backend sem item local (ex.: `published_edition`) vira linha própria, para o
+    // checklist e a lista do que bloqueia contarem as mesmas coisas.
+    const known = new Set([...base, ...evaluation].map((entry) => entry.key));
+    const extra = Object.entries(pending)
+      .filter(([key]) => !known.has(key))
+      .map(([key, message]) =>
+        key === 'published_edition'
+          ? item(key, 'Edição publicada', 'todo', message, '/admin/edicoes', 'Ver edições')
+          : item(key, 'Pendência', 'todo', message, 'edit', 'Abrir'),
+      );
+    base.unshift(...extra);
+  }
   const required = [...base, ...evaluation].filter((entry) => entry.required);
+  if (pending) {
+    for (const entry of required) {
+      const message = pending[entry.key];
+      if (message) {
+        entry.detail = message;
+        if (entry.state === 'done') entry.state = 'todo';
+      } else if (entry.state !== 'blocked') entry.state = 'done';
+    }
+  }
   const blockers = required
     .filter((entry) => entry.state !== 'done')
     .map((entry) => ({ title: entry.title, text: entry.detail }));
@@ -260,7 +276,7 @@ export function computeReadiness(input: ReadinessInput): Readiness {
       { title: '2 · Avaliação', items: evaluation },
       { title: 'Depois de publicar · fase final', items: final },
     ],
-    done: required.length - blockers.length,
+    done: required.filter((entry) => entry.state === 'done').length,
     total: required.length,
     ready: blockers.length === 0,
     blockers,
