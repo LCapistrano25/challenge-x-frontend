@@ -67,5 +67,11 @@ export default defineConfig([
     files: ['**/*.config.{js,ts}'],
     languageOptions: { globals: globals.node },
   },
+  {
+    // Playwright: o `use` das fixtures não é o hook do React.
+    files: ['e2e/**/*.ts'],
+    languageOptions: { globals: globals.node },
+    rules: { 'react-hooks/rules-of-hooks': 'off' },
+  },
   prettier,
 ]);

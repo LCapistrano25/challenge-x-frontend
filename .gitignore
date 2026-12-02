@@ -22,3 +22,8 @@ npm-debug.log*
 !.vscode/settings.json
 .idea
 .DS_Store
+
+# testes de interface (Playwright)
+e2e/.auth/
+test-results/
+playwright-report/
