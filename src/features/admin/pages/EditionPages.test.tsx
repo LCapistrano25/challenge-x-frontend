@@ -1,8 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http as mswHttp, HttpResponse } from 'msw';
 import { useState, type ReactNode } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { server } from '@/mocks/server';
 import { http } from '@/shared/lib/http';
 import {
   PageHeaderContentContext,
@@ -83,6 +85,24 @@ describe('Administração de edições', () => {
   it('bloqueia a publicação enquanto outra edição está publicada', async () => {
     renderAt('/admin/edicoes/7');
     expect(await screen.findByText(/Encerre a edição publicada/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Publicar edital' })).toBeDisabled();
+  });
+
+  it('lista todas as pendências que impedem publicar, não só a primeira', async () => {
+    const pending = {
+      published_edition: 'Encerre a edição publicada antes de publicar outra.',
+      challenges: 'Cadastre um desafio ativo para curso e ODS ativos.',
+      stages: 'As etapas pontuadas devem somar 10,00 pontos.',
+    };
+    server.use(
+      mswHttp.get('*/api/admin/editions/:id/publication-readiness', () =>
+        HttpResponse.json({ ready: false, pending }),
+      ),
+    );
+    renderAt('/admin/edicoes/7');
+    const alert = (await screen.findByText('Não é possível publicar agora.')).closest('[role]')!;
+    const items = within(alert as HTMLElement).getAllByRole('listitem');
+    expect(items.map((item) => item.textContent)).toEqual(Object.values(pending));
     expect(screen.getByRole('button', { name: 'Publicar edital' })).toBeDisabled();
   });
 
