@@ -150,7 +150,7 @@ function TeamlessHome({
       </div>
 
       <div className={styles.startRow}>
-        <TeamStartCard />
+        <TeamStartCard formationDeadline={formationDeadline} />
         <SectionState query={notifications} label="as notificações">
           <NotificationsCard
             notifications={notifications.data?.results ?? []}

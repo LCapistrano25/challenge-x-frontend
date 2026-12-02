@@ -52,14 +52,15 @@ function LoadError({ what, onRetry }: { what: string; onRetry: () => void }) {
   );
 }
 
-function StageScoreCard({ item }: { item: StageScoreDetail }) {
+/** `position`: a mesma numeração da tela de entrega (1, 2, 3…), não o `order` da API. */
+function StageScoreCard({ item, position }: { item: StageScoreDetail; position: number }) {
   const final = isFinal(item);
   const comments = item.feedback.filter((entry) => entry.comment?.trim());
   return (
     <li className={styles.stage}>
       <div className={styles.stageHeader}>
         <div className={styles.stageName}>
-          <p className={styles.caption}>Etapa {item.stage.order}</p>
+          <p className={styles.caption}>Etapa {position}</p>
           <h3 className={styles.h3}>{item.stage.name}</h3>
         </div>
         <span className={cn(styles.tag, final ? styles.tagPositive : styles.tagNeutral)}>
@@ -226,8 +227,8 @@ export function StudentScoresPage() {
           <p className={styles.text}>Nenhuma etapa pontuada nesta edição até o momento.</p>
         ) : (
           <ul className={styles.stages}>
-            {stages.map((item) => (
-              <StageScoreCard key={item.stage.id} item={item} />
+            {stages.map((item, index) => (
+              <StageScoreCard key={item.stage.id} item={item} position={index + 1} />
             ))}
           </ul>
         )}

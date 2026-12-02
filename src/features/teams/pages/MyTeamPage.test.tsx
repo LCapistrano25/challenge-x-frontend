@@ -305,6 +305,40 @@ describe('MyTeamPage — mudancas-equipes', () => {
     expect(screen.getByRole('button', { name: 'Enviar convite' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Sair da equipe' })).toBeDisabled();
   });
+
+  it('avisa quando a equipe está abaixo do mínimo de integrantes', async () => {
+    auth.user = { id: '1', name: 'Ana Maria', role: 'STUDENT' };
+    const dashboard = buildStudentDashboard();
+    server.use(
+      mswHttp.get('*/api/me/dashboard', () =>
+        HttpResponse.json({
+          ...dashboard,
+          min_members: 3,
+          incomplete_requirements: ['MIN_MEMBERS'],
+        }),
+      ),
+    );
+
+    renderPage();
+
+    const alert = await screen.findByText('Equipe abaixo do mínimo de integrantes');
+    expect(alert.closest('[role]')).toHaveTextContent(/pelo menos 3 integrantes/);
+  });
+
+  it('sem pendência de integrantes, não mostra o aviso', async () => {
+    auth.user = { id: '1', name: 'Ana Maria', role: 'STUDENT' };
+    const dashboard = buildStudentDashboard();
+    server.use(
+      mswHttp.get('*/api/me/dashboard', () =>
+        HttpResponse.json({ ...dashboard, incomplete_requirements: [] }),
+      ),
+    );
+
+    renderPage();
+
+    expect(await screen.findByRole('heading', { name: dashboard.team!.name })).toBeInTheDocument();
+    expect(screen.queryByText('Equipe abaixo do mínimo de integrantes')).not.toBeInTheDocument();
+  });
 });
 
 describe('MyTeamPage — equipe desclassificada', () => {

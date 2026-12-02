@@ -9,8 +9,10 @@ import {
   describeInvitationsCount,
   describeSentRequest,
   describeTeamlessDeadline,
+  hasDeadlinePassed,
+  isInvitationExpired,
 } from '../lib/no-team-home';
-import { formatDayMonth } from '../lib/team-formation';
+import { formatDate, formatDayMonth } from '../lib/team-formation';
 import type { Invitation, JoinRequest } from '../types';
 import { IconChatOutline, IconEventBusy, IconUserCircleFilled } from './icons';
 import { StatCard } from './TeamStatusCards';
@@ -54,7 +56,14 @@ export function NoTeamStatusCards({
 }
 
 /** Figma 551:11762 — "Seu desafio começa com uma equipe". */
-export function TeamStartCard({ className }: { className?: string }) {
+export function TeamStartCard({
+  formationDeadline,
+  className,
+}: {
+  formationDeadline: string | null;
+  className?: string;
+}) {
+  const closed = hasDeadlinePassed(formationDeadline);
   return (
     <section className={cn(styles.card, className)} aria-labelledby="team-start-title">
       <div className={styles.cardHeader}>
@@ -63,21 +72,31 @@ export function TeamStartCard({ className }: { className?: string }) {
         </h2>
         <TeamTag tone="neutral">Sem equipe</TeamTag>
       </div>
-      <p className={styles.text}>
-        Conecte diferentes conhecimentos e transforme uma ideia em projeto. Crie sua equipe ou
-        encontre um grupo que combine com seus interesses.
-      </p>
-      <div className={styles.actions}>
-        <ButtonLink to={CREATE_TEAM_HREF} size="large">
-          Criar minha equipe
-        </ButtonLink>
-        <ButtonLink to={FIND_TEAMS_HREF} variant="secondary" size="large">
-          Encontrar equipes
-        </ButtonLink>
-      </div>
-      <p className={styles.caption}>
-        Você pode participar de apenas uma equipe. O projeto será liberado após sua entrada.
-      </p>
+      {closed && formationDeadline ? (
+        // Depois do prazo não há como criar nem entrar em equipe: nada de botão que leva a um beco.
+        <p className={styles.text}>
+          A formação de equipes desta edição terminou em {formatDate(formationDeadline)}. Se você
+          precisa entrar em uma equipe, fale com a coordenação pelo canal de dúvidas.
+        </p>
+      ) : (
+        <>
+          <p className={styles.text}>
+            Conecte diferentes conhecimentos e transforme uma ideia em projeto. Crie sua equipe ou
+            encontre um grupo que combine com seus interesses.
+          </p>
+          <div className={styles.actions}>
+            <ButtonLink to={CREATE_TEAM_HREF} size="large">
+              Criar minha equipe
+            </ButtonLink>
+            <ButtonLink to={FIND_TEAMS_HREF} variant="secondary" size="large">
+              Encontrar equipes
+            </ButtonLink>
+          </div>
+          <p className={styles.caption}>
+            Você pode participar de apenas uma equipe. O projeto será liberado após sua entrada.
+          </p>
+        </>
+      )}
     </section>
   );
 }
@@ -118,6 +137,7 @@ export function InvitationsCard({
           {invitations.map((invitation, index) => {
             const slots = describeInvitationSlots(invitation);
             const busy = busyInvitationId === invitation.id;
+            const expired = isInvitationExpired(invitation, formationDeadline);
             const inviter = invitation.leader?.name ?? invitation.team.name;
             return (
               <li key={invitation.id} className={styles.invitation}>
@@ -138,25 +158,27 @@ export function InvitationsCard({
                   <span className={styles.caption}>
                     {describeInvitationTiming(invitation, formationDeadline)}
                   </span>
-                  <div className={styles.invitationActions}>
-                    <Button
-                      variant="ghost"
-                      size="large"
-                      disabled={busy}
-                      onClick={() => onRespond(invitation, 'DECLINED')}
-                      aria-label={`Recusar convite da equipe ${invitation.team.name}`}
-                    >
-                      Recusar
-                    </Button>
-                    <Button
-                      size="large"
-                      loading={busy}
-                      onClick={() => onRespond(invitation, 'ACCEPTED')}
-                      aria-label={`Aceitar convite da equipe ${invitation.team.name}`}
-                    >
-                      Aceitar convite
-                    </Button>
-                  </div>
+                  {!expired && (
+                    <div className={styles.invitationActions}>
+                      <Button
+                        variant="ghost"
+                        size="large"
+                        disabled={busy}
+                        onClick={() => onRespond(invitation, 'DECLINED')}
+                        aria-label={`Recusar convite da equipe ${invitation.team.name}`}
+                      >
+                        Recusar
+                      </Button>
+                      <Button
+                        size="large"
+                        loading={busy}
+                        onClick={() => onRespond(invitation, 'ACCEPTED')}
+                        aria-label={`Aceitar convite da equipe ${invitation.team.name}`}
+                      >
+                        Aceitar convite
+                      </Button>
+                    </div>
+                  )}
                 </div>
               </li>
             );
