@@ -26,6 +26,8 @@ export type {
   CriterionCreate,
   Stage,
   StageCreate,
+  DeliverableField,
+  DeliverableFieldWrite,
   StageCriteriaItem,
   StageCriterion,
   StageKind,

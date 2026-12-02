@@ -1,6 +1,5 @@
 import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
-import { useDragScroll } from '@/shared/lib/use-drag-scroll';
 import type { PublicProject } from '../types';
 import styles from './ProjectCard.module.css';
 
@@ -38,12 +37,10 @@ export function ProjectCard({ project, href = `/projetos/${project.id}` }: Proje
   );
 }
 
-/** Lista horizontal com barra de rolagem; arrasta com o mouse ou com o dedo. */
-export function ProjectCarousel({ projects }: { projects: PublicProject[] }) {
-  const ref = useDragScroll<HTMLUListElement>();
-
+/** Destaque das telas iniciais: grade de até 3 colunas. */
+export function ProjectHighlights({ projects }: { projects: PublicProject[] }) {
   return (
-    <ul ref={ref} className={styles.carousel} aria-label="Projetos da edição">
+    <ul className={styles.highlights} aria-label="Projetos da edição">
       {projects.map((project) => (
         <li key={project.id}>
           <ProjectCard project={project} />

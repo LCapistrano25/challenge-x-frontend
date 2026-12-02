@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
 import { cn } from '@/shared/lib/cn';
-import { Badge } from '@/shared/ui';
 import type { NewsItem } from '../types';
 import styles from './PublicContent.module.css';
 
@@ -37,7 +36,7 @@ function ReadMoreIfAny({ href, title }: { href?: string; title: string }) {
 
 export function NewsList({ items, allNewsHref, className }: NewsListProps) {
   return (
-    <section className={cn(styles.news, className)} aria-labelledby="news-title">
+    <section className={cn(styles.card, className)} aria-labelledby="news-title">
       <div className={styles.sectionHeader}>
         <h2 id="news-title" className={styles.sectionTitle}>
           Notícias
@@ -51,14 +50,9 @@ export function NewsList({ items, allNewsHref, className }: NewsListProps) {
       <ul className={styles.newsList}>
         {items.map((item) => (
           <li key={item.id}>
-            <article className={cn(styles.card, styles.newsCard)}>
-              <Badge tone="brand" shape="tag">
-                {item.category}
-              </Badge>
-              <h3 className={styles.cardTitle}>{item.title}</h3>
-              <p className={styles.cardText}>{item.summary}</p>
-              <ReadMoreIfAny href={item.href ?? allNewsHref} title={item.title} />
-            </article>
+            <h3 className={styles.cardTitle}>{item.title}</h3>
+            <p className={styles.cardText}>{item.summary}</p>
+            <ReadMoreIfAny href={item.href ?? allNewsHref} title={item.title} />
           </li>
         ))}
       </ul>

@@ -39,11 +39,13 @@ export function parseInviteEmails(raw: string): string[] {
 export function validateCreateTeam(
   values: CreateTeamValues,
   maxMembers = DEFAULT_MAX_MEMBERS,
+  minMembers = 2,
 ): CreateTeamErrors {
   const errors: CreateTeamErrors = {};
   const name = values.name.trim();
   const emails = parseInviteEmails(values.inviteEmails);
   const maxInvites = Math.max(1, maxMembers - 1);
+  const minInvites = Math.max(1, minMembers - 1);
 
   if (!name) errors.name = 'Informe o nome da equipe.';
   else if (name.length < TEAM_NAME_MIN || name.length > TEAM_NAME_MAX)
@@ -53,6 +55,8 @@ export function validateCreateTeam(
     errors.inviteEmails = 'Informe ao menos um e-mail institucional para convidar.';
   } else if (emails.some((email) => email.length > 254 || !EMAIL_PATTERN.test(email))) {
     errors.inviteEmails = 'Há um e-mail inválido na lista de convites.';
+  } else if (emails.length < minInvites) {
+    errors.inviteEmails = `Convide ao menos ${minInvites} ${minInvites === 1 ? 'estudante' : 'estudantes'} para criar a equipe.`;
   } else if (emails.length > maxInvites) {
     errors.inviteEmails = `Convide no máximo ${maxInvites} estudantes na criação.`;
   }
@@ -161,7 +165,6 @@ const ERROR_MESSAGE: Record<string, string> = {
   student_already_in_team: 'Você já participa de uma equipe nesta edição.',
   join_request_pending_exists: 'Você já tem uma solicitação pendente para esta equipe.',
   team_name_taken: 'Já existe uma equipe com este nome nesta edição.',
-  team_invitations_required: 'Convide os integrantes exigidos pela edição para criar a equipe.',
   no_current_edition: 'Não há edição vigente no momento.',
   request_not_pending: 'Esta solicitação não está mais pendente.',
 };

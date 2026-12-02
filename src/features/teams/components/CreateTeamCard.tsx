@@ -22,6 +22,7 @@ export interface CreateTeamCardProps {
   /** Nome do aluno logado (vira líder da equipe). */
   studentName?: string;
   maxMembers?: number | null;
+  minMembers?: number | null;
   /** Bloqueia o envio (ex.: prazo encerrado ou aluno já em equipe). */
   disabled?: boolean;
   onCreated?: (team: Team) => void;
@@ -31,6 +32,7 @@ export interface CreateTeamCardProps {
 export function CreateTeamCard({
   studentName,
   maxMembers,
+  minMembers,
   disabled = false,
   onCreated,
 }: CreateTeamCardProps) {
@@ -40,6 +42,8 @@ export function CreateTeamCard({
   const titleId = useId();
   const nameId = useId();
   const limit = maxMembers ?? DEFAULT_MAX_MEMBERS;
+  const minInvites = Math.max(1, (minMembers ?? 2) - 1);
+  const maxInvites = Math.max(1, limit - 1);
 
   function update<K extends keyof CreateTeamValues>(key: K, value: CreateTeamValues[K]) {
     setValues((current) => ({ ...current, [key]: value }));
@@ -50,7 +54,7 @@ export function CreateTeamCard({
     event.preventDefault();
     if (disabled || createTeam.isPending) return;
 
-    const found = validateCreateTeam(values, limit);
+    const found = validateCreateTeam(values, limit, minMembers ?? undefined);
     setErrors(found);
     if (Object.keys(found).length > 0) return;
 
@@ -120,7 +124,7 @@ export function CreateTeamCard({
           className={styles.field}
           label="Convites iniciais (e-mails institucionais) *"
           placeholder="colega1@universidade.edu.br, colega2@universidade.edu.br"
-          hint={`Informe ao menos 1 e até ${Math.max(1, limit - 1)} e-mails separados por vírgula ou quebra de linha.`}
+          hint={`Informe de ${minInvites} a ${maxInvites} e-mails separados por vírgula ou quebra de linha.`}
           rows={2}
           value={values.inviteEmails}
           onChange={(event) => update('inviteEmails', event.target.value)}

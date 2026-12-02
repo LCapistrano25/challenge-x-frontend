@@ -16,7 +16,7 @@ export function LeadershipApprovalPage() {
   return (
     <section className={`page-flush ${styles.page}`} aria-label="Aprovação de liderança">
       <LeadershipRequestsPanel />
-      <p className={styles.footer}>Desafio X / Área docente / Semestre 2026.2</p>
+      <p className={styles.footer}>Desafio X / Área docente</p>
     </section>
   );
 }

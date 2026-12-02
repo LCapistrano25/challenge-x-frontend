@@ -21,8 +21,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     void refreshCsrfToken();
     setUnauthorizedHandler(() => {
-      queryClient.clear();
+      if (!queryClient.getQueryData(ME_KEY)) return;
+      // A consulta do usuário precisa continuar viva: é por ela que a tela sabe que a sessão acabou.
       queryClient.setQueryData(ME_KEY, null);
+      queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== 'auth' });
     });
     return () => setUnauthorizedHandler(null);
   }, [queryClient]);

@@ -114,7 +114,7 @@ describe('FindTeamPage', () => {
     await user.type(await screen.findByLabelText('Nome da equipe *'), 'Nova Equipe');
     await user.type(
       screen.getByLabelText('Convites iniciais (e-mails institucionais) *'),
-      'ana@universidade.edu.br',
+      'ana@universidade.edu.br, bia@universidade.edu.br',
     );
     await user.click(screen.getByRole('button', { name: 'Criar equipe' }));
 
@@ -128,7 +128,7 @@ describe('FindTeamPage', () => {
     await user.type(await screen.findByLabelText('Nome da equipe *'), 'EcoLab');
     await user.type(
       screen.getByLabelText('Convites iniciais (e-mails institucionais) *'),
-      'ana@universidade.edu.br',
+      'ana@universidade.edu.br, bia@universidade.edu.br',
     );
     await user.click(screen.getByRole('button', { name: 'Criar equipe' }));
 

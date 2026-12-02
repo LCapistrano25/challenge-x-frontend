@@ -16,9 +16,7 @@ export function MemberObservationsPage() {
   return (
     <section className={`page-flush ${styles.page}`} aria-label="Observações sobre integrantes">
       <MemberNotesPanel />
-      <p className={styles.footer}>
-        Desafio X / Área docente / Semestre 2026.2 / Dados ilustrativos
-      </p>
+      <p className={styles.footer}>Desafio X / Área docente / Dados ilustrativos</p>
     </section>
   );
 }

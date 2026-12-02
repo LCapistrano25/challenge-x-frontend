@@ -1,3 +1,4 @@
+import { isAxiosError } from 'axios';
 import { http } from '@/shared/lib/http';
 import type { CourseSummary, Paginated } from '@/shared/types/api';
 import type {
@@ -9,9 +10,15 @@ import type {
   Winner,
 } from '../types';
 
-export async function fetchCurrentEdition(): Promise<PublicEdition> {
-  const { data } = await http.get<PublicEdition>('/api/public/editions/current');
-  return data;
+/** `null` quando não há edição publicada (a API responde 404). */
+export async function fetchCurrentEdition(): Promise<PublicEdition | null> {
+  try {
+    const { data } = await http.get<PublicEdition>('/api/public/editions/current');
+    return data;
+  } catch (error) {
+    if (isAxiosError(error) && error.response?.status === 404) return null;
+    throw error;
+  }
 }
 
 export async function fetchPublicProjects(params: PublicProjectsQuery = {}) {

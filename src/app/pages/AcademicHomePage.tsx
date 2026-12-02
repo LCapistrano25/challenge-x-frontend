@@ -1,13 +1,14 @@
 import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '@/features/auth';
 import { NotificationsCard, useNotifications } from '@/features/notifications';
 import {
-  EditalCard,
-  EditionHero,
   HelpResources,
   NEWS,
   NewsList,
-  ProjectCarousel,
+  ProjectHighlights,
+  StageTimeline,
+  editionLabel,
   useCurrentEdition,
   usePublicProjects,
 } from '@/features/public-panel';
@@ -18,9 +19,10 @@ import {
   NoTeamStatusCards,
   TeamMembersCard,
   TeamStartCard,
-  TeamStatusCards,
+  describeFormationDeadline,
   describeRequirement,
   describeTeamError,
+  type DeliverableStatus,
   getFormationDeadline,
   useMyPendingInvitations,
   useMyPendingJoinRequests,
@@ -29,13 +31,26 @@ import {
   type Invitation,
 } from '@/features/teams';
 import { usePageHeader } from '@/app/layouts/page-header-context';
-import { toTimelineSteps } from '@/shared/lib/stage-timeline';
 import type { StageSchedule } from '@/shared/types/api';
-import { Alert, Button, ButtonLink, EmptyState, Spinner, Stepper, notify } from '@/shared/ui';
+import { Alert, Button, ButtonLink, EmptyState, Spinner, notify } from '@/shared/ui';
 import styles from './AcademicHomePage.module.css';
 
-const PROJECTS_ON_HOME = { page_size: 4 } as const;
+const PROJECTS_ON_HOME = { page_size: 3 } as const;
 const NOTIFICATIONS_ON_HOME = { page_size: 3 } as const;
+const STUDENT_FAQ = { to: '/academico/duvidas', label: 'Perguntas frequentes' };
+
+const DELIVERY_TEXT: Record<DeliverableStatus, string> = {
+  SUBMITTED: 'Entrega enviada',
+  NOT_SUBMITTED: 'Entrega ainda não enviada',
+  NOT_DELIVERED: 'Prazo encerrado sem envio',
+};
+
+const formatDeadline = (iso: string) =>
+  new Date(iso).toLocaleString('pt-BR', {
+    timeZone: 'America/Sao_Paulo',
+    dateStyle: 'short',
+    timeStyle: 'short',
+  });
 
 interface SectionQuery {
   data?: unknown;
@@ -127,14 +142,14 @@ function TeamlessHome({
 
   return (
     <>
-      <div className={styles.inset}>
+      <div>
         <NoTeamStatusCards
           invitationsCount={pending.length}
           formationDeadline={formationDeadline}
         />
       </div>
 
-      <div className={`${styles.inset} ${styles.startRow}`}>
+      <div className={styles.startRow}>
         <TeamStartCard />
         <SectionState query={notifications} label="as notificações">
           <NotificationsCard
@@ -150,7 +165,7 @@ function TeamlessHome({
         </SectionState>
       </div>
 
-      <div className={styles.inset}>
+      <div>
         <SectionState query={invitations} label="os convites">
           <InvitationsCard
             invitations={pending}
@@ -162,7 +177,7 @@ function TeamlessHome({
         </SectionState>
       </div>
 
-      <div className={styles.inset}>
+      <div>
         <JourneyCard formationDeadline={formationDeadline} />
       </div>
     </>
@@ -173,7 +188,7 @@ function TeamlessHome({
  * Home do perfil Acadêmico (task #9, Figma: 03 - Acadêmico › HOME - DESK).
  * Fontes (docs/api/openapi.yaml):
  * - GET /api/me/dashboard          → equipe, pendências, prazo e cronograma (PROPOSTO, P-23)
- * - GET /api/public/editions/current → edição e edital
+ * - GET /api/public/editions/current → edição e regulamento
  * - GET /api/public/projects        → vitrine
  * - GET /api/notifications          → notificações
  * Notícias ainda não existem na API (P-35) e vêm de conteúdo estático.
@@ -187,9 +202,13 @@ export function AcademicHomePage() {
   const notifications = useNotifications(NOTIFICATIONS_ON_HOME);
 
   const firstName = user?.name.trim().split(/\s+/)[0];
+  const teamName = dashboard.data?.team?.name;
+  const edition = dashboard.data?.edition ?? currentEdition.data?.edition;
   usePageHeader(
     firstName ? `Olá, ${firstName}!` : 'Olá!',
-    'Bem-vindo ao seu painel de acompanhamento.',
+    teamName && edition
+      ? `${teamName.startsWith('Equipe') ? teamName : `Equipe ${teamName}`} · Edição ${editionLabel(edition)}`
+      : 'Bem-vindo ao seu painel de acompanhamento.',
   );
   const noticeUrl = currentEdition.data?.regulation_url ?? null;
   const timeline =
@@ -197,10 +216,9 @@ export function AcademicHomePage() {
 
   return (
     <div className={`page-flush ${styles.page}`}>
+      {/* A edição em si aparece no cabeçalho; aqui só o erro de carregá-la. */}
       <SectionState query={currentEdition} label="a edição vigente">
-        {currentEdition.data && (
-          <EditionHero edition={currentEdition.data.edition} noticeUrl={noticeUrl} />
-        )}
+        {null}
       </SectionState>
 
       {teamless && dashboard.data && (
@@ -219,15 +237,71 @@ export function AcademicHomePage() {
           noticeUrl={noticeUrl}
         />
       )}
-
-      {currentEdition.data && noticeUrl && !teamless && (
-        <EditalCard edition={currentEdition.data.edition} noticeUrl={noticeUrl} />
-      )}
     </div>
   );
 }
 
-/** Home de quem já tem equipe (Figma: HOME - DESK / HOME LÍDER). */
+/** Primeiro bloco da home: o que está acontecendo agora, até quando e o cronograma. */
+function CurrentStageCard({
+  timeline,
+  delivery,
+  showProject,
+}: {
+  timeline: StageSchedule[];
+  delivery: (stageId: number) => DeliverableStatus | null | undefined;
+  showProject: boolean;
+}) {
+  const current = timeline.find((stage) => stage.phase_status === 'OPEN');
+  const status = current && showProject ? delivery(current.id) : null;
+
+  return (
+    <section className={styles.card} aria-label="Etapa atual">
+      <div className={styles.stageHead}>
+        <div className={styles.stageText}>
+          <span className={styles.muted}>Etapa atual</span>
+          <h2 className={styles.stageName}>
+            {current ? current.name : 'Nenhuma etapa em andamento'}
+          </h2>
+          {current && (
+            <p className={styles.muted}>
+              até {formatDeadline(current.ends_at)}
+              {status && ` · ${DELIVERY_TEXT[status]}`}
+            </p>
+          )}
+        </div>
+        {showProject && (
+          <ButtonLink to="/academico/projeto" size="large">
+            Ver meu projeto
+          </ButtonLink>
+        )}
+      </div>
+      <StageTimeline stages={timeline} />
+    </section>
+  );
+}
+
+/** "4 de 6 integrantes · 3 pendências · formação: 5 dias" */
+function teamSummary(dashboard: NonNullable<ReturnType<typeof useStudentDashboard>['data']>) {
+  const members = dashboard.team?.members.length ?? 0;
+  const pending = dashboard.pending_actions.length;
+  const deadline = getFormationDeadline(dashboard);
+  const formation = deadline ? describeFormationDeadline(deadline).value : 'Encerrado';
+  return [
+    dashboard.max_members != null
+      ? `${members} de ${dashboard.max_members} integrantes`
+      : `${members} integrantes`,
+    pending === 0
+      ? 'nenhuma ação pendente'
+      : pending === 1
+        ? '1 ação pendente'
+        : `${pending} ações pendentes`,
+    formation !== 'Encerrado' && `formação: ${formation}`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+/** Home de quem já tem equipe: primeiro o que pede ação, depois contexto e institucional. */
 function TeamHomeSections({
   dashboard,
   notifications,
@@ -246,45 +320,54 @@ function TeamHomeSections({
   const inactive = team !== null && team.status !== 'ACTIVE';
   return (
     <>
-      <div className={styles.inset}>
-        <SectionState query={dashboard} label="sua equipe">
-          {inactive && <InactiveTeamAlert team={team} />}
+      <SectionState query={dashboard} label="sua equipe">
+        {inactive && <InactiveTeamAlert team={team} />}
 
-          {!inactive && dashboard.data && dashboard.data.incomplete_requirements.length > 0 && (
-            <Alert tone="warning" title="Sua equipe ainda está incompleta.">
-              <ul className={styles.requirements}>
-                {dashboard.data.incomplete_requirements.map((requirement) => (
-                  <li key={requirement}>{describeRequirement(requirement)}.</li>
-                ))}
-              </ul>
-            </Alert>
-          )}
+        {!inactive && dashboard.data && dashboard.data.incomplete_requirements.length > 0 && (
+          <Alert tone="warning" title="Sua equipe ainda está incompleta.">
+            <ul className={styles.requirements}>
+              {dashboard.data.incomplete_requirements.map((requirement) => (
+                <li key={requirement}>{describeRequirement(requirement)}.</li>
+              ))}
+            </ul>
+          </Alert>
+        )}
+      </SectionState>
 
-          {!inactive && dashboard.data && team && (
-            <TeamStatusCards
-              membersCount={team.members.length}
-              maxMembers={dashboard.data.max_members}
-              pendingActions={dashboard.data.pending_actions.length}
-              formationDeadline={getFormationDeadline(dashboard.data)}
-            />
-          )}
-        </SectionState>
-      </div>
+      {timeline.length > 0 && (
+        <CurrentStageCard
+          timeline={timeline}
+          delivery={(stageId) =>
+            dashboard.data?.stages.find((item) => item.stage.id === stageId)?.deliverable_status
+          }
+          showProject={team !== null && !inactive}
+        />
+      )}
 
-      <div className={`${styles.inset} ${styles.teamRow}`}>
-        {team && <TeamMembersCard members={team.members} />}
+      <div className={styles.teamRow}>
+        {team && (
+          <TeamMembersCard
+            members={team.members}
+            summary={!inactive && dashboard.data ? teamSummary(dashboard.data) : undefined}
+          />
+        )}
         <SectionState query={notifications} label="as notificações">
           <NotificationsCard notifications={notifications.data?.results ?? []} />
         </SectionState>
       </div>
 
-      <section className={`${styles.inset} ${styles.projects}`} aria-labelledby="projects-title">
-        <h2 id="projects-title" className={styles.sectionTitle}>
-          Projetos
-        </h2>
+      <section className={styles.projects} aria-labelledby="projects-title">
+        <div className={styles.sectionHead}>
+          <h2 id="projects-title" className={styles.sectionTitle}>
+            Projetos da edição
+          </h2>
+          <Link to="/projetos" className={styles.all}>
+            Ver todos os projetos <span aria-hidden="true">→</span>
+          </Link>
+        </div>
         <SectionState query={projects} label="os projetos">
           {projects.data && projects.data.results.length > 0 ? (
-            <ProjectCarousel projects={projects.data.results} />
+            <ProjectHighlights projects={projects.data.results.slice(0, 3)} />
           ) : (
             <EmptyState
               title="Nenhum projeto publicado ainda"
@@ -292,32 +375,11 @@ function TeamHomeSections({
             />
           )}
         </SectionState>
-        <ButtonLink to="/projetos" size="large" className={styles.projectsAction}>
-          Ver Todos
-        </ButtonLink>
       </section>
 
-      {timeline.length > 0 && (
-        <section className={styles.stages} aria-labelledby="stages-title">
-          <h2 id="stages-title" className={styles.sectionTitle}>
-            Status das Entregas por Etapas
-          </h2>
-          <div className={styles.timeline}>
-            <h3 className={styles.timelineTitle}>Cronograma</h3>
-            <div className={styles.timelineBox}>
-              <Stepper
-                variant="timeline"
-                steps={toTimelineSteps(timeline)}
-                label="Cronograma da edição"
-              />
-            </div>
-          </div>
-        </section>
-      )}
-
-      <div className={`${styles.inset} ${styles.infoRow}`}>
-        <NewsList items={academicNews(noticeUrl)} className={styles.news} />
-        <HelpResources rulesUrl={noticeUrl} faqHref="/academico/duvidas" className={styles.help} />
+      <div className={styles.infoRow}>
+        <NewsList items={academicNews(noticeUrl)} />
+        <HelpResources rulesUrl={noticeUrl} faq={STUDENT_FAQ} />
       </div>
     </>
   );

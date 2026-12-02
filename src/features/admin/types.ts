@@ -57,6 +57,16 @@ export interface Stage {
   updated_at: string;
 }
 
+/** DeliverableFieldWrite — campo de entrega enviado junto com a etapa. */
+export interface DeliverableFieldWrite {
+  id?: number;
+  kind: DeliverableFieldKind;
+  label: string;
+  required: boolean;
+  formats: string | null;
+  max_size_mb: number | null;
+}
+
 /** StageCreate (POST /api/admin/editions/{edition_id}/stages, x-status: proposed). */
 export interface StageCreate {
   order: number;
@@ -67,6 +77,8 @@ export interface StageCreate {
   evaluation_ends_at: string | null;
   scored: boolean;
   max_score: string | null;
+  /** Só na etapa de entrega; quando enviado, substitui o conjunto de campos. */
+  submission_fields?: DeliverableFieldWrite[];
 }
 
 /** StageUpdate (PATCH /api/admin/stages/{stage_id}, x-status: proposed). */

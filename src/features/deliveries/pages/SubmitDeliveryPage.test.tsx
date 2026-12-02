@@ -178,14 +178,15 @@ describe('SubmitDeliveryPage', () => {
     expect(screen.getByText(/a nova versão substitui a anterior na avaliação/)).toBeInTheDocument();
   });
 
-  it('participante também envia (só a liderança edita o projeto)', async () => {
+  it('participante não envia: a entrega é da liderança', async () => {
     await http.post('/api/auth/sessions/password', {
       email: 'integrante.projeto@exemplo.com',
       password: '123456',
     });
     renderAt('/academico/projeto/entrega?etapa=23');
 
-    expect(await screen.findByRole('button', { name: 'Enviar entrega' })).toBeInTheDocument();
+    expect(await screen.findByText('Somente a liderança envia')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Enviar entrega' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Editar projeto' })).not.toBeInTheDocument();
   });
 
