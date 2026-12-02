@@ -35,3 +35,8 @@
   background: var(--color-status-current-bg);
   color: var(--color-status-current-text);
 }
+
+.warning {
+  background: var(--color-warning-soft);
+  color: var(--color-warning-text);
+}

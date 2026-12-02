@@ -5,6 +5,7 @@ import {
   Alert,
   Badge,
   Button,
+  IconFlag,
   Modal,
   Select,
   Table,
@@ -33,8 +34,16 @@ import { QueryState, Section } from './Section';
 import styles from './Admin.module.css';
 
 /** Desafios da edição (RF05): um curso e uma ODS habilitada por desafio. */
-export function ChallengesSection({ edition }: { edition: Edition }) {
+export function ChallengesSection({
+  edition,
+  onNeedSdgs,
+}: {
+  edition: Edition;
+  /** Leva o usuário até onde as ODS são habilitadas (a aba ODS), quando não há nenhuma. */
+  onNeedSdgs?: () => void;
+}) {
   const query = useChallenges(edition.id);
+  const courses = useCourses();
   const sdgs = useEditionSdgs(edition.id);
   const invalidate = useInvalidateEdition();
   const locked = edition.status === 'CLOSED';
@@ -71,6 +80,29 @@ export function ChallengesSection({ edition }: { edition: Edition }) {
         errorTitle="Não foi possível carregar os desafios."
         isEmpty={(d) => d.length === 0}
         emptyTitle="Nenhum desafio cadastrado"
+        emptyIcon={<IconFlag size={26} />}
+        emptyDescription="Cada desafio combina um curso e uma ODS habilitada. Cadastre ao menos um, de curso e ODS ativos, para poder publicar o edital."
+        emptyNote={
+          <>
+            {edition.status === 'SETUP' && <Badge tone="warning">Obrigatório para publicar</Badge>}
+            {sdgs.isSuccess && courses.isSuccess && (
+              <p className={styles.muted}>
+                {sdgs.data.length} ODS habilitadas · {courses.data.length} cursos ativos
+              </p>
+            )}
+          </>
+        }
+        emptyAction={
+          noSdgs && onNeedSdgs ? (
+            <Button variant="secondary" onClick={onNeedSdgs}>
+              Habilitar ODS
+            </Button>
+          ) : (
+            <Button onClick={() => setEditing(null)} disabled={locked || !sdgs.isSuccess || noSdgs}>
+              Cadastrar primeiro desafio
+            </Button>
+          )
+        }
       >
         {(challenges) => (
           <div className={styles.tableWrap}>

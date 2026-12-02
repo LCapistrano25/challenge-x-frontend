@@ -16,8 +16,7 @@
 
 .card:focus-within {
   outline: 2px solid var(--color-primary);
-  /* Por dentro: o carrossel corta o que passa da borda. */
-  outline-offset: -2px;
+  outline-offset: 2px;
 }
 
 .ods {
@@ -107,52 +106,27 @@
   border-radius: var(--radius-xl);
 }
 
-/* --- Carrossel --- */
-.carousel {
-  display: flex;
-  gap: 0.625rem;
-  overflow-x: auto;
+/* --- Destaques --- */
+.highlights {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--spacing-4);
   margin: 0;
-  padding: 0 0 var(--spacing-3);
+  padding: 0;
   list-style: none;
-  cursor: grab;
-  scroll-snap-type: x proximity;
-  overscroll-behavior-x: contain;
-  scrollbar-width: thin;
-  scrollbar-color: var(--color-scrollbar-thumb) var(--color-border);
 }
 
-.carousel::-webkit-scrollbar {
-  height: 8px;
-}
-
-.carousel::-webkit-scrollbar-track {
-  border-radius: var(--radius-full);
-  background: var(--color-border);
-}
-
-.carousel::-webkit-scrollbar-thumb {
-  border-radius: var(--radius-full);
-  background: var(--color-scrollbar-thumb);
-}
-
-/* Arrastando com o mouse: sem seleção de texto e sem "ímã" dos cards. */
-.carousel[data-dragging] {
-  cursor: grabbing;
-  scroll-snap-type: none;
-  user-select: none;
-}
-
-.carousel[data-dragging] a {
-  pointer-events: none;
-}
-
-.carousel > li {
+.highlights > li {
   display: flex;
-  flex: 0 0 min(26.3125rem, 85%);
-  scroll-snap-align: start;
+  min-width: 0;
 }
 
-.carousel > li > .card {
+.highlights > li > .card {
   flex: 1 1 auto;
+}
+
+@media (max-width: 64rem) {
+  .highlights {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

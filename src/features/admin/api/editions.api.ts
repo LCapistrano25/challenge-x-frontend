@@ -96,6 +96,25 @@ export async function closeEdition(editionId: number): Promise<Edition> {
   return data;
 }
 
+/** PublicationReadiness — `pending` traz uma mensagem por pendência; `published_edition` é global. */
+export interface PublicationReadiness {
+  ready: boolean;
+  pending: Record<string, string>;
+}
+
+/** GET /api/admin/editions/{edition_id}/publication-readiness */
+export async function fetchPublicationReadiness(editionId: number): Promise<PublicationReadiness> {
+  const { data } = await http.get<PublicationReadiness>(
+    `/api/admin/editions/${editionId}/publication-readiness`,
+  );
+  return data;
+}
+
+/** DELETE /api/admin/editions/{edition_id} — só edição em configuração; 204 sem corpo. */
+export async function deleteEdition(editionId: number): Promise<void> {
+  await http.delete(`/api/admin/editions/${editionId}`);
+}
+
 // --- ODS ---
 
 /** GET /api/sdgs — catálogo de ODS ativas. */

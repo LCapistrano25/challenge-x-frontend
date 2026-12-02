@@ -5,6 +5,7 @@ import {
   Badge,
   Button,
   ConfirmDialog,
+  IconArchive,
   Modal,
   Table,
   TableBody,
@@ -75,6 +76,16 @@ export function CategoriesSection({ edition }: { edition: Edition }) {
         errorTitle="Não foi possível carregar as categorias."
         isEmpty={(d) => d.length === 0}
         emptyTitle="Nenhuma categoria cadastrada"
+        emptyIcon={<IconArchive size={26} />}
+        emptyDescription="As equipes escolhem uma categoria ao inscrever o projeto. Cadastre ao menos uma para poder publicar o edital."
+        emptyNote={
+          edition.status === 'SETUP' && <Badge tone="warning">Obrigatória para publicar</Badge>
+        }
+        emptyAction={
+          <Button onClick={() => setEditing(null)} disabled={locked}>
+            Cadastrar primeira categoria
+          </Button>
+        }
       >
         {(categories) => (
           <div className={styles.tableWrap}>

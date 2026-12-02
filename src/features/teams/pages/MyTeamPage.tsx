@@ -128,7 +128,14 @@ export function MyTeamPage() {
         <EmptyState
           title="Você ainda não participa de uma equipe"
           description="Crie uma equipe ou solicite entrada em uma equipe com vagas."
-          action={<ButtonLink to="/academico/equipe/buscar">Encontrar equipe</ButtonLink>}
+          action={
+            <>
+              <ButtonLink to="/academico/equipe/buscar#criar-equipe">Criar equipe</ButtonLink>{' '}
+              <ButtonLink to="/academico/equipe/buscar" variant="secondary">
+                Encontrar equipe
+              </ButtonLink>
+            </>
+          }
         />
         <Footer />
       </div>

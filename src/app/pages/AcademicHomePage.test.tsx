@@ -13,7 +13,12 @@ import { AcademicHomePage } from './AcademicHomePage';
 /** Mostra o título que a página envia ao cabeçalho do layout. */
 function HeaderProbe() {
   const content = usePageHeaderContent();
-  return content ? <h1>{content.title}</h1> : null;
+  return content ? (
+    <>
+      <h1>{content.title}</h1>
+      <p>{content.subtitle}</p>
+    </>
+  ) : null;
 }
 
 vi.mock('@/features/auth', () => ({
@@ -50,13 +55,19 @@ describe('AcademicHomePage', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Olá, João!' }),
     ).toBeInTheDocument();
-    expect(await screen.findByText('Edição 2026')).toBeInTheDocument();
+    expect(await screen.findByText(/^Equipe Aurora · Edição 2026/)).toBeInTheDocument();
 
-    const cards = await screen.findByRole('list', { name: 'Situação da formação da equipe' });
-    expect(within(cards).getByText('5 dias')).toBeInTheDocument();
-    expect(within(cards).getByText('3')).toBeInTheDocument();
-    expect(within(cards).getByText('Vagas')).toBeInTheDocument();
-    expect(within(cards).getByText('2')).toBeInTheDocument();
+    const stage = await screen.findByRole('region', { name: 'Etapa atual' });
+    expect(within(stage).getByRole('link', { name: 'Ver meu projeto' })).toHaveAttribute(
+      'href',
+      '/academico/projeto',
+    );
+
+    expect(screen.getByText(/4 de 6 integrantes · 3 ações pendentes/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Gerenciar equipe' })).toHaveAttribute(
+      'href',
+      '/academico/equipe',
+    );
 
     expect(screen.getByText('Líder')).toBeInTheDocument();
     expect(await screen.findByText('Marina Rocha')).toBeInTheDocument();
@@ -67,10 +78,18 @@ describe('AcademicHomePage', () => {
     expect(screen.getByRole('list', { name: 'Cronograma da edição' })).toBeInTheDocument();
   });
 
-  it('mostra os 4 projetos mais recentes', async () => {
+  it('não repete o edital nem fala com o aluno como visitante', async () => {
+    renderPage();
+
+    expect(await screen.findByRole('link', { name: 'Baixar PDF' })).toBeInTheDocument();
+    expect(screen.queryByText(/sem precisar de login/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Baixar edital em PDF')).not.toBeInTheDocument();
+  });
+
+  it('mostra 3 projetos recentes', async () => {
     renderPage();
     const carousel = await screen.findByRole('list', { name: 'Projetos da edição' });
-    expect(within(carousel).getAllByRole('listitem')).toHaveLength(4);
+    expect(within(carousel).getAllByRole('listitem')).toHaveLength(3);
   });
 
   it('sem equipe: indicadores, primeiros passos, convites e caminho (Figma 551:11696)', async () => {
@@ -172,9 +191,8 @@ describe('AcademicHomePage', () => {
     expect(await screen.findByText('Equipe desclassificada')).toBeInTheDocument();
     expect(screen.getByText(/Descumpriu o edital\./)).toBeInTheDocument();
     expect(screen.queryByText('Sua equipe ainda está incompleta.')).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole('list', { name: 'Situação da formação da equipe' }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/de 6 integrantes/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Ver meu projeto' })).not.toBeInTheDocument();
   });
 
   it('isola o erro de uma seção sem derrubar a página', async () => {

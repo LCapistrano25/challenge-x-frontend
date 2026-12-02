@@ -1,4 +1,10 @@
-import type { Stage, StageCreate, StageKind } from '../types';
+import type {
+  DeliverableFieldKind,
+  DeliverableFieldWrite,
+  Stage,
+  StageCreate,
+  StageKind,
+} from '../types';
 import {
   endOfDayIso,
   formatDay,
@@ -131,6 +137,33 @@ export function technicalEvaluation(
 /* Formulário de cadastro e edição                                                             */
 /* ------------------------------------------------------------------------------------------ */
 
+/** Campo de entrega em edição (`id` só nos que já existem na API). */
+export interface FieldDraft {
+  id?: number;
+  kind: DeliverableFieldKind;
+  label: string;
+  required: boolean;
+  formats: string;
+  maxSizeMb: string;
+}
+
+export const FIELD_KIND_LABEL: Record<DeliverableFieldKind, string> = {
+  LINK: 'Link',
+  FILE: 'Arquivo',
+  CANVAS: 'Business Model Canvas',
+  SWOT: 'Análise SWOT',
+};
+
+export const FIELD_LABEL_LIMIT = 150;
+
+export const emptyFieldDraft = (): FieldDraft => ({
+  kind: 'LINK',
+  label: '',
+  required: true,
+  formats: '',
+  maxSizeMb: '',
+});
+
 export interface StageFormValues {
   name: string;
   order: string;
@@ -140,6 +173,7 @@ export interface StageFormValues {
   evaluationDay: string;
   maxScore: string;
   criterionIds: string[];
+  fields: FieldDraft[];
 }
 
 export type StageFormField = keyof StageFormValues;
@@ -154,6 +188,7 @@ export const emptyStageForm = (order: number): StageFormValues => ({
   evaluationDay: '',
   maxScore: '',
   criterionIds: [],
+  fields: [],
 });
 
 export function stageToForm(stage: Stage, criterionIds: string[]): StageFormValues {
@@ -165,6 +200,14 @@ export function stageToForm(stage: Stage, criterionIds: string[]): StageFormValu
     ...stageDays(stage),
     maxScore: points === null ? '' : formatPoints(points),
     criterionIds,
+    fields: stage.submission_fields.map((field) => ({
+      id: field.id,
+      kind: field.kind,
+      label: field.label,
+      required: field.required,
+      formats: field.formats ?? '',
+      maxSizeMb: field.max_size_mb === null ? '' : String(field.max_size_mb),
+    })),
   };
 }
 
@@ -246,6 +289,23 @@ export function validateStageForm(
     }
   }
 
+  if (values.kind === 'SUBMISSION') {
+    if (values.fields.some((field) => !field.label.trim())) {
+      errors.fields = 'Informe o nome de cada campo de entrega.';
+    } else if (values.fields.some((field) => field.label.trim().length > FIELD_LABEL_LIMIT)) {
+      errors.fields = `Use até ${FIELD_LABEL_LIMIT} caracteres no nome do campo.`;
+    } else if (
+      values.fields.some(
+        (field) =>
+          field.kind === 'FILE' &&
+          field.maxSizeMb.trim() !== '' &&
+          !/^[1-9]\d*$/.test(field.maxSizeMb.trim()),
+      )
+    ) {
+      errors.fields = 'O tamanho máximo do arquivo deve ser um número inteiro de MB.';
+    }
+  }
+
   const othersTotal = stagesTotal(others);
   let total = othersTotal;
   if (scored) {
@@ -278,5 +338,19 @@ export function formToStagePayload(values: StageFormValues): StageCreate {
     evaluation_ends_at: scored && values.evaluationDay ? endOfDayIso(values.evaluationDay) : null,
     scored,
     max_score: scored && points !== null ? toDecimal(points) : null,
+    ...(values.kind === 'SUBMISSION' && { submission_fields: values.fields.map(toFieldWrite) }),
+  };
+}
+
+function toFieldWrite(field: FieldDraft): DeliverableFieldWrite {
+  const isFile = field.kind === 'FILE';
+  const size = field.maxSizeMb.trim();
+  return {
+    ...(field.id !== undefined && { id: field.id }),
+    kind: field.kind,
+    label: field.label.trim(),
+    required: field.required,
+    formats: isFile && field.formats.trim() ? field.formats.trim() : null,
+    max_size_mb: isFile && size ? Number(size) : null,
   };
 }

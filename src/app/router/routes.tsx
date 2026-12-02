@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 import type { RouteObject } from 'react-router-dom';
 import { CompleteProfilePage, LoginPage, MicrosoftCallbackPage } from '@/features/auth';
+import { RequireOpenEdition } from '../guards/RequireOpenEdition';
 import { RequireProfilePending } from '../guards/RequireProfilePending';
 import { RequireRole } from '../guards/RequireRole';
 import { AppLayout } from '../layouts/AppLayout';
@@ -75,21 +76,32 @@ const roleRoutes: RouteObject[] = [
       {
         element: <AppLayout area={ROLE_AREA.STUDENT} nav={NAV_ITEMS.STUDENT} />,
         children: [
-          { path: '/academico', element: <AcademicHomePage /> },
-          { path: '/academico/equipe/buscar', lazy: lazyPage(teams, 'FindTeamPage') },
-          { path: '/academico/equipe', lazy: lazyPage(teams, 'MyTeamPage') },
-          { path: '/academico/projeto/novo', lazy: lazyPage(projects, 'ProjectRegistrationPage') },
-          { path: '/academico/projeto', lazy: lazyPage(projects, 'TeamProjectPage') },
-          { path: '/academico/projeto/entrega', lazy: lazyPage(deliveries, 'SubmitDeliveryPage') },
           {
-            path: '/academico/projeto/entrega/confirmacao',
-            lazy: lazyPage(deliveries, 'DeliveryConfirmationPage'),
+            element: <RequireOpenEdition />,
+            children: [
+              { path: '/academico', element: <AcademicHomePage /> },
+              { path: '/academico/equipe/buscar', lazy: lazyPage(teams, 'FindTeamPage') },
+              { path: '/academico/equipe', lazy: lazyPage(teams, 'MyTeamPage') },
+              {
+                path: '/academico/projeto/novo',
+                lazy: lazyPage(projects, 'ProjectRegistrationPage'),
+              },
+              { path: '/academico/projeto', lazy: lazyPage(projects, 'TeamProjectPage') },
+              {
+                path: '/academico/projeto/entrega',
+                lazy: lazyPage(deliveries, 'SubmitDeliveryPage'),
+              },
+              {
+                path: '/academico/projeto/entrega/confirmacao',
+                lazy: lazyPage(deliveries, 'DeliveryConfirmationPage'),
+              },
+              {
+                path: '/academico/avaliacao-membro',
+                lazy: lazyPage(evaluations, 'MemberEvaluationPage'),
+              },
+              { path: '/academico/notas', lazy: lazyPage(evaluations, 'StudentScoresPage') },
+            ],
           },
-          {
-            path: '/academico/avaliacao-membro',
-            lazy: lazyPage(evaluations, 'MemberEvaluationPage'),
-          },
-          { path: '/academico/notas', lazy: lazyPage(evaluations, 'StudentScoresPage') },
           { path: '/academico/duvidas', lazy: lazyPage(support, 'HelpCenterPage') },
         ],
       },
@@ -144,6 +156,7 @@ const roleRoutes: RouteObject[] = [
           { path: '/admin/equipes', lazy: lazyPage(admin, 'AdminTeamsPage') },
           { path: '/admin/equipes/:teamId', lazy: lazyPage(admin, 'AdminTeamDetailPage') },
           { path: '/admin/cursos-professores', lazy: lazyPage(admin, 'CoursesTeachersPage') },
+          { path: '/admin/preparar-edicao', lazy: lazyPage(admin, 'PrepareEditionPage') },
           { path: '/admin/edicoes', lazy: lazyPage(admin, 'EditionsPage') },
           { path: '/admin/edicoes/:editionId', lazy: lazyPage(admin, 'EditionDetailPage') },
           { path: '/admin/professores', lazy: lazyPage(admin, 'TeachersPage') },

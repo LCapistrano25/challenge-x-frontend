@@ -75,7 +75,7 @@ describe('TeamProjectPage — líder', () => {
     );
 
     expect(await screen.findByText('1 de 4')).toBeInTheDocument();
-    expect(screen.getByText('entregas aprovadas')).toBeInTheDocument();
+    expect(screen.getByText('entregas avaliadas')).toBeInTheDocument();
     expect(screen.getByText('1 ajuste')).toBeInTheDocument();
     expect(screen.getByText(/^aguardando reenvio até \d{2}\/\d{2}$/)).toBeInTheDocument();
     expect(screen.getByText(/^Última edição por Ana Maria|Cadastro em/)).toBeInTheDocument();
@@ -142,18 +142,17 @@ describe('TeamProjectPage — líder', () => {
 });
 
 describe('TeamProjectPage — participante', () => {
-  it('pode enviar entregas, mas não edita os dados cadastrais', async () => {
+  it('consulta as entregas, mas não envia nem edita: isso é da liderança', async () => {
     await signIn('integrante.projeto@exemplo.com');
     renderPage();
 
     expect(
-      await screen.findByRole('link', { name: 'Enviar entrega: Protótipo e validação' }),
+      await screen.findByRole('listitem', { name: 'Protótipo e validação' }),
     ).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Enviar|Atualizar/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Editar projeto' })).not.toBeInTheDocument();
     expect(
-      screen.getByText(
-        'Integrantes podem enviar arquivos. Apenas a liderança pode editar os dados cadastrais do projeto.',
-      ),
+      screen.getByText('Apenas a liderança envia as entregas e edita os dados do projeto.'),
     ).toBeInTheDocument();
   });
 });

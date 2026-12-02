@@ -75,14 +75,19 @@ describe('validateCriterionForm', () => {
     expect(emptyCriterionForm().maxScore).toBe('10,0');
   });
 
-  it('formulário vazio aponta todos os campos obrigatórios', () => {
+  it('critério pode nascer sem etapa: só o nome é obrigatório', () => {
     expect(
       validateCriterionForm({ name: '', stageId: '', maxScore: '', description: '' }, context),
-    ).toEqual({
-      name: 'Informe o nome do critério.',
-      stageId: 'Selecione a etapa.',
-      maxScore: 'Informe a pontuação máxima.',
-    });
+    ).toEqual({ name: 'Informe o nome do critério.' });
+    expect(
+      validateCriterionForm({ name: 'Novo', stageId: '', maxScore: '', description: '' }, context),
+    ).toEqual({});
+  });
+
+  it('escolhida a etapa, a pontuação passa a ser obrigatória', () => {
+    expect(
+      validateCriterionForm({ name: 'Novo', stageId: '4', maxScore: '', description: '' }, context),
+    ).toEqual({ maxScore: 'Informe a pontuação máxima.' });
     expect(
       validateCriterionForm(
         { name: 'Novo', stageId: '4', maxScore: '1,555', description: '' },
@@ -91,9 +96,9 @@ describe('validateCriterionForm', () => {
     ).toBe('Use um número com até 2 casas decimais, ex.: 1,5.');
   });
 
-  it('nome único na edição, etapa obrigatória', () => {
+  it('nome único na edição; etapa inexistente é recusada', () => {
     const errors = validateCriterionForm(
-      { name: 'respostas à banca', stageId: '', maxScore: '0,4', description: '' },
+      { name: 'respostas à banca', stageId: '99', maxScore: '0,4', description: '' },
       context,
     );
     expect(errors.name).toBe('Já existe critério com este nome na edição.');
@@ -145,6 +150,21 @@ describe('planCriterionLink', () => {
         ],
       },
     ]);
+  });
+
+  it('sem etapa: só tira o critério da etapa anterior', () => {
+    expect(planCriterionLink(706, { stageId: 4, maxScore: 0.4 }, null, stageCriteria)).toEqual([
+      {
+        stageId: 4,
+        items: [
+          { criterion_id: 704, max_score: '0.80' },
+          { criterion_id: 705, max_score: '0.80' },
+        ],
+      },
+    ]);
+    expect(planCriterionLink(710, { stageId: null, maxScore: null }, null, stageCriteria)).toEqual(
+      [],
+    );
   });
 
   it('sem mudança de etapa nem pontos, não grava nada', () => {

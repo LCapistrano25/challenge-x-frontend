@@ -130,10 +130,13 @@ export function validateCriterionForm(
     errors.name = 'Já existe critério com este nome na edição.';
   }
 
-  const stage = stages.find((s) => String(s.id) === values.stageId);
-  if (!stage) errors.stageId = 'Selecione a etapa.';
+  // A etapa é opcional: o primeiro critério de uma edição nova nasce antes de qualquer etapa pontuada.
+  if (values.stageId && !stages.some((s) => String(s.id) === values.stageId)) {
+    errors.stageId = 'Selecione a etapa.';
+  }
 
   const points = parsePoints(values.maxScore);
+  if (!values.stageId && values.maxScore.trim() === '') return errors;
   if (values.maxScore.trim() === '') errors.maxScore = 'Informe a pontuação máxima.';
   else if (points === null) errors.maxScore = INVALID_POINTS;
   else if (points <= 0) errors.maxScore = 'Use um número maior que zero.';
@@ -157,16 +160,17 @@ const toItems = (items: readonly StageCriterion[], exceptCriterionId?: number) =
 export function planCriterionLink(
   criterionId: number,
   previous: { stageId: number | null; maxScore: number | null },
-  next: { stageId: number; maxScore: number },
+  next: { stageId: number; maxScore: number } | null,
   stageCriteria: StageCriteriaMap,
 ): StageCriteriaChange[] {
   const changes: StageCriteriaChange[] = [];
-  if (previous.stageId !== null && previous.stageId !== next.stageId) {
+  if (previous.stageId !== null && previous.stageId !== next?.stageId) {
     changes.push({
       stageId: previous.stageId,
       items: toItems(stageCriteria.get(previous.stageId) ?? [], criterionId),
     });
   }
+  if (!next) return changes;
   const unchanged =
     previous.stageId === next.stageId &&
     previous.maxScore !== null &&

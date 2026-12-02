@@ -212,6 +212,15 @@
   padding: 0;
 }
 
+/* A barra superior passa por baixo da lateral: sem vão nos cantos arredondados dela. */
+@media (min-width: 48.0625rem) {
+  .app-main > .app-header {
+    z-index: 19;
+    margin-left: -1.25rem;
+    padding-left: calc(var(--spacing-8) + 1.25rem);
+  }
+}
+
 /* --- Barra lateral (Figma: "Tab Bar - Acadêmico", 72px fechada / 256px aberta) --- */
 .sidebar {
   --sidebar-scroll-hint: color-mix(in srgb, var(--color-text-on-dark) 28%, transparent);

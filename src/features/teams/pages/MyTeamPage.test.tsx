@@ -332,3 +332,16 @@ describe('MyTeamPage — equipe desclassificada', () => {
     ).not.toBeInTheDocument();
   });
 });
+
+describe('MyTeamPage — sem equipe', () => {
+  it('oferece criar a equipe além de encontrar uma', async () => {
+    await signIn('sem-equipe@exemplo.com', 'Sem Equipe');
+    renderPage();
+
+    expect(await screen.findByRole('link', { name: 'Criar equipe' })).toHaveAttribute(
+      'href',
+      '/academico/equipe/buscar#criar-equipe',
+    );
+    expect(screen.getByRole('link', { name: 'Encontrar equipe' })).toBeInTheDocument();
+  });
+});

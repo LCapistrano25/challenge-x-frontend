@@ -1,18 +1,21 @@
+import { NoOpenEdition } from '../components/NoOpenEdition';
 import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { useAuth } from '@/features/auth';
 import {
   EditionHero,
   HelpResources,
   NEWS,
   NewsList,
-  ProjectCarousel,
+  ProjectHighlights,
+  StageTimeline,
   useCurrentEdition,
   usePublicProjects,
 } from '@/features/public-panel';
-import { toTimelineSteps } from '@/shared/lib/stage-timeline';
-import { Alert, Button, ButtonLink, EmptyState, Spinner, Stepper } from '@/shared/ui';
+import { Alert, Button, EmptyState, Spinner } from '@/shared/ui';
 import styles from './PublicHomePage.module.css';
 
-const PROJECTS_ON_HOME = { page_size: 4 } as const;
+const PROJECTS_ON_HOME = { page_size: 3 } as const;
 
 interface SectionQuery {
   data?: unknown;
@@ -55,22 +58,29 @@ function SectionState({
   return <>{children}</>;
 }
 
+const VISITOR_FAQ = { to: '/login', label: 'Entrar para tirar dúvidas' };
+const STUDENT_FAQ = { to: '/academico/duvidas', label: 'Perguntas frequentes' };
+
 export function PublicHomePage() {
+  const { user } = useAuth();
   const currentEdition = useCurrentEdition();
   const projects = usePublicProjects(PROJECTS_ON_HOME);
 
   const noticeUrl = currentEdition.data?.regulation_url ?? null;
   const stages = currentEdition.data?.stages ?? [];
+  // Só o aluno tem página de dúvidas; os demais perfis logados não têm para onde ir.
+  const faq = !user ? VISITOR_FAQ : user.role === 'STUDENT' ? STUDENT_FAQ : undefined;
 
   return (
     <div className={`page-flush ${styles.page}`}>
       <SectionState query={currentEdition} label="a edição vigente">
+        {currentEdition.data === null && <NoOpenEdition />}
         {currentEdition.data && (
           <EditionHero
             edition={currentEdition.data.edition}
             noticeUrl={noticeUrl}
-            headingLevel="h1"
-            description="Conheça o Desafio X, acompanhe o cronograma e descubra os projetos desta edição."
+            currentStage={stages.find((stage) => stage.phase_status === 'OPEN')}
+            description="Acompanhe o cronograma e conheça os projetos desta edição."
           />
         )}
       </SectionState>
@@ -80,25 +90,23 @@ export function PublicHomePage() {
           <h2 id="stages-title" className={styles.sectionTitle}>
             Cronograma da edição
           </h2>
-
-          <div className={styles.timelineBox}>
-            <Stepper
-              variant="timeline"
-              steps={toTimelineSteps(stages)}
-              label="Cronograma da edição"
-            />
-          </div>
+          <StageTimeline stages={stages} />
         </section>
       )}
 
-      <section className={`${styles.inset} ${styles.projects}`} aria-labelledby="projects-title">
-        <h2 id="projects-title" className={styles.sectionTitle}>
-          Projetos em destaque
-        </h2>
+      <section className={styles.projects} aria-labelledby="projects-title">
+        <div className={styles.sectionHead}>
+          <h2 id="projects-title" className={styles.sectionTitle}>
+            Projetos em destaque
+          </h2>
+          <Link to="/projetos" className={styles.all}>
+            Ver todos os projetos <span aria-hidden="true">→</span>
+          </Link>
+        </div>
 
         <SectionState query={projects} label="os projetos">
           {projects.data && projects.data.results.length > 0 ? (
-            <ProjectCarousel projects={projects.data.results.slice(0, 4)} />
+            <ProjectHighlights projects={projects.data.results.slice(0, 3)} />
           ) : (
             <EmptyState
               title="Nenhum projeto publicado ainda"
@@ -106,16 +114,11 @@ export function PublicHomePage() {
             />
           )}
         </SectionState>
-
-        <ButtonLink to="/projetos" size="large" className={styles.projectsAction}>
-          Ver todos os projetos
-        </ButtonLink>
       </section>
 
-      <div className={`${styles.inset} ${styles.infoRow}`}>
-        <NewsList items={NEWS} className={styles.news} />
-
-        <HelpResources rulesUrl={noticeUrl} faqHref="/login" className={styles.help} />
+      <div className={styles.infoRow}>
+        <NewsList items={NEWS} />
+        <HelpResources rulesUrl={noticeUrl} faq={faq} />
       </div>
     </div>
   );
