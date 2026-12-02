@@ -74,6 +74,12 @@ const ofEdition = <T extends { edition_id: number }>(list: T[], id: unknown) =>
 
 export function adminEditionHandlers({ setup, courses, deny }: Context) {
   const editionOf = (id: unknown) => setup().editions.find((e) => e.id === Number(id));
+  const publishedElsewhere = (id: unknown) => {
+    const open = setup().editions.find((e) => e.status === 'PUBLISHED' && e.id !== Number(id));
+    return open
+      ? `Encerre a edição publicada (${open.name ?? `Desafio X ${open.year}/${open.semester}`}) antes de publicar outra.`
+      : null;
+  };
 
   return [
     http.get('*/api/sdgs', () => HttpResponse.json(SDG_CATALOG)),
@@ -132,6 +138,12 @@ export function adminEditionHandlers({ setup, courses, deny }: Context) {
           'Somente edições em configuração podem ser publicadas.',
         );
       }
+      const open = publishedElsewhere(edition.id);
+      if (open) {
+        return apiError(409, 'publication_requirements_not_met', 'Pendências.', {
+          published_edition: open,
+        });
+      }
       // Só o tipo do corpo: ler o multipart no jsdom não é confiável.
       if (!request.headers.get('content-type')?.startsWith('multipart/form-data')) {
         return apiError(400, 'validation_error', 'Envie o edital em PDF.', {
@@ -155,6 +167,28 @@ export function adminEditionHandlers({ setup, courses, deny }: Context) {
         regulation_url: `/api/public/editions/${edition.id}/regulation/mock`,
       });
       return HttpResponse.json(edition);
+    }),
+    http.get('*/api/admin/editions/:id/publication-readiness', ({ params }) => {
+      const open = publishedElsewhere(params.id);
+      return (
+        deny() ??
+        HttpResponse.json({ ready: !open, pending: open ? { published_edition: open } : {} })
+      );
+    }),
+    http.delete('*/api/admin/editions/:id', ({ params }) => {
+      const denied = deny();
+      if (denied) return denied;
+      const edition = editionOf(params.id);
+      if (!edition) return notFound();
+      if (edition.status !== 'SETUP') {
+        return apiError(
+          409,
+          'edition_not_in_setup',
+          'Só edições em configuração podem ser excluídas.',
+        );
+      }
+      setup().editions = setup().editions.filter((e) => e.id !== edition.id);
+      return new HttpResponse(null, { status: 204 });
     }),
     http.post('*/api/admin/editions/:id/close', ({ params }) => {
       const denied = deny();
