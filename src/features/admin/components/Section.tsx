@@ -37,6 +37,9 @@ interface QueryStateProps<T> {
   isEmpty?: (data: T) => boolean;
   emptyTitle?: string;
   emptyDescription?: string;
+  emptyIcon?: ReactNode;
+  emptyNote?: ReactNode;
+  emptyAction?: ReactNode;
   children: (data: T) => ReactNode;
 }
 
@@ -48,6 +51,9 @@ export function QueryState<T>({
   isEmpty,
   emptyTitle = 'Nada cadastrado ainda',
   emptyDescription,
+  emptyIcon,
+  emptyNote,
+  emptyAction,
   children,
 }: QueryStateProps<T>) {
   if (query.isPending) {
@@ -65,7 +71,15 @@ export function QueryState<T>({
     );
   }
   if (isEmpty?.(query.data)) {
-    return <EmptyState title={emptyTitle} description={emptyDescription} />;
+    return (
+      <EmptyState
+        icon={emptyIcon}
+        title={emptyTitle}
+        description={emptyDescription}
+        note={emptyNote}
+        action={emptyAction}
+      />
+    );
   }
   return <>{children(query.data)}</>;
 }

@@ -5,15 +5,18 @@ export interface EmptyStateProps {
   icon?: ReactNode;
   title: string;
   description?: string;
+  /** Selo ou indicação logo abaixo do texto (ex.: "Obrigatória para publicar"). */
+  note?: ReactNode;
   action?: ReactNode;
 }
 
-export function EmptyState({ icon, title, description, action }: EmptyStateProps) {
+export function EmptyState({ icon, title, description, note, action }: EmptyStateProps) {
   return (
     <div className={styles.empty}>
       {icon && <span className={styles.icon}>{icon}</span>}
       <h3 className={styles.title}>{title}</h3>
       {description && <p className={styles.description}>{description}</p>}
+      {note && <div className={styles.note}>{note}</div>}
       {action && <div className={styles.action}>{action}</div>}
     </div>
   );

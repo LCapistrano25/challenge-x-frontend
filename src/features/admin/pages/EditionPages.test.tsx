@@ -146,13 +146,36 @@ describe('Administração de edições', () => {
     expect(screen.getByRole('button', { name: 'Salvar dados' })).toBeDisabled();
   });
 
-  it('ODS e desafios seguem a "Edição atual" do cabeçalho', async () => {
+  it('ODS e desafios têm uma aba por item e seguem a "Edição atual" do cabeçalho', async () => {
     const user = renderAt('/admin/ods-desafios');
-    // Padrão: a edição em configuração (2027).
+    // Padrão: a edição em configuração (2027), na aba ODS.
+    expect(await screen.findByRole('heading', { name: 'ODS habilitadas' })).toBeInTheDocument();
+    expect(screen.queryByRole('cell', { name: 'Protótipos e Artefatos' })).not.toBeInTheDocument();
+
+    // Cada aba mostra a contagem do seu item.
+    expect(await screen.findByRole('tab', { name: /^ODS\s*1$/ })).toBeInTheDocument();
+    expect(await screen.findByRole('tab', { name: /^Categorias\s*1$/ })).toBeInTheDocument();
+    expect(await screen.findByRole('tab', { name: /^Desafios\s*1$/ })).toBeInTheDocument();
+    expect(await screen.findByRole('tab', { name: /^Catálogo de ODS\s*3$/ })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: /^Categorias/ }));
     expect(await screen.findByRole('cell', { name: 'Protótipos e Artefatos' })).toBeInTheDocument();
-    expect(screen.getByText('Reduzir o desperdício de água no campus.')).toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: /^Desafios/ }));
+    expect(await screen.findByText('Reduzir o desperdício de água no campus.')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: /^Categorias/ }));
     await user.selectOptions(screen.getByLabelText('Edição atual'), '3');
     expect(await screen.findByText('Nenhuma categoria cadastrada')).toBeInTheDocument();
+    expect(screen.getByText(/As equipes escolhem uma categoria/)).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Cadastrar primeira categoria' }),
+    ).toBeInTheDocument();
+  });
+
+  it('abre na aba pedida pelo endereço', async () => {
+    renderAt('/admin/ods-desafios?aba=desafios');
+    expect(await screen.findByText('Reduzir o desperdício de água no campus.')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /^Desafios/ })).toHaveAttribute('data-state', 'active');
   });
 
   describe('seleção de ODS', () => {
