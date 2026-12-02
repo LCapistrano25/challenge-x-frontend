@@ -92,7 +92,10 @@ describe('computeReadiness', () => {
       { title: 'Edição publicada', text: published_edition },
       { title: 'Etapas e prazos', text: stages },
     ]);
-    expect(result).toMatchObject({ done: 8, total: 9 });
+    // A pendência sem item local vira linha, e o checklist conta o mesmo que a lista.
+    expect(result.groups[0]?.items[0]).toMatchObject({ key: 'published_edition', state: 'todo' });
+    expect(result).toMatchObject({ done: 8, total: 10 });
+    expect(result.total - result.done).toBe(result.blockers.length);
     // Local diz que falta, o backend diz que não: vale o backend.
     expect(item({ ...ready(), categories: 0, pending: {} }, 'categories').state).toBe('done');
   });
@@ -113,6 +116,13 @@ describe('computeReadiness', () => {
       required: false,
     });
     expect(result.ready).toBe(true);
+  });
+
+  it('item que depende de outro também entra no que falta', () => {
+    const challenges = 'Cadastre um desafio ativo para curso e ODS ativos.';
+    const result = computeReadiness({ ...ready(), challenges: [], pending: { challenges } });
+    expect(result.blockers.map((b) => b.title)).toEqual(['Desafios', 'Professores por curso']);
+    expect(result.total - result.done).toBe(result.blockers.length);
   });
 
   it('fase final fica travada até publicar', () => {

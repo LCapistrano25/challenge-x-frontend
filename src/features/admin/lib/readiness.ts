@@ -242,8 +242,21 @@ export function computeReadiness(input: ReadinessInput): Readiness {
     ),
   ];
 
-  const required = [...base, ...evaluation].filter((entry) => entry.required);
   const { pending } = input;
+  if (pending) {
+    // Pendência do backend sem item local (ex.: `published_edition`) vira linha própria, para o
+    // checklist e a lista do que bloqueia contarem as mesmas coisas.
+    const known = new Set([...base, ...evaluation].map((entry) => entry.key));
+    const extra = Object.entries(pending)
+      .filter(([key]) => !known.has(key))
+      .map(([key, message]) =>
+        key === 'published_edition'
+          ? item(key, 'Edição publicada', 'todo', message, '/admin/edicoes', 'Ver edições')
+          : item(key, 'Pendência', 'todo', message, 'edit', 'Abrir'),
+      );
+    base.unshift(...extra);
+  }
+  const required = [...base, ...evaluation].filter((entry) => entry.required);
   if (pending) {
     for (const entry of required) {
       const message = pending[entry.key];
@@ -253,15 +266,9 @@ export function computeReadiness(input: ReadinessInput): Readiness {
       } else if (entry.state !== 'blocked') entry.state = 'done';
     }
   }
-  const titles = new Map(required.map((entry) => [entry.key, entry.title]));
-  const blockers = pending
-    ? Object.entries(pending).map(([key, text]) => ({
-        title: titles.get(key) ?? (key === 'published_edition' ? 'Edição publicada' : 'Pendência'),
-        text,
-      }))
-    : required
-        .filter((entry) => entry.state !== 'done')
-        .map((entry) => ({ title: entry.title, text: entry.detail }));
+  const blockers = required
+    .filter((entry) => entry.state !== 'done')
+    .map((entry) => ({ title: entry.title, text: entry.detail }));
 
   return {
     groups: [
