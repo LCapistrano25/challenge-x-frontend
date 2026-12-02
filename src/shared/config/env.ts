@@ -5,4 +5,6 @@ export const env = {
   microsoftTenantId: import.meta.env.VITE_MICROSOFT_TENANT_ID ?? '',
   microsoftClientId: import.meta.env.VITE_MICROSOFT_CLIENT_ID ?? '',
   microsoftRedirectUri: import.meta.env.VITE_MICROSOFT_REDIRECT_URI ?? '',
+  // Só homologação: espelha ALLOW_PASSWORD_LOGIN_FOR_ALL_ROLES do back (não há contas Microsoft de teste).
+  allowPasswordLoginForAllRoles: import.meta.env.VITE_ALLOW_PASSWORD_LOGIN_FOR_ALL_ROLES === 'true',
 } as const;

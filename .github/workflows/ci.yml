@@ -114,6 +114,7 @@ jobs:
           build-args: |
             VITE_MICROSOFT_TENANT_ID=${{ secrets.VITE_MICROSOFT_TENANT_ID }}
             VITE_MICROSOFT_CLIENT_ID=${{ secrets.VITE_MICROSOFT_CLIENT_ID }}
+            VITE_ALLOW_PASSWORD_LOGIN_FOR_ALL_ROLES=true
           cache-from: type=gha
           cache-to: type=gha,mode=max
 

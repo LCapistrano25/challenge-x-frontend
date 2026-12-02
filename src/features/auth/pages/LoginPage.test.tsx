@@ -136,6 +136,39 @@ describe('LoginPage: aluno e professor só entram pela Microsoft', () => {
   });
 });
 
+describe('LoginPage: senha para todos os perfis (homologação)', () => {
+  const flag = env as { allowPasswordLoginForAllRoles?: boolean };
+  beforeEach(() => {
+    flag.allowPasswordLoginForAllRoles = true;
+  });
+  afterEach(() => {
+    flag.allowPasswordLoginForAllRoles = false;
+  });
+
+  it('a aba de aluno ou professor mostra a Microsoft e o formulário de senha', async () => {
+    renderLogin();
+
+    expect(await screen.findByRole('button', { name: /Entrar com a Microsoft/ })).toBeVisible();
+    expect(screen.getByLabelText('Senha')).toBeVisible();
+  });
+
+  it('mantém a sessão do aluno que entra por senha', async () => {
+    server.use(
+      http.post('*/api/auth/sessions/password', () =>
+        HttpResponse.json({ id: '1', name: 'Ana', email: 'a@a.com', role: 'STUDENT' }),
+      ),
+    );
+    const router = renderLogin();
+
+    fireEvent.change(await screen.findByLabelText('E-mail'), { target: { value: 'a@a.com' } });
+    fireEvent.change(screen.getByLabelText('Senha'), { target: { value: '123456' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+
+    await waitFor(() => expect(router.state.location.pathname).not.toBe('/login'));
+    expect(screen.queryByText('Alunos e professores entram com a conta Microsoft.')).toBeNull();
+  });
+});
+
 describe('LoginPage: avaliador externo', () => {
   it('entra por e-mail e senha e vai para a própria área', async () => {
     const router = renderLogin();
