@@ -2,7 +2,10 @@ import {
   describeInvitationOrigin,
   describeInvitationSlots,
   describeInvitationsCount,
+  describeInvitationTiming,
   describeTeamlessDeadline,
+  hasDeadlinePassed,
+  isInvitationExpired,
 } from './no-team-home';
 
 const ES = { id: 1, name: 'Engenharia de Software', slug: 'ES' };
@@ -33,5 +36,28 @@ describe('Home sem equipe', () => {
       'Líder · Agronomia e Engenharia de Software',
     );
     expect(describeInvitationOrigin({})).toBe('Líder');
+  });
+
+  it('convite vence no prazo dele ou, sem prazo próprio, no fim da formação', () => {
+    const today = new Date(2027, 2, 10, 12);
+    const yesterday = new Date(2027, 2, 9, 18).toISOString();
+    const tomorrow = new Date(2027, 2, 11, 18).toISOString();
+    const sent = new Date(2027, 2, 1, 12).toISOString();
+
+    expect(hasDeadlinePassed(yesterday, today)).toBe(true);
+    expect(hasDeadlinePassed(new Date(2027, 2, 10, 8).toISOString(), today)).toBe(false);
+    expect(hasDeadlinePassed(null, today)).toBe(false);
+
+    expect(isInvitationExpired({ expires_at: yesterday }, tomorrow, today)).toBe(true);
+    expect(isInvitationExpired({ expires_at: tomorrow }, yesterday, today)).toBe(false);
+    expect(isInvitationExpired({ expires_at: null }, yesterday, today)).toBe(true);
+    expect(isInvitationExpired({ expires_at: null }, null, today)).toBe(false);
+
+    expect(
+      describeInvitationTiming({ created_at: sent, expires_at: yesterday }, null, today),
+    ).toMatch(/· Expirou em 09\/03$/);
+    expect(
+      describeInvitationTiming({ created_at: sent, expires_at: tomorrow }, null, today),
+    ).toMatch(/· Expira em 11\/03$/);
   });
 });

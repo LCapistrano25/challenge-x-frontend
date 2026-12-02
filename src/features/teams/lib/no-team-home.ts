@@ -54,8 +54,21 @@ export function describeInvitationTiming(
 ) {
   const expires = invitation.expires_at ?? formationDeadline;
   const received = formatRelativeTime(invitation.created_at, now);
-  return expires ? `${received} · Expira em ${formatDayMonth(expires)}` : received;
+  if (!expires) return received;
+  const verb = hasDeadlinePassed(expires, now) ? 'Expirou' : 'Expira';
+  return `${received} · ${verb} em ${formatDayMonth(expires)}`;
 }
+
+/** O prazo terminou num dia anterior a hoje (mesma regra do card "Prazo: Encerrado"). */
+export const hasDeadlinePassed = (deadline: string | null, today: Date = new Date()) =>
+  deadline !== null && daysUntil(deadline, today) < 0;
+
+/** Convite vencido: pelo prazo dele ou, sem prazo próprio, pelo fim da formação. */
+export const isInvitationExpired = (
+  invitation: Pick<Invitation, 'expires_at'>,
+  formationDeadline: string | null,
+  today: Date = new Date(),
+) => hasDeadlinePassed(invitation.expires_at ?? formationDeadline, today);
 
 /** "Enviada em 09/03/2027 · Você ainda não faz parte desta equipe." */
 export const describeSentRequest = (request: Pick<JoinRequest, 'created_at'>) =>
