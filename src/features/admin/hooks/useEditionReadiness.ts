@@ -1,20 +1,26 @@
 import { useQuery } from '@tanstack/react-query';
-import { fetchTeachers } from '../api/teachers.api';
+import { fetchPublicationReadiness } from '../api/editions.api';
 import { buildCriterionRows } from '../lib/criteria';
 import { computeReadiness } from '../lib/readiness';
 import { isRubricComplete } from '../lib/rubric';
 import type { AdminEdition } from '../types';
 import { useEditionEvaluators } from './useEvaluators';
 import { useEvaluationSetup } from './useEvaluationSetup';
-import { useCategories, useChallenges, useCourses, useEditionSdgs } from './useEditions';
+import {
+  editionKeys,
+  useCategories,
+  useChallenges,
+  useCourses,
+  useEditionSdgs,
+} from './useEditions';
 import { useFinalForm } from './useFinalPhase';
 
-// shortcut: uma página de 100 professores ativos; acima disso a contagem por curso fica
-// incompleta. Trocar pela rota de prontidão do backend quando ela existir.
-const useActiveTeachers = () =>
+// Fora de SETUP a rota responde 409; a edição já passou pela conferência ao publicar.
+const usePublicationPending = (edition: AdminEdition) =>
   useQuery({
-    queryKey: ['admin', 'teachers', 'active-all'],
-    queryFn: () => fetchTeachers({ active: true, page_size: 100 }),
+    queryKey: editionKeys.part(edition.id, 'publication-readiness'),
+    queryFn: () => fetchPublicationReadiness(edition.id),
+    enabled: edition.status === 'SETUP',
   });
 
 /** Junta o que a edição já tem cadastrado e devolve o que falta para publicar o edital. */
@@ -24,11 +30,11 @@ export function useEditionReadiness(edition: AdminEdition) {
   const sdgs = useEditionSdgs(edition.id);
   const categories = useCategories(edition.id);
   const challenges = useChallenges(edition.id);
-  const teachers = useActiveTeachers();
+  const readiness = usePublicationPending(edition);
   const evaluators = useEditionEvaluators(edition.id);
   const finalForm = useFinalForm(edition.id);
 
-  const queries = [setup, courses, sdgs, categories, challenges, teachers, evaluators, finalForm];
+  const queries = [setup, courses, sdgs, categories, challenges, readiness, evaluators, finalForm];
   const isLoading = queries.some((query) => query.isLoading);
   const isError = queries.some((query) => query.isError);
   if (isLoading || isError) return { isLoading, isError, readiness: null };
@@ -55,9 +61,7 @@ export function useEditionReadiness(edition: AdminEdition) {
       criteria: setup.criteria.length,
       stageCriteria,
       rubricsToReview,
-      teachers: (teachers.data?.results ?? []).map((teacher) => ({
-        courseIds: teacher.courses.filter((link) => link.active).map((link) => link.course.id),
-      })),
+      pending: readiness.data?.pending ?? null,
       evaluators: evaluators.data?.length ?? 0,
       finalForm: finalForm.data ? (finalForm.data.published ? 'published' : 'draft') : 'none',
     }),

@@ -31,7 +31,7 @@ const ready = (): ReadinessInput => ({
   criteria: 3,
   stageCriteria: new Map([[2, 3]]),
   rubricsToReview: 0,
-  teachers: [{ courseIds: [1] }],
+  pending: null,
   evaluators: 0,
   finalForm: 'none',
 });
@@ -74,18 +74,33 @@ describe('computeReadiness', () => {
     expect(item(input, 'stages').detail).toContain('faltam 8,0');
   });
 
-  it('professores: o curso do desafio precisa do mínimo de avaliações da etapa', () => {
-    const input = { ...ready(), stages: [stage(1, 1, '10.00', 2)], teachers: [{ courseIds: [1] }] };
-    expect(item(input, 'teachers')).toMatchObject({ state: 'todo' });
-    expect(item(input, 'teachers').detail).toContain('Curso 1');
-    const enough = { ...input, teachers: [{ courseIds: [1] }, { courseIds: [1] }] };
-    expect(item(enough, 'teachers').state).toBe('done');
+  it('professores por curso vêm só da pendência do backend', () => {
+    const teachers = 'Vincule ao menos 2 professor(es) ativo(s) a cada curso com desafio: Curso 1.';
+    expect(item({ ...ready(), pending: { teachers } }, 'teachers')).toMatchObject({
+      state: 'todo',
+      detail: teachers,
+    });
+    expect(item({ ...ready(), pending: {} }, 'teachers').state).toBe('done');
+  });
+
+  it('com a rota de prontidão, o backend decide o que bloqueia', () => {
+    const published_edition = 'Encerre a edição publicada (2026/2) antes de publicar outra.';
+    const stages = 'As etapas pontuadas devem somar 10,00 pontos.';
+    const result = computeReadiness({ ...ready(), pending: { published_edition, stages } });
+    expect(result.ready).toBe(false);
+    expect(result.blockers).toEqual([
+      { title: 'Edição publicada', text: published_edition },
+      { title: 'Etapas e prazos', text: stages },
+    ]);
+    expect(result).toMatchObject({ done: 8, total: 9 });
+    // Local diz que falta, o backend diz que não: vale o backend.
+    expect(item({ ...ready(), categories: 0, pending: {} }, 'categories').state).toBe('done');
   });
 
   it('cada etapa pontuada precisa de ao menos um critério', () => {
     const input = { ...ready(), stageCriteria: new Map<number, number>() };
-    expect(item(input, 'stageCriteria')).toMatchObject({ state: 'todo' });
-    expect(item({ ...ready(), stages: [] }, 'stageCriteria')).toMatchObject({
+    expect(item(input, 'stage_criteria')).toMatchObject({ state: 'todo' });
+    expect(item({ ...ready(), stages: [] }, 'stage_criteria')).toMatchObject({
       state: 'blocked',
       dependsOn: 'Etapas e prazos',
     });
