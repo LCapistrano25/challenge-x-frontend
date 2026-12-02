@@ -4,8 +4,9 @@ Front e back integrados em `https://3-133-196-50.sslip.io`, banco da carga `seed
 Suíte Playwright em `e2e/`: 142 testes, desktop (Chromium) e celular (Pixel 7). Todo passo é feito pela tela;
 a API (Swagger) só foi usada para conferir o efeito de um passo.
 
-Resultado da última execução: **113 passaram, 29 falharam, 0 pulados**. As 29 falhas são defeitos do produto
-listados abaixo (alguns aparecem em desktop e celular). Nenhuma falha é do teste.
+Resultado da última execução: **113 passaram, 29 falharam, 0 pulados**. 27 falhas são defeitos do produto
+listados abaixo (alguns aparecem em desktop e celular). As outras 2 (#11, desktop e celular) eram erro do
+teste, já corrigido.
 
 ## Como rodar
 
@@ -57,7 +58,7 @@ ajustam o teste de carga. A sessão expira após 30 min sem uso, por isso o setu
 | 8   | Aluno sem equipe, com formação encerrada, ainda vê o link "Criar minha equipe" na home (a tela de busca já mostra o botão desabilitado).                                    | Front                                                                  |
 | 9   | Convite vencido (expirou 09/10) continua com botão "Aceitar convite"; ao clicar a API recusa com 409 `formation_closed`. A tela avisa, mas não deveria oferecer.            | Front                                                                  |
 | 10  | Líder de equipe incompleta (2 de 5, mínimo 3) não recebe nenhum aviso de que a equipe está abaixo do mínimo.                                                                | Front                                                                  |
-| 11  | Quando a API do painel do aluno cai (simulado com 503), aparece a mensagem de erro mas não há botão "Tentar novamente".                                                     | Front                                                                  |
+| 11  | ~~Sem botão "Tentar novamente" quando a API do painel cai.~~ **Não era defeito:** o botão existe; o teste procurava o texto errado (corrigido no teste).                    | —                                                                      |
 | 12  | Cabeçalho mostra "Edição 2026" em vez de "2026/2": ambíguo quando há duas edições no ano.                                                                                   | Front                                                                  |
 | 13  | Avaliador de edições encerradas (felipe.goncalves) não consegue entrar: "O avaliador não está vinculado à edição vigente." O roteiro #277 previa que ele visse o histórico. | Regra do back; confirmar se é o desejado.                              |
 | 14  | Projetos públicos com "0 integrantes" na vitrine (ex.: "Sistema de inclusão digital em Palmas", equipe Siriema 192).                                                        | Provável: projeto de equipe desfeita continua público. Não comprovado. |

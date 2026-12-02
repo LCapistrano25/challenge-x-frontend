@@ -70,7 +70,7 @@ test.describe('Falha da API', () => {
       timeout: 30_000,
     });
     await page.unroute('**/api/me/dashboard');
-    const retry = page.getByRole('button', { name: /tentar (de )?novo|recarregar/i });
+    const retry = page.getByRole('button', { name: /tentar (de )?nov|recarregar/i });
     await expect(retry).toBeVisible();
     await retry.click();
     await expect(page.getByRole('region', { name: 'Situação da equipe' })).toBeVisible();

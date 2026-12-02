@@ -152,31 +152,14 @@ test.describe('Aluno sem equipe e sem pendências', () => {
 });
 
 test.describe('Convite pendente depois do prazo', () => {
-  test.describe.configure({ mode: 'serial' });
   test.use({ storageState: statePath('convitePendente') });
 
-  test('aceitar convite vencido não coloca o aluno na equipe e explica o porquê', async ({
-    page,
-  }) => {
+  test('convite vencido aparece sem Aceitar/Recusar e diz quando expirou', async ({ page }) => {
     await page.goto('/academico');
     const card = page.getByRole('region', { name: 'Convites e solicitações' });
-    const accept = card.getByRole('button', { name: /^Aceitar convite da equipe/ });
-    await expect(accept).toBeVisible();
-    if (await accept.isDisabled()) return; // a tela já impede: ótimo
-
-    const response = page.waitForResponse((r) => r.url().includes('/respond'));
-    await accept.click();
-    const res = await response;
-    test
-      .info()
-      .annotations.push({ type: 'resposta', description: `${res.status()} ${await res.text()}` });
-    await expect(
-      page
-        .getByRole('region', { name: /Notifications/ })
-        .getByRole('listitem')
-        .first(),
-    ).toBeVisible();
-    await page.goto('/academico/equipe');
-    await expect(page.getByText('Você ainda não participa de uma equipe')).toBeVisible();
+    await expect(card.getByRole('heading', { level: 3 }).first()).toBeVisible();
+    await expect(card.getByText(/Expirou em \d{2}\/\d{2}/).first()).toBeVisible();
+    await expect(card.getByRole('button', { name: /^Aceitar convite da equipe/ })).toHaveCount(0);
+    await expect(card.getByRole('button', { name: /^Recusar convite da equipe/ })).toHaveCount(0);
   });
 });

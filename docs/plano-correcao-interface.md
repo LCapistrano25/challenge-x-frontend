@@ -12,8 +12,7 @@ indicado passa contra a homologação, além de `npm run typecheck`, `npm run li
 - **#4 é maior do que parecia.** `AdminTeamsPage.tsx:41` busca `page_size: 100` e filtra/pagina no navegador.
   Das 527 equipes (todas as edições), só as 100 primeiras aparecem; busca e filtro não alcançam o resto.
   A API já aceita `edition_id`, `status`, `search`, `page` e `page_size`.
-- **#11 (sem "Tentar novamente")**: `SectionState` da home já tem o botão (`AcademicHomePage.tsx:83`). Falta
-  descobrir qual bloco mostrou o erro sem botão quando `/api/me/dashboard` falha; o primeiro passo é reproduzir.
+- **#11 (sem "Tentar novamente") não era defeito:** o botão existe em `SectionState`; o teste e2e procurava `/tentar (de )?novo/`, que não casa com "Tentar novamente". Corrigido no teste.
 
 ## PR 1 — Administração
 
@@ -31,7 +30,6 @@ indicado passa contra a homologação, além de `npm run typecheck`, `npm run li
 | 8   | Com a formação encerrada, "Criar minha equipe" e "Encontrar equipes" viram texto explicando o prazo (o cartão "Prazo: Encerrado" já tem o dado). | `NoTeamHome.tsx:72`        | `aluno-equipe.spec` › sem ações impossíveis                    |
 | 9   | Convite com formação encerrada: esconder "Aceitar"/"Recusar" e mostrar "Convite expirado em DD/MM".                                              | `NoTeamHome.tsx:139-157`   | `aluno-equipe.spec` › convite vencido (ajustar: botão ausente) |
 | 10  | Aviso na equipe quando `members < min_members` (o dashboard já traz `min_members` e `incomplete_requirements`).                                  | `MyTeamPage.tsx`           | `aluno-equipe.spec` › abaixo do mínimo                         |
-| 11  | Reproduzir a falha de `/api/me/dashboard`, achar o bloco sem botão e colocá-lo dentro de `SectionState`.                                         | `AcademicHomePage.tsx`     | `usabilidade.spec` › API cai                                   |
 | 12  | Cabeçalho com `editionLabel(edition)` ("2026/2") em vez de `edition.year`.                                                                       | `AppLayout.tsx:63`         | `aluno-equipe.spec` › edição completa                          |
 
 ## PR 3 — Professor e avaliador
