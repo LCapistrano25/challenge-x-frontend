@@ -223,6 +223,7 @@ export function buildDeliverables({ seeded = false } = {}): StageDeliverable[] {
   return [
     {
       stage: research,
+      team_ends_at: research.ends_at,
       fields: [pdf(211, 'Relatório de diagnóstico')],
       status: seeded ? 'SUBMITTED' : 'NOT_DELIVERED',
       official_version_id: seeded ? researchVersion.id : null,
@@ -242,6 +243,7 @@ export function buildDeliverables({ seeded = false } = {}): StageDeliverable[] {
     },
     {
       stage: proposal,
+      team_ends_at: proposal.ends_at,
       fields: [pdf(221, 'Documento da proposta')],
       status: seeded ? 'SUBMITTED' : 'NOT_DELIVERED',
       official_version_id: null,
@@ -261,6 +263,7 @@ export function buildDeliverables({ seeded = false } = {}): StageDeliverable[] {
     },
     {
       stage: prototype,
+      team_ends_at: prototype.ends_at,
       fields: [{ ...pdf(231), formats: 'pdf,zip' }, link(232, 'Link do protótipo')],
       status: 'NOT_SUBMITTED',
       official_version_id: null,
@@ -272,6 +275,7 @@ export function buildDeliverables({ seeded = false } = {}): StageDeliverable[] {
     },
     {
       stage: final,
+      team_ends_at: final.ends_at,
       fields: [pdf(241, 'Documentação final'), link(242, 'Link do vídeo')],
       status: 'NOT_SUBMITTED',
       official_version_id: null,

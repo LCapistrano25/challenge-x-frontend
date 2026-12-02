@@ -163,7 +163,7 @@ function blockedMessage(item: StageDeliverable, view: StageView) {
       text: 'A orientação aprovou o material da etapa. Não é necessário enviar outra versão.',
     };
   }
-  const deadline = view.resubmissionDeadline ?? item.stage.ends_at;
+  const deadline = view.resubmissionDeadline ?? item.team_ends_at;
   return {
     title: 'O prazo de envio terminou',
     text: `O envio desta etapa estava disponível até ${formatDateAtTime(deadline)}.`,
@@ -509,7 +509,7 @@ function SubmitDeliveryContent({
                   {submitError && <Alert tone="danger">{submitError}</Alert>}
                   <p className={styles.caption}>
                     {resubmitting
-                      ? `Ao enviar, a nova versão substitui a anterior na avaliação, que continua no histórico. Reenvio permitido até ${formatDateBR(view.resubmissionDeadline ?? item.stage.ends_at)}.`
+                      ? `Ao enviar, a nova versão substitui a anterior na avaliação, que continua no histórico. Reenvio permitido até ${formatDateBR(view.resubmissionDeadline ?? item.team_ends_at)}.`
                       : 'Ao enviar, o material será registrado no histórico e ficará aguardando avaliação.'}
                   </p>
                   <div className={styles.actions}>

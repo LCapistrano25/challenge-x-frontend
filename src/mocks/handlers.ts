@@ -1268,8 +1268,8 @@ export const handlers = [
     const review = latest && item.review?.version_id === latest.id ? item.review : null;
     const deadline =
       review?.status === 'CHANGES_REQUESTED'
-        ? (review.resubmission_deadline ?? item.stage.ends_at)
-        : item.stage.ends_at;
+        ? (review.resubmission_deadline ?? item.team_ends_at)
+        : item.team_ends_at;
     if (now < new Date(item.stage.starts_at).getTime()) {
       return apiError(409, 'stage_not_open', 'A etapa ainda não está aberta para envio.');
     }

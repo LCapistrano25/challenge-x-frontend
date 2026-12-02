@@ -21,6 +21,7 @@ const item = (
     phase_status,
   },
   deliverable_status: null,
+  team_ends_at: null,
   score: null,
 });
 

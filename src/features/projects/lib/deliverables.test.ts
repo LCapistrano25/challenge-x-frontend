@@ -75,6 +75,7 @@ function stage(
       },
     ],
     status: 'NOT_SUBMITTED',
+    team_ends_at: ends,
     official_version_id: null,
     versions: [],
     ...extra,
@@ -158,6 +159,15 @@ describe('deliverables — situação das etapas', () => {
     expect(describeStageMaterial(missed, getStageView(missed, NOW)).detail).toBe(
       'Prazo encerrado em 31/03/2027 · 23:59',
     );
+  });
+
+  it('etapa encerrada com prorrogação da equipe ainda aceita envio até team_ends_at', () => {
+    // A etapa terminou em 31/03, mas a equipe ganhou prazo até 25/04 (#368).
+    const extended = stage(6, '2027-03-01T03:00:00Z', '2027-04-01T02:59:00Z', {
+      team_ends_at: '2027-04-26T02:59:00Z',
+    });
+    expect(getStageView(extended, NOW)).toMatchObject({ canSubmit: true });
+    expect(getStageView(extended, NOW).status).not.toBe('NOT_DELIVERED');
   });
 
   it('o reenvio só vale até o prazo autorizado', () => {

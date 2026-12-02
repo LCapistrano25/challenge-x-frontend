@@ -70,7 +70,7 @@ export function StageDeliveryList({
                   <div className={styles.stageDeadline}>
                     <p className={styles.caption}>Prazo da etapa</p>
                     <p className={`${styles.text} ${styles.strong}`}>
-                      {formatDeadline(item.stage.ends_at)}
+                      {formatDeadline(item.team_ends_at)}
                     </p>
                   </div>
                   <div className={styles.stageStatus}>

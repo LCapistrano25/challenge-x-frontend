@@ -281,7 +281,7 @@ function ConfirmationContent({
                   <p className={`${styles.text} ${styles.strong}`}>{next.stage.name}</p>
                   <p className={styles.caption}>
                     Envio a partir de {formatDateBR(next.stage.starts_at)} · Prazo:{' '}
-                    {formatDateAtTime(next.stage.ends_at)}
+                    {formatDateAtTime(next.team_ends_at)}
                   </p>
                 </div>
                 <p className={styles.caption}>{STAGE_STATUS_LABEL[getStageView(next).status]}</p>
