@@ -34,6 +34,7 @@ describe('Sidebar', () => {
       'Equipes e projetos',
       'Chamados',
       'Edição',
+      'Preparar edição',
       'Edições',
       'Etapas',
       'ODS e desafios',

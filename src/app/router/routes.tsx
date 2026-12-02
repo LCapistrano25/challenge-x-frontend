@@ -144,6 +144,7 @@ const roleRoutes: RouteObject[] = [
           { path: '/admin/equipes', lazy: lazyPage(admin, 'AdminTeamsPage') },
           { path: '/admin/equipes/:teamId', lazy: lazyPage(admin, 'AdminTeamDetailPage') },
           { path: '/admin/cursos-professores', lazy: lazyPage(admin, 'CoursesTeachersPage') },
+          { path: '/admin/preparar-edicao', lazy: lazyPage(admin, 'PrepareEditionPage') },
           { path: '/admin/edicoes', lazy: lazyPage(admin, 'EditionsPage') },
           { path: '/admin/edicoes/:editionId', lazy: lazyPage(admin, 'EditionDetailPage') },
           { path: '/admin/professores', lazy: lazyPage(admin, 'TeachersPage') },
