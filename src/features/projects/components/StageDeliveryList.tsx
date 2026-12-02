@@ -68,7 +68,7 @@ export function StageDeliveryList({
                     {item.description && <p className={styles.text}>{item.description}</p>}
                   </div>
                   <div className={styles.stageDeadline}>
-                    <p className={styles.caption}>Prazo da etapa</p>
+                    <p className={styles.caption}>Prazo de envio</p>
                     <p className={`${styles.text} ${styles.strong}`}>
                       {formatDeadline(item.team_ends_at)}
                     </p>
