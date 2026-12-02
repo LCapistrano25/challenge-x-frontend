@@ -154,4 +154,49 @@ describe('Administração de edições', () => {
     await user.selectOptions(screen.getByLabelText('Edição atual'), '3');
     expect(await screen.findByText('Nenhuma categoria cadastrada')).toBeInTheDocument();
   });
+
+  describe('seleção de ODS', () => {
+    it('mostra o contador, busca por nome e filtra por selecionadas', async () => {
+      const user = renderAt('/admin/edicoes/7');
+      expect(await screen.findByText('1 de 3 selecionadas')).toBeInTheDocument();
+
+      await user.type(screen.getByLabelText('Buscar ODS'), 'educacao');
+      expect(screen.getByLabelText('ODS 4 — Educação de Qualidade')).toBeInTheDocument();
+      expect(screen.queryByLabelText(/^ODS 9/)).not.toBeInTheDocument();
+      await user.clear(screen.getByLabelText('Buscar ODS'));
+      await user.type(screen.getByLabelText('Buscar ODS'), 'zzz');
+      expect(screen.getByText('Nenhuma ODS encontrada para essa busca.')).toBeInTheDocument();
+      await user.clear(screen.getByLabelText('Buscar ODS'));
+
+      await user.click(screen.getByRole('button', { name: 'Não selecionadas' }));
+      expect(screen.getAllByRole('checkbox')).toHaveLength(2);
+    });
+
+    it('seleciona todas, mostra o que mudou e cancela', async () => {
+      const user = renderAt('/admin/edicoes/7');
+      await screen.findByText('1 de 3 selecionadas');
+      expect(screen.getByText('Tudo salvo')).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Selecionar todas' }));
+      expect(screen.getByText('3 de 3 selecionadas')).toBeInTheDocument();
+      expect(screen.getByText('Alterações não salvas')).toBeInTheDocument();
+      expect(screen.getByText('2 novas, 0 removidas')).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+      expect(screen.getByText('1 de 3 selecionadas')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Salvar ODS' })).toBeDisabled();
+    });
+
+    it('ODS usada por desafio fica travada e "Limpar" não a remove', async () => {
+      const user = renderAt('/admin/edicoes/7');
+      const used = await screen.findByLabelText('ODS 9 — Indústria, Inovação e Infraestrutura');
+      expect(used).toBeDisabled();
+      expect(used).toBeChecked();
+      expect(screen.getByText(/Usada em 1 desafio/)).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Limpar' }));
+      expect(used).toBeChecked();
+      expect(screen.getByText('1 de 3 selecionadas')).toBeInTheDocument();
+    });
+  });
 });
