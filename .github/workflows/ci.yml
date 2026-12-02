@@ -112,8 +112,8 @@ jobs:
             ${{ env.IMAGE }}:main
             ${{ env.IMAGE }}:${{ github.sha }}
           build-args: |
-            VITE_MICROSOFT_TENANT_ID=${{ vars.VITE_MICROSOFT_TENANT_ID }}
-            VITE_MICROSOFT_CLIENT_ID=${{ vars.VITE_MICROSOFT_CLIENT_ID }}
+            VITE_MICROSOFT_TENANT_ID=${{ secrets.VITE_MICROSOFT_TENANT_ID }}
+            VITE_MICROSOFT_CLIENT_ID=${{ secrets.VITE_MICROSOFT_CLIENT_ID }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
