@@ -95,6 +95,10 @@ describe('Projetos finalistas (avaliador externo)', () => {
     );
     await renderEvaluator('/avaliador');
     expect(await screen.findByText('Avaliação final ainda não liberada')).toBeInTheDocument();
+    // A moldura do avaliador esconde o título, mas a tela continua com um h1.
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Projetos finalistas' }),
+    ).toBeInTheDocument();
   });
 
   it('mostra erro de carregamento', async () => {

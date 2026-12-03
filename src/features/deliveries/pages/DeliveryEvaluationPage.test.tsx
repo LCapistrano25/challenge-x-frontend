@@ -29,6 +29,13 @@ const CRITERIA = [
 ];
 const score = (name: string) => screen.getByRole('textbox', { name: `Nota: ${name}` });
 
+/** Publicar é definitivo: clica e confirma no diálogo. */
+async function publish() {
+  fireEvent.click(screen.getByRole('button', { name: 'Publicar avaliação' }));
+  const dialog = await screen.findByRole('dialog', { name: 'Publicar a avaliação?' });
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Publicar' }));
+}
+
 function fillScores(values: string[]) {
   CRITERIA.forEach((name, index) => {
     fireEvent.change(score(name), { target: { value: values[index] } });
@@ -122,7 +129,30 @@ describe('Avaliação da entrega: preencher e publicar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Publicar avaliação' }));
     expect(await screen.findByText('A nota máxima é 2,0.')).toBeInTheDocument();
     expect(screen.getByText('Use um número, ex.: 1,5.')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(onPublish).not.toHaveBeenCalled();
+  });
+
+  it('pede confirmação antes de publicar e cancelar não envia nada', async () => {
+    const onPublish = vi.fn();
+    server.use(
+      mswHttp.put('*/api/projects/:projectId/stages/:stageId/evaluation', () => {
+        onPublish();
+        return HttpResponse.json({});
+      }),
+    );
+    await renderTeacher('/professor/projetos/41/etapas/22');
+    await screen.findByText('Rascunho');
+    fillScores(['1,5', '2,5', '2', '2']);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar avaliação' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Publicar a avaliação?' });
+    expect(dialog).toHaveTextContent('não pode mais ser alterada');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(onPublish).not.toHaveBeenCalled();
+    expect(score('Definição do problema')).toHaveValue('1,5');
   });
 
   it('explica a recusa quando a equipe não está mais ativa', async () => {
@@ -144,7 +174,7 @@ describe('Avaliação da entrega: preencher e publicar', () => {
     await screen.findByText('Rascunho');
 
     fillScores(['1,5', '2,5', '2', '2']);
-    fireEvent.click(screen.getByRole('button', { name: 'Publicar avaliação' }));
+    await publish();
 
     expect(
       await screen.findByText('A equipe está desclassificada ou desfeita e não pode ser avaliada.'),
@@ -166,7 +196,7 @@ describe('Avaliação da entrega: preencher e publicar', () => {
     fireEvent.change(screen.getByLabelText('Feedback textual à equipe'), {
       target: { value: 'Bom trabalho.' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Publicar avaliação' }));
+    await publish();
 
     expect(
       await screen.findByRole('heading', { level: 2, name: 'Avaliação publicada com sucesso' }),
@@ -198,7 +228,7 @@ describe('Avaliação da entrega: preencher e publicar', () => {
     await renderTeacher('/professor/projetos/41/etapas/22');
     await screen.findByText('Rascunho');
     fillScores(['1,5', '2,5', '2', '2']);
-    fireEvent.click(screen.getByRole('button', { name: 'Publicar avaliação' }));
+    await publish();
 
     fireEvent.click(await screen.findByRole('button', { name: 'Ver detalhes da entrega' }));
 
@@ -221,7 +251,7 @@ describe('Avaliação da entrega: preencher e publicar', () => {
     await screen.findByText('Rascunho');
     fillScores(['1', '1', '1', '1']);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Publicar avaliação' }));
+    await publish();
 
     expect(await screen.findByText('Prazo encerrado.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Publicar avaliação' })).toBeEnabled();
@@ -325,7 +355,7 @@ describe('Avaliação da entrega: rascunho e recusas', () => {
     await renderTeacher('/professor/projetos/41/etapas/22');
     await screen.findByText('Rascunho');
     fillScores(['1', '1', '1', '1']);
-    fireEvent.click(screen.getByRole('button', { name: 'Publicar avaliação' }));
+    await publish();
 
     expect(
       await screen.findByText('O prazo de entrega da equipe ainda está aberto.'),
