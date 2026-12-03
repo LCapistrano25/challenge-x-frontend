@@ -55,11 +55,12 @@
 }
 
 /* ---- Variante com foto de fundo (primeiro acesso) ----
-   Coloque a imagem em public/images/auth-bg.jpg. Sem ela, o fundo cai no gradiente. */
+   public/images/auth-bg.webp, 1920 px e ~250 KB: a foto original (12 MB) atrasava o login.
+   Enquanto ela carrega, aparece o gradiente de baixo. */
 .photo .content {
   background:
     linear-gradient(rgb(255 255 255 / 0.12), rgb(255 255 255 / 0.12)),
-    url('/images/auth-bg.jpg') center / cover no-repeat,
+    url('/images/auth-bg.webp') center / cover no-repeat,
     linear-gradient(135deg, var(--color-primary-soft), var(--color-bg-primary));
 }
 
