@@ -6,6 +6,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { routes } from '@/app/router/routes';
 import { AuthProvider } from '@/features/auth';
 import { server } from '@/mocks/server';
+import { MicrosoftCallbackPage } from './MicrosoftCallbackPage';
 
 function renderCallback(url: string, { strict = false } = {}) {
   const queryClient = new QueryClient({
@@ -110,5 +111,42 @@ describe('MicrosoftCallbackPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'domínio de e-mail institucional não é permitido',
     );
+  });
+
+  it('não mostra erro enquanto a tela de destino ainda carrega', async () => {
+    window.sessionStorage.setItem('challenge-x.microsoft-oauth-state', 'st-lenta');
+    const errors: string[] = [];
+    const observer = new MutationObserver(() => {
+      if (screen.queryByRole('alert')) errors.push(document.body.textContent ?? '');
+    });
+    observer.observe(document.body, { subtree: true, childList: true, characterData: true });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    // Em produção a home é baixada sob demanda: a tela de retorno fica visível nesse meio-tempo.
+    const router = createMemoryRouter(
+      [
+        { path: '/auth/microsoft/callback', element: <MicrosoftCallbackPage /> },
+        {
+          path: '/academico',
+          lazy: async () => {
+            await new Promise((resolve) => setTimeout(resolve, 300));
+            return { Component: () => <p>Home do aluno</p> };
+          },
+        },
+      ],
+      { initialEntries: ['/auth/microsoft/callback?code=valid-student&state=st-lenta'] },
+    );
+    render(
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <RouterProvider router={router} />
+        </AuthProvider>
+      </QueryClientProvider>,
+    );
+
+    expect(
+      await screen.findByText('Home do aluno', undefined, { timeout: 5000 }),
+    ).toBeInTheDocument();
+    observer.disconnect();
+    expect(errors).toEqual([]);
   });
 });

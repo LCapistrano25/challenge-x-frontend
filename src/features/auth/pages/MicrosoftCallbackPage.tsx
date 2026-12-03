@@ -20,8 +20,10 @@ type CallbackOutcome = {
   returnTo: string | null;
 };
 
-// Evita trocar o mesmo authorization code duas vezes sob React StrictMode.
-const inFlightCallbacks = new Map<string, Promise<CallbackOutcome>>();
+// Cada code só pode ser trocado uma vez. O resultado fica guardado (sucesso ou erro) porque o
+// efeito roda de novo, no StrictMode e quando o usuário entra no contexto: refazer a troca
+// consumiria um state já usado e mostraria um erro falso enquanto a próxima tela carrega.
+const callbackResults = new Map<string, Promise<CallbackOutcome>>();
 
 function exchangeOnce(
   code: string,
@@ -29,7 +31,7 @@ function exchangeOnce(
   exchange: (code: string) => Promise<User>,
 ): Promise<CallbackOutcome> {
   const key = `${code}|${stateParam ?? ''}`;
-  const existing = inFlightCallbacks.get(key);
+  const existing = callbackResults.get(key);
   if (existing) return existing;
 
   const task = (async () => {
@@ -39,11 +41,9 @@ function exchangeOnce(
     }
     const user = await exchange(code);
     return { user, returnTo };
-  })().finally(() => {
-    inFlightCallbacks.delete(key);
-  });
+  })();
 
-  inFlightCallbacks.set(key, task);
+  callbackResults.set(key, task);
   return task;
 }
 
