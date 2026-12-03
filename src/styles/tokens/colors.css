@@ -45,13 +45,14 @@
 
   /* Avatares (componente "User") */
   --color-avatar-blue: #2067ff;
-  --color-avatar-orange: #ffa220;
-  --color-avatar-pink: #ff2072;
-  --color-avatar-green: #26c786;
+  /* Escurecidos para texto branco com contraste AA (4,5:1): eram #ffa220, #ff2072 e #26c786. */
+  --color-avatar-orange: #c2410c;
+  --color-avatar-pink: #d4145a;
+  --color-avatar-green: #047857;
 
   /* Situação de etapas do cronograma */
   --color-status-done-bg: #baffbd;
-  --color-status-done-text: #318e29;
+  --color-status-done-text: #256d1f; /* 5,5:1 sobre o fundo; #318e29 dava 3,6:1 */
   --color-status-current-bg: #bae0ff;
   --color-status-current-text: #295d8e;
 
