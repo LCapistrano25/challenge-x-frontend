@@ -6,8 +6,9 @@ import type { CompleteProfileInput, Course, User } from '../types';
 
 /** Cursos disponíveis para o cadastro (mesmo catálogo mantido pela administração). */
 export async function fetchCourses(): Promise<Course[]> {
-  const { data } = await http.get<{ id: number | string; name: string }[]>('/api/courses');
-  return data.map(({ id, name }) => ({ id: String(id), name }));
+  const { data } =
+    await http.get<{ id: number | string; name: string; term_count: number }[]>('/api/courses');
+  return data.map(({ id, name, term_count }) => ({ id: String(id), name, termCount: term_count }));
 }
 
 /**

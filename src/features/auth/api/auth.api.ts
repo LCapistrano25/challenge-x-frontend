@@ -8,6 +8,7 @@ import type { LoginInput, User } from '../types';
 type SessionBody = Omit<User, 'id'> & {
   id?: string;
   user_id?: number;
+  /** Sempre presente no back (SessionResponse, #368); o mock devolve `profileComplete`. */
   profile_completed?: boolean;
 };
 

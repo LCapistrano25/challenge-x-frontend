@@ -11,7 +11,7 @@ import {
   type Edition,
 } from '../api/editions.api';
 import { resetAdminEditionSelection } from '../hooks/useAdminEdition';
-import { useInvalidateEdition, usePublishedEditionPending } from '../hooks/useEditions';
+import { useInvalidateEdition, usePublicationPendingMessages } from '../hooks/useEditions';
 import { EDITION_STATUS_LABEL, EDITION_STATUS_TONE, formatDateTime } from '../lib/editions';
 import { describeSetupError } from '../lib/errors';
 import { validatePdfFile } from '../lib/pdf';
@@ -36,7 +36,7 @@ export function EditionSettingsSection({ edition }: { edition: Edition }) {
   const [maxMembers, setMaxMembers] = useState(String(edition.max_members));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const navigate = useNavigate();
-  const otherPublished = usePublishedEditionPending(edition).data;
+  const pending = usePublicationPendingMessages(edition).data ?? [];
   const [confirm, setConfirm] = useState<'publish' | 'close' | 'delete' | null>(null);
   const [publishError, setPublishError] = useState<ApiError | null>(null);
   const [notice, setNotice] = useState<File | null>(null);
@@ -142,7 +142,10 @@ export function EditionSettingsSection({ edition }: { edition: Edition }) {
               <Button variant="danger" onClick={() => setConfirm('delete')}>
                 Excluir edição
               </Button>
-              <Button disabled={!notice || !!otherPublished} onClick={() => setConfirm('publish')}>
+              <Button
+                disabled={!notice || pending.length > 0}
+                onClick={() => setConfirm('publish')}
+              >
                 Publicar edital
               </Button>
             </>
@@ -201,9 +204,13 @@ export function EditionSettingsSection({ edition }: { edition: Edition }) {
         </label>
       )}
 
-      {otherPublished && (
+      {pending.length > 0 && (
         <Alert tone="warning" title="Não é possível publicar agora.">
-          {otherPublished}
+          <ul>
+            {pending.map((message) => (
+              <li key={message}>{message}</li>
+            ))}
+          </ul>
         </Alert>
       )}
 

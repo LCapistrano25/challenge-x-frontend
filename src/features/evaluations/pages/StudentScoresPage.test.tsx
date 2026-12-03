@@ -1,7 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
+import { http as mswHttp, HttpResponse } from 'msw';
 import { useState, type ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
+import { buildProjectScores } from '@/mocks/fixtures/scores';
+import { server } from '@/mocks/server';
 import { http } from '@/shared/lib/http';
 import {
   PageHeaderContentContext,
@@ -58,6 +61,27 @@ describe('StudentScoresPage', () => {
     expect(research.getByText('1,70')).toBeInTheDocument();
     expect(research.getByRole('rowheader', { name: 'Clareza do problema' })).toBeInTheDocument();
     expect(research.getByText(/Ampliem a amostra/)).toBeInTheDocument();
+  });
+
+  it('numera as etapas pela posição, igual à tela de entrega', async () => {
+    // Na API a formação de equipes ocupa a ordem 1: a primeira etapa com nota vem com order 2.
+    server.use(
+      mswHttp.get('*/api/projects/:projectId/scores', () => {
+        const scores = buildProjectScores({ id: 1, title: 'Projeto' });
+        const stages = scores.stages.map((item) => ({
+          ...item,
+          stage: { ...item.stage, order: item.stage.order + 1 },
+        }));
+        return HttpResponse.json({ ...scores, stages });
+      }),
+    );
+    await signIn('integrante.projeto@exemplo.com');
+    renderPage();
+
+    const first = await screen.findByRole('heading', { name: 'Pesquisa e diagnóstico' });
+    expect(within(first.closest('li')!).getByText('Etapa 1')).toBeInTheDocument();
+    const last = screen.getByRole('heading', { name: 'Apresentação final' });
+    expect(within(last.closest('li')!).getByText('Etapa 4')).toBeInTheDocument();
   });
 
   it('nota parcial fica pendente e sem valor', async () => {

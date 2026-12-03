@@ -60,6 +60,42 @@ describe('primeiro acesso do aluno', () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  it('oferece os períodos do curso escolhido e limpa o período fora do limite', async () => {
+    server.use(
+      http.get('*/api/courses', () =>
+        HttpResponse.json([
+          { id: 1, name: 'Engenharia de Software', term_count: 8 },
+          { id: 2, name: 'Medicina Veterinária', term_count: 10 },
+        ]),
+      ),
+    );
+    await renderAs('novo.aluno@exemplo.com');
+    const course = await screen.findByLabelText('Curso');
+    const period = screen.getByLabelText('Período');
+    const periodOptions = () =>
+      Array.from((period as HTMLSelectElement).options).filter((option) => option.value);
+
+    fireEvent.change(course, { target: { value: '1' } });
+    expect(periodOptions().map((option) => option.textContent)).toEqual([
+      '1º',
+      '2º',
+      '3º',
+      '4º',
+      '5º',
+      '6º',
+      '7º',
+      '8º',
+    ]);
+
+    fireEvent.change(course, { target: { value: '2' } });
+    expect(periodOptions()).toHaveLength(10);
+    fireEvent.change(period, { target: { value: '10' } });
+    expect(period).toHaveValue('10');
+
+    fireEvent.change(course, { target: { value: '1' } });
+    expect(period).toHaveValue('');
+  });
+
   it('normaliza a matrícula removendo separadores e usando letras maiúsculas', async () => {
     await renderAs('novo.aluno@exemplo.com');
     const registration = await screen.findByLabelText('Matrícula');

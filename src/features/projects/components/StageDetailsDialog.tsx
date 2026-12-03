@@ -34,7 +34,7 @@ export function StageDetailsDialog({ item, onOpenChange }: StageDetailsDialogPro
       open={item !== null}
       onOpenChange={onOpenChange}
       title={item?.stage.name ?? 'Etapa'}
-      description={item ? `Prazo da etapa: ${formatDeadline(item.stage.ends_at)} (Brasília)` : ''}
+      description={item ? `Prazo de envio: ${formatDeadline(item.team_ends_at)} (Brasília)` : ''}
       size="lg"
     >
       {item && (
@@ -44,7 +44,7 @@ export function StageDetailsDialog({ item, onOpenChange }: StageDetailsDialogPro
             <p>{item.guidance ?? item.description ?? 'Consulte o edital para as orientações.'}</p>
             <p>
               Envio de {formatDateAtTime(item.stage.starts_at)} a{' '}
-              {formatDateAtTime(item.stage.ends_at)} · {describeRequirements(item.fields)}
+              {formatDateAtTime(item.team_ends_at)} · {describeRequirements(item.fields)}
             </p>
           </div>
 

@@ -1,7 +1,6 @@
 import type { CompleteProfileInput } from './types';
 
 /** Períodos oferecidos no cadastro. Confirmar com a coordenação se o máximo é 10. */
-export const PERIODS = Array.from({ length: 10 }, (_, index) => index + 1);
 
 /** Matrícula: apenas dígitos. Ajustar o intervalo quando a regra da instituição for definida. */
 export const REGISTRATION_MAX_LENGTH = 11;

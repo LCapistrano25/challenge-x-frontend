@@ -141,10 +141,10 @@ export function getStageView(item: StageDeliverable, now = new Date(), graded = 
   const latest = item.versions[0] ?? null;
   const review = latest && item.review?.version_id === latest.id ? item.review : null;
   const started = nowMs >= time(item.stage.starts_at);
-  const open = started && nowMs <= time(item.stage.ends_at);
+  const open = started && nowMs <= time(item.team_ends_at);
   const resubmissionDeadline =
     review?.status === 'CHANGES_REQUESTED'
-      ? (review.resubmission_deadline ?? item.stage.ends_at)
+      ? (review.resubmission_deadline ?? item.team_ends_at)
       : null;
 
   let status: StageViewStatus;
@@ -186,7 +186,7 @@ export function describeStageMaterial(item: StageDeliverable, view: StageView) {
   if (view.status === 'NOT_DELIVERED') {
     return {
       title: 'Nenhum arquivo enviado',
-      detail: `Prazo encerrado em ${formatDeadline(item.stage.ends_at)}`,
+      detail: `Prazo encerrado em ${formatDeadline(item.team_ends_at)}`,
     };
   }
   return {
@@ -240,12 +240,12 @@ export function getProjectMetrics(
     .sort();
   const current = views
     .filter((entry) => entry.view.status !== 'UPCOMING' && !done(entry))
-    .find(({ item }) => now.getTime() <= time(item.stage.ends_at));
+    .find(({ item }) => now.getTime() <= time(item.team_ends_at));
   const next = views.find(({ view }) => view.status === 'UPCOMING');
 
   const deadline: ProjectMetric = current
     ? {
-        value: formatDayMonth(current.item.stage.ends_at),
+        value: formatDayMonth(current.item.team_ends_at),
         label: `prazo de ${current.item.stage.name}`,
       }
     : next

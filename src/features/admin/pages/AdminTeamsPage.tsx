@@ -17,6 +17,7 @@ import {
   TableRow,
   TextField,
 } from '@/shared/ui';
+import { useAdminEdition } from '../hooks/useAdminEdition';
 import { useAdminTeams } from '../hooks/useAdminTeams';
 import { SITUATION_LABEL, SITUATION_TONE, teamStanding, type TeamStanding } from '../lib/teams';
 import type { AdminTeamListItem } from '../types';
@@ -38,12 +39,13 @@ export function AdminTeamsPage() {
     'Consulte as inscrições, os projetos e a situação acadêmica das equipes.',
   );
 
-  const { data, isLoading, isError, refetch } = useAdminTeams({ page_size: 100 });
+  const { edition, ...editions } = useAdminEdition({ preferPublished: true });
+  const { data, isLoading, isError, refetch } = useAdminTeams(edition?.id);
   const [query, setQuery] = useState('');
   const [situation, setSituation] = useState('');
   const [page, setPage] = useState(1);
 
-  const teams = useMemo(() => data?.results ?? [], [data]);
+  const teams = useMemo(() => data ?? [], [data]);
   const filtered = useMemo(() => {
     const term = normalize(query.trim());
     return teams.filter((t) => {
@@ -65,14 +67,26 @@ export function AdminTeamsPage() {
     setPage(1);
   }
 
-  if (isLoading) return <Spinner label="Carregando as equipes…" />;
-  if (isError || !data) {
+  if (editions.isLoading || isLoading) return <Spinner label="Carregando as equipes…" />;
+  if (!editions.isError && !edition) {
+    return (
+      <EmptyState
+        title="Nenhuma edição cadastrada"
+        description="Crie uma edição para ver as equipes."
+      />
+    );
+  }
+  if (editions.isError || isError || !data || !edition) {
     return (
       <Alert
         tone="danger"
         title="Não foi possível carregar as equipes"
         action={
-          <Button size="small" variant="secondary" onClick={() => void refetch()}>
+          <Button
+            size="small"
+            variant="secondary"
+            onClick={() => void (editions.isError ? editions.refetch() : refetch())}
+          >
             Tentar de novo
           </Button>
         }
@@ -91,7 +105,11 @@ export function AdminTeamsPage() {
       </nav>
 
       <dl className={styles.metrics}>
-        <Metric label="Equipes" value={teams.length} caption="Todas as edições listadas" />
+        <Metric
+          label="Equipes"
+          value={teams.length}
+          caption={`Edição ${edition.year}/${edition.semester}`}
+        />
         <Metric label="Acadêmicos vinculados" value={memberTotal} caption="Integrantes ativos" />
         <Metric label="Projetos" value={projectCount} caption="Equipes com projeto cadastrado" />
       </dl>

@@ -26,13 +26,6 @@
 }
 
 .metricHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--spacing-2);
-}
-
-.metricHead dt {
   color: var(--color-text-secondary);
   font-size: var(--font-size-small);
 }

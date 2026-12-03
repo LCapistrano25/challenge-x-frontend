@@ -190,6 +190,8 @@ export interface StageDeliverable {
   stage: StageSchedule;
   fields: DeliverableField[];
   status: DeliverableStatus;
+  /** Prazo de envio da equipe: fim da etapa ou a prorrogação concedida, o que for maior (#368). */
+  team_ends_at: string;
   official_version_id: number | null;
   versions: DeliverableVersion[];
   description?: string | null;

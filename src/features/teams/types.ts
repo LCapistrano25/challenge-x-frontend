@@ -71,6 +71,8 @@ export type ScoreStatus = 'PENDING' | 'PARTIAL' | 'FINALIZED';
 export interface DashboardStage {
   stage: StageSchedule;
   deliverable_status: DeliverableStatus | null;
+  /** Prazo de envio da equipe, com a prorrogação; nulo sem projeto ou fora de etapa de entrega (#368). */
+  team_ends_at: string | null;
   score: { status: ScoreStatus; value: string | null } | null;
 }
 

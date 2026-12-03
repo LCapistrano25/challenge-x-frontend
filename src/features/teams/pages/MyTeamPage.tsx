@@ -155,6 +155,12 @@ export function MyTeamPage() {
       mode={mode}
       formation={formation}
       maxMembers={maxMembers}
+      // O back diz se a equipe está abaixo do mínimo; a home já mostra o mesmo aviso.
+      minMembers={
+        dashboard.data.incomplete_requirements.includes('MIN_MEMBERS')
+          ? dashboard.data.min_members
+          : undefined
+      }
     />
   );
 }
@@ -175,9 +181,11 @@ interface MyTeamContentProps {
   mode: TeamViewMode;
   formation: FormationWindow;
   maxMembers: number;
+  /** Mínimo da edição quando a equipe está abaixo dele (`null`: a edição não informou). */
+  minMembers?: number | null;
 }
 
-function MyTeamContent({ team, mode, formation, maxMembers }: MyTeamContentProps) {
+function MyTeamContent({ team, mode, formation, maxMembers, minMembers }: MyTeamContentProps) {
   const navigate = useNavigate();
   const { user } = useAuth();
   const leader = mode === 'LEADER';
@@ -284,6 +292,15 @@ function MyTeamContent({ team, mode, formation, maxMembers }: MyTeamContentProps
         facts={facts}
         onEdit={leader ? () => setEditOpen(true) : undefined}
       />
+
+      {minMembers !== undefined && (
+        <Alert tone="warning" title="Equipe abaixo do mínimo de integrantes">
+          {minMembers ? `A edição exige pelo menos ${minMembers} integrantes. ` : ''}
+          {isFormationLocked(formation) && !extendedActive
+            ? 'A formação de equipes terminou: fale com a coordenação para regularizar a equipe.'
+            : 'Convide colegas antes do fim da formação de equipes.'}
+        </Alert>
+      )}
 
       {extendedActive && team.formation_extended_until && (
         <Alert tone="warning" title={describeExtendedUntil(team.formation_extended_until)}>
