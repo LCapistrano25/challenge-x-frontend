@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ButtonLink, EmptyState, Pagination } from '@/shared/ui';
+import { Badge, ButtonLink, EmptyState, Pagination } from '@/shared/ui';
+import { DistributionCard } from '../components/setup/DistributionCard';
 import {
   Indicator,
   Notice,
@@ -15,7 +16,8 @@ import { useSetupHeader } from '../hooks/useSetupHeader';
 import { useEvaluationSetup } from '../hooks/useEvaluationSetup';
 import { formatDay, formatPeriod } from '../lib/dates';
 import { isEditionEditable, lockedReason } from '../lib/editions';
-import { formatPoints } from '../lib/score';
+import { isRubricComplete, parseRubric } from '../lib/rubric';
+import { decimalToNumber, formatPoints } from '../lib/score';
 import {
   STAGE_STATUS_LABEL,
   chronologyIssues,
@@ -41,7 +43,7 @@ export function StagesPage() {
 
   const blocked = setupStateView(editionState, setup);
   const editable = isEditionEditable(edition);
-  const { stages, stageCriteria } = setup;
+  const { stages, criteria, stageCriteria } = setup;
 
   const total = stagesTotal(stages);
   const situation = totalSituation(total);
@@ -95,7 +97,9 @@ export function StagesPage() {
               value={evaluation ? formatDay(evaluation.day) : '—'}
               caption={
                 evaluation
-                  ? `Consolidação das etapas ${evaluation.stages[0]!.order} a ${evaluation.stages.at(-1)!.order}`
+                  ? evaluation.stages.length === 1
+                    ? `Prazo da etapa ${evaluation.stages[0]!.order}`
+                    : `Prazo das etapas ${evaluation.stages[0]!.order} a ${evaluation.stages.at(-1)!.order}`
                   : 'Sem prazo de avaliação definido'
               }
             />
@@ -118,8 +122,8 @@ export function StagesPage() {
                       <tr>
                         <th scope="col">Ordem e etapa</th>
                         <th scope="col">Período de entrega</th>
-                        <th scope="col">Critérios</th>
                         <th scope="col">Pontos</th>
+                        <th scope="col">Critérios e rubricas</th>
                         <th scope="col">Status</th>
                         <th scope="col">Ações</th>
                       </tr>
@@ -127,23 +131,55 @@ export function StagesPage() {
                     <tbody>
                       {visible.map((stage) => {
                         const days = stageDays(stage);
-                        const criteria = stageCriteria.get(stage.id) ?? [];
+                        const linked = stageCriteria.get(stage.id) ?? [];
+                        const complete = linked.filter((item) =>
+                          isRubricComplete(
+                            parseRubric(criteria.find((c) => c.id === item.criterion.id)?.rubric),
+                            decimalToNumber(item.max_score),
+                          ),
+                        ).length;
                         return (
                           <tr key={stage.id}>
                             <td>{stageTitle(stage)}</td>
                             <td>{formatPeriod(days.startDay, days.endDay)}</td>
+                            <td>{stage.scored ? formatPoints(stagePoints(stage)) : '—'}</td>
                             <td>
-                              {criteria.length > 0 ? (
-                                criteria.map((item) => item.criterion.name).join(', ')
+                              {!stage.scored ? (
+                                <span className={styles.muted}>Não pontuada</span>
+                              ) : linked.length === 0 ? (
+                                <Badge tone="warning" shape="pill">
+                                  Sem critérios
+                                </Badge>
                               ) : (
-                                <span className={styles.muted}>
-                                  {stage.scored ? 'Sem critérios' : 'Não pontuada'}
-                                </span>
+                                <div style={{ display: 'grid', gap: 'var(--spacing-2)' }}>
+                                  <span>
+                                    {linked.map((item) => item.criterion.name).join(', ')}
+                                  </span>
+                                  <span>
+                                    <Badge
+                                      tone={complete === linked.length ? 'success' : 'warning'}
+                                      shape="pill"
+                                    >
+                                      {`Rubricas: ${complete} de ${linked.length}`}
+                                    </Badge>
+                                  </span>
+                                </div>
                               )}
                             </td>
-                            <td>{stage.scored ? formatPoints(stagePoints(stage)) : '—'}</td>
                             <td>{STAGE_STATUS_LABEL[stageStatus(days)]}</td>
                             <td>
+                              {stage.scored && (
+                                <>
+                                  <Link
+                                    className={styles.link}
+                                    to={`/admin/etapas/${stage.id}/avaliacao`}
+                                    aria-label={`${editable ? 'Configurar avaliação' : 'Ver avaliação'} de ${stage.name}`}
+                                  >
+                                    {editable ? 'Configurar avaliação' : 'Ver avaliação'}
+                                  </Link>
+                                  <br />
+                                </>
+                              )}
                               <Link
                                 className={styles.link}
                                 to={`/admin/etapas/${stage.id}`}
@@ -168,6 +204,8 @@ export function StagesPage() {
               </div>
             )}
           </SetupCard>
+
+          {editable && <DistributionCard stages={stages} />}
 
           {stages.length > 0 &&
             (issues.length === 0 && situation.exact ? (

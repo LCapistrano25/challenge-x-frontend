@@ -38,7 +38,7 @@ describe('Sidebar', () => {
       'Edições',
       'Etapas',
       'ODS e desafios',
-      'Critérios e rubricas',
+      'Critérios',
       'Pessoas',
       'Usuários',
       'Professores',

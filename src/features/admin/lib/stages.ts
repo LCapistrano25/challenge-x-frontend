@@ -172,7 +172,6 @@ export interface StageFormValues {
   endDay: string;
   evaluationDay: string;
   maxScore: string;
-  criterionIds: string[];
   fields: FieldDraft[];
 }
 
@@ -187,11 +186,10 @@ export const emptyStageForm = (order: number): StageFormValues => ({
   endDay: '',
   evaluationDay: '',
   maxScore: '',
-  criterionIds: [],
   fields: [],
 });
 
-export function stageToForm(stage: Stage, criterionIds: string[]): StageFormValues {
+export function stageToForm(stage: Stage): StageFormValues {
   const points = decimalToNumber(stage.max_score);
   return {
     name: stage.name,
@@ -199,7 +197,6 @@ export function stageToForm(stage: Stage, criterionIds: string[]): StageFormValu
     kind: stage.kind,
     ...stageDays(stage),
     maxScore: points === null ? '' : formatPoints(points),
-    criterionIds,
     fields: stage.submission_fields.map((field) => ({
       id: field.id,
       kind: field.kind,
@@ -319,7 +316,6 @@ export function validateStageForm(
         errors.maxScore = `A soma das etapas passaria de 10,0 (ficaria ${formatPoints(total)}).`;
       }
     }
-    if (values.criterionIds.length === 0) errors.criterionIds = 'Selecione ao menos um critério.';
   }
 
   return { errors, chronology, total };

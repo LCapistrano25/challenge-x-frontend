@@ -48,6 +48,8 @@
   margin-top: 4px;
   color: var(--color-text-secondary);
   font-size: var(--font-size-caption);
+  /* A rubrica vem com um nível por linha: mantém as quebras. */
+  white-space: pre-line;
 }
 
 .input {

@@ -63,7 +63,6 @@ const form = (overrides: Partial<StageFormValues> = {}): StageFormValues => ({
   endDay: '2027-05-14',
   evaluationDay: '2027-05-28',
   maxScore: '3,0',
-  criterionIds: ['703'],
   fields: [],
   ...overrides,
 });
@@ -150,20 +149,17 @@ describe('validateStageForm', () => {
     );
   });
 
-  it('exige posição livre, nome e critérios', () => {
-    const result = validateStageForm(form({ order: '2', name: ' ', criterionIds: [] }), {
-      others,
-    });
+  it('exige posição livre e nome; critérios ficam na avaliação da etapa', () => {
+    const result = validateStageForm(form({ order: '2', name: ' ' }), { others });
     expect(result.errors.order).toBe('A posição 2 já é da etapa Desenvolvimento.');
     expect(result.errors.name).toBe('Informe o nome da etapa.');
-    expect(result.errors.criterionIds).toBe('Selecione ao menos um critério.');
+    expect(result.errors).not.toHaveProperty('criterionIds');
   });
 
   it('etapa FINAL dispensa pontuação, critérios e prazo de avaliação', () => {
-    const result = validateStageForm(
-      form({ kind: 'FINAL', maxScore: '', criterionIds: [], evaluationDay: '' }),
-      { others },
-    );
+    const result = validateStageForm(form({ kind: 'FINAL', maxScore: '', evaluationDay: '' }), {
+      others,
+    });
     expect(result.errors).toEqual({});
   });
 });
@@ -253,7 +249,7 @@ describe('campos de entrega', () => {
       ],
     };
 
-    expect(stageToForm(saved, []).fields).toEqual([
+    expect(stageToForm(saved).fields).toEqual([
       { id: 9, kind: 'FILE', label: 'PDF', required: true, formats: 'pdf', maxSizeMb: '2' },
     ]);
   });
@@ -268,7 +264,6 @@ describe('etapa de formação (não pontuada)', () => {
     endDay: '2027-01-31',
     evaluationDay: '',
     maxScore: '',
-    criterionIds: [],
     fields: [],
   };
 
