@@ -153,7 +153,7 @@ export const NAV_ITEMS: Record<NavigationProfile, NavItem[]> = {
     { to: '/admin/ods-desafios', label: 'ODS e desafios', icon: <IconArchive />, group: 'Edição' },
     {
       to: '/admin/criterios-rubricas',
-      label: 'Critérios e rubricas',
+      label: 'Critérios',
       icon: <IconClipboard />,
       group: 'Edição',
     },

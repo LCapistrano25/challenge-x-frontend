@@ -184,7 +184,7 @@ export function computeReadiness(input: ReadinessInput): Readiness {
           'Critérios por etapa',
           'blocked',
           'Toda etapa pontuada precisa de ao menos um critério.',
-          '/admin/criterios-rubricas/pontuacoes',
+          '/admin/etapas',
           'Ver',
           { dependsOn: 'Etapas e prazos' },
         )
@@ -195,18 +195,18 @@ export function computeReadiness(input: ReadinessInput): Readiness {
           withoutCriteria.length
             ? `Sem critério: ${withoutCriteria.map((stage) => stage.name).join(', ')}.`
             : 'Toda etapa pontuada tem ao menos um critério.',
-          '/admin/criterios-rubricas/pontuacoes',
-          withoutCriteria.length ? 'Vincular' : 'Ver',
+          '/admin/etapas',
+          withoutCriteria.length ? 'Configurar' : 'Ver',
         ),
     item(
       'rubrics',
       'Rubricas de avaliação',
       input.criteria && !input.rubricsToReview ? 'done' : 'todo',
       input.rubricsToReview
-        ? `${plural(input.rubricsToReview, 'critério a revisar', 'critérios a revisar')} · não impede a publicação`
-        : 'Rubricas revisadas.',
-      '/admin/criterios-rubricas/rubricas',
-      'Revisar',
+        ? `${plural(input.rubricsToReview, 'critério com rubrica incompleta', 'critérios com rubrica incompleta')} · não impede a publicação`
+        : 'Todos os critérios têm os 4 níveis descritos.',
+      '/admin/etapas',
+      'Completar',
       { required: false },
     ),
   ];

@@ -1,15 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import {
-  Alert,
-  Button,
-  ButtonLink,
-  Checkbox,
-  MultiSelect,
-  Select,
-  TextField,
-  notify,
-} from '@/shared/ui';
+import { Alert, Button, ButtonLink, Checkbox, Select, TextField, notify } from '@/shared/ui';
 import {
   Notice,
   SetupCard,
@@ -27,12 +18,9 @@ import { useSetupHeader } from '../hooks/useSetupHeader';
 import {
   useCreateStage,
   useEvaluationSetup,
-  useSetStageCriteria,
   useStageEdition,
   useUpdateStage,
 } from '../hooks/useEvaluationSetup';
-import { planStageCriteria, sameStageCriteria } from '../lib/criteria';
-import { distributionFormula } from '../lib/distribution';
 import { endOfDayIso, formatDay, formatPeriod, toDateInput } from '../lib/dates';
 import { isEditionEditable, lockedReason } from '../lib/editions';
 import { describeSetupError } from '../lib/errors';
@@ -124,12 +112,8 @@ export function StageFormPage() {
     );
   }
 
-  const currentCriteria = stage ? (setup.stageCriteria.get(stage.id) ?? []) : [];
   const initial = stage
-    ? stageToForm(
-        stage,
-        currentCriteria.map((item) => String(item.criterion.id)),
-      )
+    ? stageToForm(stage)
     : emptyStageForm(Math.max(0, ...setup.stages.map((item) => item.order)) + 1);
 
   return (
@@ -160,11 +144,9 @@ function StageForm({ edition, setup, stage, initial, crumbs, description }: Stag
   const navigate = useNavigate();
   const createStage = useCreateStage(edition.id);
   const updateStage = useUpdateStage();
-  const setStageCriteria = useSetStageCriteria();
 
-  const { stages, criteria, stageCriteria } = setup;
+  const { stages } = setup;
   const others = stages.filter((item) => item.id !== stage?.id);
-  const currentCriteria = stage ? (stageCriteria.get(stage.id) ?? []) : [];
 
   const [values, setValues] = useState<StageFormValues>(initial);
   const [saved] = useState<StageFormValues>(initial);
@@ -185,7 +167,7 @@ function StageForm({ edition, setup, stage, initial, crumbs, description }: Stag
   const valid = Object.keys(validation.errors).length === 0;
   const dirty = JSON.stringify(values) !== JSON.stringify(saved);
   const datesDirty = DATE_FIELDS.some((field) => values[field] !== saved[field]);
-  const saving = createStage.isPending || updateStage.isPending || setStageCriteria.isPending;
+  const saving = createStage.isPending || updateStage.isPending;
 
   // As datas dependem umas das outras: mexer em uma revela o erro das demais.
   const datesTouched = DATE_FIELDS.some((field) => touched.has(field));
@@ -207,9 +189,6 @@ function StageForm({ edition, setup, stage, initial, crumbs, description }: Stag
     if (!valid || saving) return;
 
     const payload = formToStagePayload(values);
-    const selected = values.criterionIds.map(Number);
-    const items = scored ? planStageCriteria(selected, currentCriteria) : [];
-
     let savedStage: Stage;
     try {
       savedStage = stage
@@ -220,21 +199,12 @@ function StageForm({ edition, setup, stage, initial, crumbs, description }: Stag
       return;
     }
 
-    if (scored && !sameStageCriteria(items, currentCriteria)) {
-      try {
-        await setStageCriteria.mutateAsync([{ stageId: savedStage.id, items }]);
-      } catch (error) {
-        notify.error(
-          `Etapa salva, mas os critérios não foram vinculados: ${describeSetupError(
-            error,
-            'tente novamente.',
-          )}`,
-        );
-        navigate(`${LIST_PATH}/${savedStage.id}`, { replace: true });
-        return;
-      }
+    if (!stage && scored) {
+      // Etapa pontuada nova segue direto para critérios, pesos e rubricas.
+      notify.success(`Etapa ${payload.name} cadastrada. Agora defina os critérios da avaliação.`);
+      navigate(`${LIST_PATH}/${savedStage.id}/avaliacao`);
+      return;
     }
-
     notify.success(
       stage ? `Etapa ${payload.name} atualizada.` : `Etapa ${payload.name} cadastrada.`,
     );
@@ -251,10 +221,6 @@ function StageForm({ edition, setup, stage, initial, crumbs, description }: Stag
   const savedDays = stage ? stageDays(stage) : null;
   const readOnly = !editable;
   const status = STAGE_STATUS_LABEL[stageStatus(values)];
-  const criterionOptions = criteria.map((criterion) => ({
-    value: String(criterion.id),
-    label: criterion.name,
-  }));
   const othersTotal = stagesTotal(others);
   const savedTotal = stagesTotal(stages);
   const scoredOthers = others.filter((item) => item.scored);
@@ -297,23 +263,6 @@ function StageForm({ edition, setup, stage, initial, crumbs, description }: Stag
       readOnly
       disabled
       hint="Definido pelas datas da etapa."
-    />
-  );
-  const criteriaField = scored && (
-    <MultiSelect
-      label="Critérios vinculados *"
-      placeholder="Selecione os critérios"
-      options={criterionOptions}
-      value={values.criterionIds}
-      disabled={readOnly}
-      emptyText="Nenhum critério cadastrado na edição."
-      error={errorFor('criterionIds')}
-      hint={
-        values.criterionIds.length > 1
-          ? 'O peso de cada critério é ajustado em Critérios de avaliação.'
-          : undefined
-      }
-      onChange={(next) => update('criterionIds', next)}
     />
   );
   const scoreField = scored && (
@@ -522,12 +471,7 @@ function StageForm({ edition, setup, stage, initial, crumbs, description }: Stag
                 {kindField}
                 {statusField}
               </div>
-              {scored && (
-                <div className={styles.row}>
-                  {criteriaField}
-                  {scoreField}
-                </div>
-              )}
+              {scored && <div className={styles.row}>{scoreField}</div>}
             </div>
             {scored && (
               <Notice
@@ -602,15 +546,10 @@ function StageForm({ edition, setup, stage, initial, crumbs, description }: Stag
             </div>
           </SetupCard>
 
-          <SetupCard title="Período e critérios">
+          <SetupCard title="Período e pontuação">
             <div className={styles.fields}>
               {dateFields}
-              {scored && (
-                <div className={styles.row}>
-                  {criteriaField}
-                  {scoreField}
-                </div>
-              )}
+              {scored && <div className={styles.row}>{scoreField}</div>}
             </div>
           </SetupCard>
 
@@ -623,17 +562,17 @@ function StageForm({ edition, setup, stage, initial, crumbs, description }: Stag
             (toCents(othersTotal) >= TOTAL_CENTS || !totalSituation(validation.total).exact) && (
               <Notice
                 tone="warning"
-                title={`A edição já tem ${scoredOthers.length} ${
-                  scoredOthers.length === 1 ? 'etapa' : 'etapas'
-                } e ${pointsLabel(othersTotal)}`}
+                title={`As outras ${
+                  scoredOthers.length === 1
+                    ? 'etapa pontuada soma'
+                    : `${scoredOthers.length} etapas pontuadas somam`
+                } ${pointsLabel(othersTotal)}`}
               >
                 {toCents(othersTotal) >= TOTAL_CENTS
-                  ? 'Para incluir uma etapa com pontuação, redistribua os pontos existentes em Pontuações por etapa. Salvar fica bloqueado se o novo total passar de 10,0.'
+                  ? 'Para incluir uma etapa com pontuação, reduza os pontos das outras na lista de Etapas. Salvar fica bloqueado se o novo total passar de 10,0.'
                   : `Com esta etapa, o total fica em ${formatPoints(
                       validation.total,
-                    )}. A publicação da edição exige a soma exata de 10,0 (${distributionFormula(
-                      others,
-                    )}).`}
+                    )} de 10,0. A publicação da edição exige a soma exata.`}
               </Notice>
             )}
 

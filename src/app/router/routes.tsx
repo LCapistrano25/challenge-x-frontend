@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import type { RouteObject } from 'react-router-dom';
+import { Navigate, type RouteObject } from 'react-router-dom';
 import { CompleteProfilePage, LoginPage, MicrosoftCallbackPage } from '@/features/auth';
 import { RequireOpenEdition } from '../guards/RequireOpenEdition';
 import { RequireProfilePending } from '../guards/RequireProfilePending';
@@ -166,9 +166,20 @@ const roleRoutes: RouteObject[] = [
           { path: '/admin/etapas', lazy: lazyPage(admin, 'StagesPage') },
           { path: '/admin/etapas/nova', lazy: lazyPage(admin, 'StageFormPage') },
           { path: '/admin/etapas/:stageId', lazy: lazyPage(admin, 'StageFormPage') },
+          {
+            path: '/admin/etapas/:stageId/avaliacao',
+            lazy: lazyPage(admin, 'StageEvaluationPage'),
+          },
           { path: '/admin/criterios-rubricas', lazy: lazyPage(admin, 'CriteriaRubricsPage') },
-          { path: '/admin/criterios-rubricas/rubricas', lazy: lazyPage(admin, 'RubricsPage') },
-          { path: '/admin/criterios-rubricas/pontuacoes', lazy: lazyPage(admin, 'ScoresPage') },
+          // Rubricas e pontuações passaram para Etapas (avaliação de cada etapa).
+          {
+            path: '/admin/criterios-rubricas/rubricas',
+            element: <Navigate to="/admin/etapas" replace />,
+          },
+          {
+            path: '/admin/criterios-rubricas/pontuacoes',
+            element: <Navigate to="/admin/etapas" replace />,
+          },
           { path: '/admin/avaliadores', lazy: lazyPage(admin, 'EvaluatorsPage') },
           { path: '/admin/avaliacao-final', lazy: lazyPage(admin, 'FinalFormPage') },
           { path: '/admin/resultado', lazy: lazyPage(admin, 'ResultsPage') },
