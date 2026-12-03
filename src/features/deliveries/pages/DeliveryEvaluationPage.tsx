@@ -148,7 +148,7 @@ export function DeliveryEvaluationPage() {
           <h2>{data.project.title}</h2>
           <p>
             {data.stage.name}
-            {stage && ` • Prazo: ${formatDeadline(stage.stage.ends_at)}`} • Nota máxima:{' '}
+            {stage && ` • Prazo: ${formatDeadline(stage.team_ends_at)}`} • Nota máxima:{' '}
             {formatScore(max)}
           </p>
         </div>

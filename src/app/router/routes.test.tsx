@@ -1,6 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
+import { http as mswHttp, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
+import { server } from '@/mocks/server';
 import { AuthProvider } from '@/features/auth';
 import { NAV_ITEMS } from '@/app/config/navigation';
 import { routes } from './routes';
@@ -15,6 +17,7 @@ function renderAt(path: string) {
       </AuthProvider>
     </QueryClientProvider>,
   );
+  return router;
 }
 
 describe('rotas e layouts', () => {
@@ -76,5 +79,36 @@ describe('rotas e layouts', () => {
     expect(
       await screen.findByRole('heading', { name: 'Página não encontrada' }),
     ).toBeInTheDocument();
+  });
+
+  describe('sessão restaurada pelo /me (profile_completed, #368)', () => {
+    const me = (profileCompleted: boolean) =>
+      server.use(
+        mswHttp.get('*/api/auth/me', () =>
+          HttpResponse.json({
+            user_id: 7,
+            name: 'Aluna Nova',
+            email: 'aluna.nova@exemplo.com',
+            role: 'STUDENT',
+            profile_completed: profileCompleted,
+          }),
+        ),
+      );
+
+    it('perfil incompleto ao recarregar a página leva ao autocadastro', async () => {
+      me(false);
+      const router = renderAt('/academico');
+
+      expect(await screen.findByRole('heading', { name: 'Preencher dados' })).toBeInTheDocument();
+      expect(router.state.location.pathname).toBe('/cadastro');
+    });
+
+    it('perfil completo segue para a página pedida', async () => {
+      me(true);
+      const router = renderAt('/academico');
+
+      expect(await screen.findByRole('heading', { level: 1, name: /^Olá/ })).toBeInTheDocument();
+      expect(router.state.location.pathname).toBe('/academico');
+    });
   });
 });

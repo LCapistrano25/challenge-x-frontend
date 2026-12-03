@@ -98,6 +98,7 @@ export function buildStudentDashboard(): StudentDashboard {
     stages: stages().map((stage) => ({
       stage,
       deliverable_status: stage.scored ? 'NOT_SUBMITTED' : null,
+      team_ends_at: stage.kind === 'SUBMISSION' ? stage.ends_at : null,
       score: null,
     })),
     pending_actions: [

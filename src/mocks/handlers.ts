@@ -355,11 +355,11 @@ const normalize = (text: string) =>
     .toLowerCase();
 
 const courses = [
-  { id: 1, name: 'Engenharia de Software' },
-  { id: 2, name: 'Ciência da Computação' },
-  { id: 3, name: 'Sistemas de Informação' },
-  { id: 4, name: 'Design Digital' },
-  { id: 5, name: 'Administração' },
+  { id: 1, name: 'Engenharia de Software', term_count: 8 },
+  { id: 2, name: 'Ciência da Computação', term_count: 8 },
+  { id: 3, name: 'Sistemas de Informação', term_count: 8 },
+  { id: 4, name: 'Design Digital', term_count: 8 },
+  { id: 5, name: 'Administração', term_count: 10 },
 ];
 
 let emailDomains = [
@@ -1268,8 +1268,8 @@ export const handlers = [
     const review = latest && item.review?.version_id === latest.id ? item.review : null;
     const deadline =
       review?.status === 'CHANGES_REQUESTED'
-        ? (review.resubmission_deadline ?? item.stage.ends_at)
-        : item.stage.ends_at;
+        ? (review.resubmission_deadline ?? item.team_ends_at)
+        : item.team_ends_at;
     if (now < new Date(item.stage.starts_at).getTime()) {
       return apiError(409, 'stage_not_open', 'A etapa ainda não está aberta para envio.');
     }

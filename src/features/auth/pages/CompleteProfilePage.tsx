@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState, type SyntheticEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
+import type { Course } from '../types';
 import {
   Alert,
   Button,
@@ -17,7 +18,6 @@ import {
   isTeacherProfileExistsError,
 } from '../api/profile.api';
 import {
-  PERIODS,
   toStudentPayload,
   REGISTRATION_MAX_LENGTH,
   normalizeRegistration,
@@ -84,7 +84,7 @@ export function CompleteProfilePage() {
         (isTeacher ? (
           <TeacherForm courseOptions={courseOptions} />
         ) : (
-          <StudentForm courseOptions={courseOptions} />
+          <StudentForm courseOptions={courseOptions} courses={coursesQuery.data} />
         ))}
     </section>
   );
@@ -108,7 +108,7 @@ function TermsLabel() {
   );
 }
 
-function StudentForm({ courseOptions }: FormProps) {
+function StudentForm({ courseOptions, courses }: FormProps & { courses: Course[] }) {
   const { completeProfile } = useAuth();
   const navigate = useNavigate();
   const [values, setValues] = useState<StudentFormValues>({
@@ -124,6 +124,19 @@ function StudentForm({ courseOptions }: FormProps) {
   function update<K extends keyof StudentFormValues>(key: K, value: StudentFormValues[K]) {
     setValues((current) => ({ ...current, [key]: value }));
     setErrors((current) => ({ ...current, [key]: undefined }));
+  }
+
+  // Períodos de 1 até o term_count do curso (8 ou 10, RN10); sem curso escolhido, nenhum.
+  const termCount = courses.find((course) => course.id === values.courseId)?.termCount ?? 0;
+  const periodOptions = Array.from({ length: termCount }, (_, index) => ({
+    value: String(index + 1),
+    label: `${index + 1}º`,
+  }));
+
+  function selectCourse(courseId: string) {
+    const limit = courses.find((course) => course.id === courseId)?.termCount ?? 0;
+    update('courseId', courseId);
+    if (Number(values.period) > limit) update('period', '');
   }
 
   async function handleSubmit(event: SyntheticEvent<HTMLFormElement>) {
@@ -151,7 +164,7 @@ function StudentForm({ courseOptions }: FormProps) {
         options={courseOptions}
         value={values.courseId}
         error={errors.courseId}
-        onChange={(event) => update('courseId', event.target.value)}
+        onChange={(event) => selectCourse(event.target.value)}
       />
       <div className={styles.row}>
         <TextField
@@ -168,7 +181,7 @@ function StudentForm({ courseOptions }: FormProps) {
         <Select
           label="Período"
           placeholder="Selecione"
-          options={PERIODS.map((period) => ({ value: String(period), label: `${period}º` }))}
+          options={periodOptions}
           value={values.period}
           error={errors.period}
           onChange={(event) => update('period', event.target.value)}
