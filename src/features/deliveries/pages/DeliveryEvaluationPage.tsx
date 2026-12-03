@@ -3,7 +3,16 @@ import { useParams } from 'react-router-dom';
 import { isStructuredItem, formatDeadline, useProjectDeliverables } from '@/features/projects';
 import { getApiError } from '@/shared/lib/api-error';
 import { usePageHeader } from '@/shared/lib/page-header';
-import { Alert, Button, ButtonLink, IconCheckCircle, Spinner, Textarea, notify } from '@/shared/ui';
+import {
+  Alert,
+  Button,
+  ButtonLink,
+  ConfirmDialog,
+  IconCheckCircle,
+  Spinner,
+  Textarea,
+  notify,
+} from '@/shared/ui';
 import { EvaluationRubric } from '../components/EvaluationRubric';
 import { StatusBadge } from '../components/StatusBadge';
 import { SubmittedMaterial } from '../components/SubmittedMaterial';
@@ -51,6 +60,7 @@ export function DeliveryEvaluationPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [view, setView] = useState<View>('auto');
+  const [confirmPublish, setConfirmPublish] = useState(false);
   const startedFor = useRef<string | null>(null);
 
   // Preenche o formulário uma vez por etapa (notas e comentário já salvos, se houver).
@@ -109,15 +119,20 @@ export function DeliveryEvaluationPage() {
     setErrors((current) => ({ ...current, [criterionId]: '' }));
   }
 
-  async function save(status: 'DRAFT' | 'FINALIZED') {
-    setSubmitError(null);
+  /** Mostra os erros das notas e diz se dá para salvar com esse status. */
+  function checkScores(status: 'DRAFT' | 'FINALIZED') {
     const found = validateScores(data!.criteria, values);
     // Rascunho aceita critério em branco, mas não nota inválida.
     if (status === 'DRAFT') {
       for (const key of Object.keys(found)) if (!values[key]?.trim()) delete found[key];
     }
     setErrors(found);
-    if (Object.keys(found).length > 0) return;
+    return Object.keys(found).length === 0;
+  }
+
+  async function save(status: 'DRAFT' | 'FINALIZED') {
+    setSubmitError(null);
+    if (!checkScores(status)) return;
 
     try {
       await publish.mutateAsync(toEvaluationWrite(data!.criteria, values, feedback, status));
@@ -136,9 +151,11 @@ export function DeliveryEvaluationPage() {
     }
   }
 
+  // Publicar é definitivo: com as notas válidas, confirma antes de enviar.
   function handlePublish(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
-    void save('FINALIZED');
+    setSubmitError(null);
+    if (checkScores('FINALIZED')) setConfirmPublish(true);
   }
 
   return (
@@ -237,6 +254,18 @@ export function DeliveryEvaluationPage() {
           </form>
         </div>
       )}
+
+      <ConfirmDialog
+        open={confirmPublish}
+        onOpenChange={setConfirmPublish}
+        title="Publicar a avaliação?"
+        description="Depois de publicada, a avaliação fica definitiva e não pode mais ser alterada."
+        confirmLabel="Publicar"
+        onConfirm={() => {
+          setConfirmPublish(false);
+          void save('FINALIZED');
+        }}
+      />
 
       <p className={styles.footer}>Desafio X / Área docente / Avaliação da entrega</p>
     </div>
