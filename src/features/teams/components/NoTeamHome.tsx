@@ -154,6 +154,7 @@ export function InvitationsCard({
                     </span>
                   </div>
                 </div>
+                {invitation.message && <p className={styles.personMeta}>“{invitation.message}”</p>}
                 <div className={styles.invitationFooter}>
                   <span className={styles.caption}>
                     {describeInvitationTiming(invitation, formationDeadline)}

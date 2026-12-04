@@ -24,6 +24,7 @@ function stage(
     edition_id: 7,
     order,
     name,
+    description: '',
     kind: 'SUBMISSION',
     starts_at: startOfDayIso(start),
     ends_at: endOfDayIso(end),
@@ -57,6 +58,7 @@ const all = [ideation, development, delivery, presentation];
 
 const form = (overrides: Partial<StageFormValues> = {}): StageFormValues => ({
   name: 'Entrega',
+  description: '',
   order: '3',
   kind: 'SUBMISSION',
   startDay: '2027-05-03',
@@ -169,6 +171,7 @@ describe('formToStagePayload', () => {
     expect(formToStagePayload(form())).toEqual({
       order: 3,
       name: 'Entrega',
+      description: '',
       kind: 'SUBMISSION',
       starts_at: '2027-05-03T03:00:00.000Z',
       ends_at: '2027-05-15T02:59:00.000Z',
@@ -177,6 +180,12 @@ describe('formToStagePayload', () => {
       max_score: '3.00',
       submission_fields: [],
     });
+    expect(formToStagePayload(form({ description: '  Vídeo de 2 a 5 min.  ' }))).toMatchObject({
+      description: 'Vídeo de 2 a 5 min.',
+    });
+    expect(stageToForm({ ...delivery, description: 'Resumo da ideia.' }).description).toBe(
+      'Resumo da ideia.',
+    );
     expect(formToStagePayload(form({ kind: 'FINAL' }))).toMatchObject({
       scored: false,
       max_score: null,
@@ -258,6 +267,7 @@ describe('campos de entrega', () => {
 describe('etapa de formação (não pontuada)', () => {
   const values = {
     name: 'Formação de equipes',
+    description: '',
     order: '1',
     kind: 'FORMATION' as const,
     startDay: '2027-01-01',

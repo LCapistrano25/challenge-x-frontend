@@ -1,3 +1,4 @@
+import { useAuth } from '@/features/auth';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -40,7 +41,7 @@ function Footer() {
 
 /**
  * Avaliação de membro (task #14, Figma: 03 - Acadêmico › "Equipe — avaliação de membro").
- * Exclusiva do líder: lista os integrantes (sem o próprio líder) com a situação da avaliação e
+ * Qualquer integrante ativo (RF33, #399): lista os colegas (sem a própria pessoa) com a situação e
  * o formulário com 4 critérios de 1 a 5 e comentário.
  *
  * Fontes (docs/api/openapi.yaml):
@@ -89,21 +90,8 @@ export function MemberEvaluationPage() {
       <div className={`page-flush ${styles.page}`}>
         <EmptyState
           title="Você ainda não participa de uma equipe"
-          description="A avaliação de membros fica disponível para o líder de uma equipe."
+          description="A avaliação de membros fica disponível para quem participa de uma equipe."
           action={<ButtonLink to="/academico/equipe/buscar">Encontrar equipe</ButtonLink>}
-        />
-        <Footer />
-      </div>
-    );
-  }
-
-  if (!dashboard.data.is_leader) {
-    return (
-      <div className={`page-flush ${styles.page}`}>
-        <EmptyState
-          title="Avaliação exclusiva da liderança"
-          description="Somente o líder da equipe avalia a participação dos integrantes."
-          action={<ButtonLink to="/academico/equipe">Ver minha equipe</ButtonLink>}
         />
         <Footer />
       </div>
@@ -113,6 +101,7 @@ export function MemberEvaluationPage() {
   return (
     <MemberEvaluationContent
       team={team}
+      isLeader={dashboard.data.is_leader}
       maxMembers={dashboard.data.max_members ?? DEFAULT_MAX_MEMBERS}
     />
   );
@@ -120,20 +109,26 @@ export function MemberEvaluationPage() {
 
 interface MemberEvaluationContentProps {
   team: Team;
+  isLeader: boolean;
   maxMembers: number;
 }
 
-function MemberEvaluationContent({ team, maxMembers }: MemberEvaluationContentProps) {
+function MemberEvaluationContent({ team, isLeader, maxMembers }: MemberEvaluationContentProps) {
+  const { user } = useAuth();
   const summary = useSentMemberNotes(team.id);
   const createNote = useCreateMemberNote(team.id);
   const [drafts, setDrafts] = useState<Record<number, MemberEvaluationDraft>>({});
   const [selection, setSelection] = useState<number | null>(null);
 
   const leader = findLeader(team);
-  // O líder não avalia a si mesmo (critério da task: "excluindo o próprio líder").
+  // Qualquer integrante avalia os colegas, nunca a si mesmo (RF33, #399). O líder se reconhece
+  // pelo papel; os demais, pelo usuário da sessão.
   const members = useMemo(
-    () => orderMembers(team.members).filter((member) => member.role !== 'LEADER'),
-    [team.members],
+    () =>
+      orderMembers(team.members).filter((member) =>
+        isLeader ? member.role !== 'LEADER' : String(member.student.user_id) !== String(user?.id),
+      ),
+    [team.members, isLeader, user?.id],
   );
   const sentById = useMemo(
     () => new Map((summary.data ?? []).map((item) => [item.member_id, item])),
@@ -194,8 +189,16 @@ function MemberEvaluationContent({ team, maxMembers }: MemberEvaluationContentPr
           </h2>
           <p className={styles.text}>{context}</p>
         </div>
-        <EvaluationTag tone="primary">Você é líder</EvaluationTag>
-        <p className={`${styles.caption} ${styles.contextScope}`}>Exclusivo da liderança</p>
+        {isLeader ? (
+          <>
+            <EvaluationTag tone="primary">Você é líder</EvaluationTag>
+            <p className={`${styles.caption} ${styles.contextScope}`}>Exclusivo da liderança</p>
+          </>
+        ) : (
+          <p className={`${styles.caption} ${styles.contextScope}`}>
+            Confidencial: os colegas não veem o que você escreve.
+          </p>
+        )}
       </section>
 
       {members.length === 0 ? (

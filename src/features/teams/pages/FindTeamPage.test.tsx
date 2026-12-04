@@ -143,6 +143,13 @@ describe('FindTeamPage', () => {
 
     const raizes = await teamCard('Raízes do Futuro');
     await user.click(raizes.getByRole('button', { name: /Solicitar entrada/ }));
+    // A janela aceita um recado opcional para a liderança (#399).
+    const dialog = await screen.findByRole('dialog');
+    await user.type(
+      within(dialog).getByLabelText('Recado para a liderança (opcional)'),
+      'Sou de Direito.',
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Enviar solicitação' }));
     // A solicitação aguarda a liderança; o contrato não prevê cancelar.
     expect(await raizes.findByRole('button', { name: 'Solicitação enviada' })).toBeDisabled();
   });

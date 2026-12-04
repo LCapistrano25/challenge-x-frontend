@@ -37,6 +37,7 @@ function stages(): StageSchedule[] {
     id,
     order: id,
     name,
+    description: '',
     kind: type,
     starts_at: daysFromNow(start),
     ends_at: daysFromNow(end),

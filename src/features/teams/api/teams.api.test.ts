@@ -32,10 +32,10 @@ describe('teams.api (API simulada)', () => {
   });
 
   it('registra, impede duplicar e cancela a solicitação de entrada', async () => {
-    const request = await createJoinRequest(21);
+    const request = await createJoinRequest({ teamId: 21 });
     expect(request).toMatchObject({ status: 'PENDING', team: { id: 21 } });
 
-    const conflict = await createJoinRequest(21).catch((error: unknown) => error);
+    const conflict = await createJoinRequest({ teamId: 21 }).catch((error: unknown) => error);
     expect(getApiError(conflict)).toMatchObject({
       status: 409,
       code: 'join_request_pending_exists',

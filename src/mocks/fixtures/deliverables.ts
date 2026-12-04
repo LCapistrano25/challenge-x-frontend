@@ -1,6 +1,6 @@
 /**
  * Projeto da equipe e entregas por etapa simulados (task #13), no formato de
- * docs/api/openapi.yaml. Campos marcados como PROPOSTA nos tipos (description, guidance, review,
+ * docs/api/openapi.yaml. Campos marcados como PROPOSTA nos tipos (review,
  * updated_by) aparecem aqui para a tela ficar igual ao Figma; não são contrato aprovado.
  * As datas são relativas a "agora" (horário de Brasília) para os status fazerem sentido em
  * qualquer dia.
@@ -108,6 +108,7 @@ const stage = (
   name: string,
   startDays: number,
   endDays: number,
+  description = '',
 ): StageSchedule => {
   const starts_at = brasilia(startDays, 0, 0);
   const ends_at = brasilia(endDays, 23, 59);
@@ -116,6 +117,7 @@ const stage = (
     id,
     order,
     name,
+    description,
     kind: 'SUBMISSION',
     starts_at,
     ends_at,
@@ -187,10 +189,38 @@ export function buildDeliverables({ seeded = false } = {}): StageDeliverable[] {
   const team = buildProjectTeam();
   const [ana, joao] = team.members as [TeamMember, TeamMember];
 
-  const research = stage(21, 1, 'Pesquisa e diagnóstico', -60, -32);
-  const proposal = stage(22, 2, 'Proposta de solução', -31, -2);
-  const prototype = stage(23, 3, 'Protótipo e validação', -1, 25);
-  const final = stage(24, 4, 'Apresentação final', 26, 35);
+  const research = stage(
+    21,
+    1,
+    'Pesquisa e diagnóstico',
+    -60,
+    -32,
+    'Descreva o problema, o público afetado e as evidências levantadas em campo, com as fontes consultadas.',
+  );
+  const proposal = stage(
+    22,
+    2,
+    'Proposta de solução',
+    -31,
+    -2,
+    'Apresente o escopo da solução, os requisitos principais e o plano de desenvolvimento por etapa.',
+  );
+  const prototype = stage(
+    23,
+    3,
+    'Protótipo e validação',
+    -1,
+    25,
+    'Apresente o protótipo navegável e os resultados dos testes com usuários. Inclua o link do protótipo e mantenha o acesso liberado para avaliação.',
+  );
+  const final = stage(
+    24,
+    4,
+    'Apresentação final',
+    26,
+    35,
+    'Envie a documentação final em PDF e o link do vídeo do pitch.',
+  );
 
   const researchVersion = version(
     501,
@@ -228,9 +258,6 @@ export function buildDeliverables({ seeded = false } = {}): StageDeliverable[] {
       status: seeded ? 'SUBMITTED' : 'NOT_DELIVERED',
       official_version_id: seeded ? researchVersion.id : null,
       versions: seeded ? [researchVersion] : [],
-      description: 'Relatório do problema, público e evidências iniciais.',
-      guidance:
-        'Descreva o problema, o público afetado e as evidências levantadas em campo, com as fontes consultadas.',
       review: seeded
         ? {
             status: 'APPROVED',
@@ -248,9 +275,6 @@ export function buildDeliverables({ seeded = false } = {}): StageDeliverable[] {
       status: seeded ? 'SUBMITTED' : 'NOT_DELIVERED',
       official_version_id: null,
       versions: seeded ? [proposalV2, proposalV1] : [],
-      description: 'Escopo, requisitos e plano de desenvolvimento.',
-      guidance:
-        'Apresente o escopo da solução, os requisitos principais e o plano de desenvolvimento por etapa.',
       review: seeded
         ? {
             status: 'CHANGES_REQUESTED',
@@ -268,9 +292,6 @@ export function buildDeliverables({ seeded = false } = {}): StageDeliverable[] {
       status: 'NOT_SUBMITTED',
       official_version_id: null,
       versions: [],
-      description: 'Protótipo navegável e resultados dos testes com usuários.',
-      guidance:
-        'Apresente o protótipo navegável e os resultados dos testes com usuários. Inclua o link do protótipo e mantenha o acesso liberado para avaliação.',
       review: null,
     },
     {
@@ -280,8 +301,6 @@ export function buildDeliverables({ seeded = false } = {}): StageDeliverable[] {
       status: 'NOT_SUBMITTED',
       official_version_id: null,
       versions: [],
-      description: 'Pitch, resultados do piloto e documentação final.',
-      guidance: 'Envie a documentação final em PDF e o link do vídeo do pitch.',
       review: null,
     },
   ];

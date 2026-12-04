@@ -191,3 +191,9 @@ export function describeInviteError(error: unknown) {
   }
   return describeMyTeamError(error, 'Não foi possível enviar o convite.');
 }
+
+/** Recado só quando há texto: o contrato aceita o convite sem ele (#399). */
+export function withMessage(message: string) {
+  const text = message.trim();
+  return text ? { message: text } : {};
+}

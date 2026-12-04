@@ -173,7 +173,8 @@ const initialUsers: Record<string, MockUser> = {
   },
   // Minha equipe (task #11): participante com líder e participante de equipe sem líder.
   'participante@exemplo.com': {
-    id: '6',
+    // Mesmo user_id do vínculo 102 (João Silva) na Equipe Aurora: a tela reconhece a pessoa.
+    id: '00000000-0000-4000-8000-00000000102',
     name: 'João Silva',
     email: 'participante@exemplo.com',
     role: 'STUDENT',
@@ -788,7 +789,9 @@ export const handlers = [
     myTeams.set(createdTeam.id, createdTeam);
     return HttpResponse.json(createdTeam, { status: 201 });
   }),
-  http.post('*/api/teams/:teamId/join-requests', ({ params }) => {
+  http.post('*/api/teams/:teamId/join-requests', async ({ params, request }) => {
+    const text = await request.text();
+    const message = text ? ((JSON.parse(text) as { message?: string }).message ?? '').trim() : '';
     const team = mockTeams.find((t) => t.id === Number(params.teamId));
     if (!team) return apiError(404, 'not_found', 'Equipe não encontrada.');
     if (createdTeam) {
@@ -813,6 +816,7 @@ export const handlers = [
       team: { id: team.id, name: team.name, code: team.code },
       student: { ...STUDENT_WITHOUT_TEAM, name: session?.name ?? STUDENT_WITHOUT_TEAM.name },
       status: 'PENDING',
+      message: message,
       created_at: new Date().toISOString(),
       responded_at: null,
     };
@@ -947,7 +951,11 @@ export const handlers = [
   http.post('*/api/teams/:teamId/invitations', async ({ params, request }) => {
     const found = viewerTeam(params.teamId, { leader: true });
     if ('error' in found) return found.error;
-    const body = (await request.json()) as { email?: string; student_id?: number };
+    const body = (await request.json()) as {
+      email?: string;
+      student_id?: number;
+      message?: string;
+    };
     const email = body.email?.trim().toLowerCase();
     if (!email && !body.student_id) {
       return HttpResponse.json(
@@ -980,6 +988,7 @@ export const handlers = [
       team: teamRef(found.team),
       student: { user_id: String(nextId), name: email ?? 'Estudante convidado' },
       status: 'PENDING',
+      message: body.message?.trim() ?? '',
       created_at: new Date().toISOString(),
       responded_at: null,
       leader: null,
@@ -1440,6 +1449,7 @@ export const handlers = [
       status: 'OPEN',
       priority: 'MEDIUM',
       support_response: null,
+      responded_at: null,
       created_at: now,
       updated_at: now,
       resolved_at: null,

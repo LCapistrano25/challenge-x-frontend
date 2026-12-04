@@ -65,7 +65,9 @@ export function StageDeliveryList({
                 <div className={styles.stageRow}>
                   <div className={styles.stageName}>
                     <h3 className={styles.h3}>{name}</h3>
-                    {item.description && <p className={styles.text}>{item.description}</p>}
+                    {item.stage.description && (
+                      <p className={styles.text}>{item.stage.description}</p>
+                    )}
                   </div>
                   <div className={styles.stageDeadline}>
                     <p className={styles.caption}>Prazo de envio</p>

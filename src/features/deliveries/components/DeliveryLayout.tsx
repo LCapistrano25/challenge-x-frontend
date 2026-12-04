@@ -44,7 +44,7 @@ export function StageHeaderCard({ item, context, status }: StageHeaderCardProps)
           <h2 id="delivery-stage-title" className={styles.h3}>
             {item.stage.name}
           </h2>
-          {item.description && <p className={styles.text}>{item.description}</p>}
+          {item.stage.description && <p className={styles.text}>{item.stage.description}</p>}
         </div>
         <div className={styles.stageDeadline}>
           <p className={styles.caption}>Prazo de envio</p>
