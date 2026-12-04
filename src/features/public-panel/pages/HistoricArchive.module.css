@@ -353,6 +353,12 @@
   flex: 0 0 auto;
 }
 
+.editionPicker {
+  width: 20rem;
+  max-width: 100%;
+  margin-bottom: var(--spacing-4);
+}
+
 /* --- Projetos antigos --- */
 .filters {
   display: grid;

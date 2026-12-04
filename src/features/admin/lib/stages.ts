@@ -9,6 +9,7 @@ import {
   endOfDayIso,
   formatDay,
   formatDayMonth,
+  nextDay,
   previousDay,
   startOfDayIso,
   toDateInput,
@@ -181,12 +182,16 @@ export interface StageFormValues {
 export type StageFormField = keyof StageFormValues;
 export type StageFormErrors = Partial<Record<StageFormField, string>>;
 
-export const emptyStageForm = (order: number): StageFormValues => ({
+/** Etapa nova; com a anterior, já começa no dia seguinte ao fim dela (#399). */
+export const emptyStageForm = (
+  order: number,
+  previous?: Pick<Stage, 'ends_at'>,
+): StageFormValues => ({
   name: '',
   description: '',
   order: String(order),
   kind: 'SUBMISSION',
-  startDay: '',
+  startDay: previous ? nextDay(toDateInput(previous.ends_at)) : '',
   endDay: '',
   evaluationDay: '',
   maxScore: '',
