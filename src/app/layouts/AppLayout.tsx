@@ -97,8 +97,11 @@ function BrandHeader({
   onRequestLogout: () => void;
 }) {
   const { user } = useAuth();
+  const content = usePageHeaderContent();
   return (
     <header className="app-header app-header--brand">
+      {/* A moldura do avaliador não mostra o título, mas a página precisa de um h1. */}
+      {content && <h1 className="sr-only">{content.title}</h1>}
       {onOpenMenu && (
         <button
           type="button"

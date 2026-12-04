@@ -1,4 +1,4 @@
-import { useState, type SyntheticEvent } from 'react';
+import { useId, useState, type SyntheticEvent } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { env } from '@/shared/config/env';
 import { cn } from '@/shared/lib/cn';
@@ -45,6 +45,7 @@ export function LoginPage({ adminOnly = false }: LoginPageProps) {
   );
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const passwordId = useId();
   const [rememberMe, setRememberMe] = useState(
     () => window.localStorage.getItem('challenge-x.remembered-email') !== null,
   );
@@ -211,10 +212,12 @@ export function LoginPage({ adminOnly = false }: LoginPageProps) {
               required
             />
           </label>
-          <label>
-            Senha
+          {/* O botão de visualizar fica fora do label: dentro, o nome do campo virava "Senha Visualizar senha". */}
+          <div className={styles.passwordGroup}>
+            <label htmlFor={passwordId}>Senha</label>
             <span className={styles.passwordField}>
               <Input
+                id={passwordId}
                 className={styles.passwordInput}
                 type={showPassword ? 'text' : 'password'}
                 autoComplete="current-password"
@@ -232,7 +235,7 @@ export function LoginPage({ adminOnly = false }: LoginPageProps) {
                 {showPassword ? <EyeOffIcon /> : <EyeIcon />}
               </button>
             </span>
-          </label>
+          </div>
           <label className={styles.rememberMe}>
             <input
               type="checkbox"

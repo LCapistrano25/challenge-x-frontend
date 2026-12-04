@@ -142,7 +142,7 @@ describe('Ajustes de etapas, critérios e prazos', () => {
     );
     const user = renderAt('/admin/criterios-rubricas');
 
-    await user.click(await screen.findByRole('button', { name: 'Adicionar critério' }));
+    await user.click(await screen.findByRole('button', { name: 'Novo critério' }));
     await user.type(screen.getByLabelText('Nome do critério *'), 'Relevância');
     await user.click(screen.getByRole('button', { name: 'Salvar critério' }));
 
