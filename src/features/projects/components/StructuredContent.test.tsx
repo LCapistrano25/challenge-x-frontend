@@ -56,3 +56,16 @@ describe('StructuredContent', () => {
     expect(container).toBeEmptyDOMElement();
   });
 });
+
+describe('StructuredContent — texto', () => {
+  it('mostra o texto entregue no campo TEXT (#399)', () => {
+    render(
+      <StructuredContent
+        item={{ ...item('TEXT' as DeliverableItem['type'], null), text: 'Nossa ideia é...' }}
+        label="Resumo da ideia"
+      />,
+    );
+    expect(screen.getByRole('heading', { name: 'Resumo da ideia' })).toBeInTheDocument();
+    expect(screen.getByText('Nossa ideia é...')).toBeInTheDocument();
+  });
+});

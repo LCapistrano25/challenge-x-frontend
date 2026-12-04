@@ -99,7 +99,7 @@ describe('FindTeamPage', () => {
     await user.click(await screen.findByRole('button', { name: 'Criar equipe' }));
     expect(await screen.findByText('Informe o nome da equipe.')).toBeInTheDocument();
     expect(
-      screen.getByText('Informe ao menos um e-mail institucional para convidar.'),
+      screen.getByText('Convide ao menos um colega: busque pelo nome ou informe o e-mail.'),
     ).toBeInTheDocument();
 
     await user.type(screen.getByLabelText('Nome da equipe *'), 'AB');
@@ -113,9 +113,25 @@ describe('FindTeamPage', () => {
 
     await user.type(await screen.findByLabelText('Nome da equipe *'), 'Nova Equipe');
     await user.type(
-      screen.getByLabelText('Convites iniciais (e-mails institucionais) *'),
+      screen.getByLabelText('Convites por e-mail institucional'),
       'ana@universidade.edu.br, bia@universidade.edu.br',
     );
+    await user.click(screen.getByRole('button', { name: 'Criar equipe' }));
+
+    expect(await screen.findByText('Página da minha equipe')).toBeInTheDocument();
+  });
+
+  it('cria a equipe com colegas escolhidos pela busca (#399)', async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.type(await screen.findByLabelText('Nome da equipe *'), 'Nova Equipe');
+    await user.type(screen.getByLabelText('Buscar colega pelo nome'), 'Mari');
+    await user.click(await screen.findByRole('button', { name: 'Adicionar Maria Souza' }));
+    await user.click(screen.getByRole('button', { name: 'Adicionar Mariana Lima' }));
+    expect(
+      within(screen.getByRole('list', { name: 'Colegas convidados' })).getByText(/Maria Souza/),
+    ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Criar equipe' }));
 
     expect(await screen.findByText('Página da minha equipe')).toBeInTheDocument();
@@ -127,7 +143,7 @@ describe('FindTeamPage', () => {
 
     await user.type(await screen.findByLabelText('Nome da equipe *'), 'EcoLab');
     await user.type(
-      screen.getByLabelText('Convites iniciais (e-mails institucionais) *'),
+      screen.getByLabelText('Convites por e-mail institucional'),
       'ana@universidade.edu.br, bia@universidade.edu.br',
     );
     await user.click(screen.getByRole('button', { name: 'Criar equipe' }));

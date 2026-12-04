@@ -1,6 +1,6 @@
 import { getApiError } from '@/shared/lib/api-error';
 import type { StageSchedule } from '@/shared/types/api';
-import type { TeamCreate, TeamListing } from '../types';
+import type { InvitableStudent, TeamCreate, TeamListing } from '../types';
 import { daysUntil } from './formation-deadline';
 
 /* --- Regras da formação (task #10) --- */
@@ -18,6 +18,8 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export interface CreateTeamValues {
   name: string;
   inviteEmails: string;
+  /** Colegas escolhidos pela busca por nome (#399); vão por student_id. */
+  students?: InvitableStudent[];
 }
 
 export type CreateTeamErrors = Partial<Record<keyof CreateTeamValues, string>>;
@@ -51,13 +53,14 @@ export function validateCreateTeam(
   else if (name.length < TEAM_NAME_MIN || name.length > TEAM_NAME_MAX)
     errors.name = `O nome deve ter entre ${TEAM_NAME_MIN} e ${TEAM_NAME_MAX} caracteres.`;
 
-  if (emails.length === 0) {
-    errors.inviteEmails = 'Informe ao menos um e-mail institucional para convidar.';
+  const total = emails.length + (values.students?.length ?? 0);
+  if (total === 0) {
+    errors.inviteEmails = 'Convide ao menos um colega: busque pelo nome ou informe o e-mail.';
   } else if (emails.some((email) => email.length > 254 || !EMAIL_PATTERN.test(email))) {
     errors.inviteEmails = 'Há um e-mail inválido na lista de convites.';
-  } else if (emails.length < minInvites) {
+  } else if (total < minInvites) {
     errors.inviteEmails = `Convide ao menos ${minInvites} ${minInvites === 1 ? 'estudante' : 'estudantes'} para criar a equipe.`;
-  } else if (emails.length > maxInvites) {
+  } else if (total > maxInvites) {
     errors.inviteEmails = `Convide no máximo ${maxInvites} estudantes na criação.`;
   }
 
@@ -68,7 +71,10 @@ export function validateCreateTeam(
 export function toTeamCreate(values: CreateTeamValues): TeamCreate {
   return {
     name: values.name.trim(),
-    invitations: parseInviteEmails(values.inviteEmails).map((email) => ({ email })),
+    invitations: [
+      ...(values.students ?? []).map((student) => ({ student_id: student.id })),
+      ...parseInviteEmails(values.inviteEmails).map((email) => ({ email })),
+    ],
   };
 }
 
