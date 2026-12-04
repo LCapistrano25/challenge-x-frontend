@@ -1,5 +1,8 @@
+import { useQuery } from '@tanstack/react-query';
 import { useId, useState, type FormEvent } from 'react';
-import { Button, Input, Textarea, notify } from '@/shared/ui';
+import { Button, Input, TextField, Textarea, notify } from '@/shared/ui';
+import { useDebouncedValue } from '@/shared/lib/use-debounced-value';
+import { fetchMyInvitableStudents } from '../api/teams.api';
 import { cn } from '@/shared/lib/cn';
 import { getApiError } from '@/shared/lib/api-error';
 import { useCreateTeam } from '../hooks/useTeamFormation';
@@ -13,10 +16,11 @@ import {
   type CreateTeamErrors,
   type CreateTeamValues,
 } from '../lib/team-formation';
-import type { Team } from '../types';
+import type { InvitableStudent, Team } from '../types';
 import styles from './FindTeam.module.css';
 
-const EMPTY: CreateTeamValues = { name: '', inviteEmails: '' };
+const EMPTY: CreateTeamValues = { name: '', inviteEmails: '', students: [] };
+const MIN_SEARCH = 3;
 
 export interface CreateTeamCardProps {
   /** Nome do aluno logado (vira líder da equipe). */
@@ -44,6 +48,28 @@ export function CreateTeamCard({
   const limit = maxMembers ?? DEFAULT_MAX_MEMBERS;
   const minInvites = Math.max(1, (minMembers ?? 2) - 1);
   const maxInvites = Math.max(1, limit - 1);
+  const [search, setSearch] = useState('');
+  const term = useDebouncedValue(search.trim());
+  const ready = term.length >= MIN_SEARCH && !disabled;
+  const found = useQuery({
+    queryKey: ['me', 'invitable-students', term],
+    queryFn: () => fetchMyInvitableStudents(term),
+    enabled: ready,
+  });
+  const selected = values.students ?? [];
+  const selectedIds = new Set(selected.map((student) => student.id));
+
+  function addStudent(student: InvitableStudent) {
+    update('students', [...selected, student]);
+    if (errors.inviteEmails) setErrors((current) => ({ ...current, inviteEmails: undefined }));
+  }
+
+  function removeStudent(id: number) {
+    update(
+      'students',
+      selected.filter((student) => student.id !== id),
+    );
+  }
 
   function update<K extends keyof CreateTeamValues>(key: K, value: CreateTeamValues[K]) {
     setValues((current) => ({ ...current, [key]: value }));
@@ -120,16 +146,72 @@ export function CreateTeamCard({
           )}
         </div>
 
+        <div className={styles.field}>
+          <TextField
+            label="Buscar colega pelo nome"
+            type="search"
+            autoComplete="off"
+            value={search}
+            hint={`Convide de ${minInvites} a ${maxInvites} colegas, pela busca ou por e-mail. Digite ao menos 3 letras.`}
+            disabled={disabled}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+          {ready && found.isError && (
+            <p role="alert" className={styles.fieldError}>
+              {describeTeamError(found.error, 'Não foi possível buscar colegas.')}
+            </p>
+          )}
+          {ready && found.data && (
+            <ul aria-label="Colegas encontrados">
+              {found.data.results.length === 0 && (
+                <li className={styles.caption}>Nenhum colega disponível com esse nome.</li>
+              )}
+              {found.data.results
+                .filter((student) => !selectedIds.has(student.id))
+                .map((student) => (
+                  <li key={student.id} className={styles.text}>
+                    {student.name} · {student.course.name}{' '}
+                    <Button
+                      size="small"
+                      variant="secondary"
+                      aria-label={`Adicionar ${student.name}`}
+                      onClick={() => addStudent(student)}
+                    >
+                      Adicionar
+                    </Button>
+                  </li>
+                ))}
+            </ul>
+          )}
+          {selected.length > 0 && (
+            <ul aria-label="Colegas convidados">
+              {selected.map((student) => (
+                <li key={student.id} className={styles.text}>
+                  {student.name} · {student.course.name}{' '}
+                  <Button
+                    size="small"
+                    variant="ghost"
+                    aria-label={`Remover ${student.name}`}
+                    disabled={disabled}
+                    onClick={() => removeStudent(student.id)}
+                  >
+                    Remover
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
         <Textarea
           className={styles.field}
-          label="Convites iniciais (e-mails institucionais) *"
+          label="Convites por e-mail institucional"
           placeholder="colega1@universidade.edu.br, colega2@universidade.edu.br"
-          hint={`Informe de ${minInvites} a ${maxInvites} e-mails separados por vírgula ou quebra de linha.`}
+          hint="Para quem você não achou pelo nome. Separe por vírgula ou quebra de linha."
           rows={2}
           value={values.inviteEmails}
           onChange={(event) => update('inviteEmails', event.target.value)}
           error={errors.inviteEmails}
-          aria-required="true"
           disabled={disabled}
         />
 

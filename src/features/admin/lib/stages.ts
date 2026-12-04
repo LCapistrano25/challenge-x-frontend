@@ -153,6 +153,7 @@ export const FIELD_KIND_LABEL: Record<DeliverableFieldKind, string> = {
   FILE: 'Arquivo',
   CANVAS: 'Business Model Canvas',
   SWOT: 'Análise SWOT',
+  TEXT: 'Texto',
 };
 
 export const FIELD_LABEL_LIMIT = 150;

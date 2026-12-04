@@ -26,7 +26,7 @@ export interface AdminEdition {
 export type StageKind = 'FORMATION' | 'SUBMISSION' | 'FINAL';
 
 /** FieldType dos campos de entrega da etapa. */
-export type DeliverableFieldKind = 'LINK' | 'FILE' | 'CANVAS' | 'SWOT';
+export type DeliverableFieldKind = 'LINK' | 'FILE' | 'CANVAS' | 'SWOT' | 'TEXT';
 
 /** DeliverableField (somente leitura nesta tela; a edição dos campos é outra task). */
 export interface DeliverableField {

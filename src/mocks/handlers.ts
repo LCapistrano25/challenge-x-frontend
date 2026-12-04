@@ -938,6 +938,16 @@ export const handlers = [
       ),
     );
   }),
+  // Busca antes de criar a equipe (#399): mesma lista, para quem ainda não tem equipe.
+  http.get('*/api/me/invitable-students', ({ request }) => {
+    const search = normalize(new URL(request.url).searchParams.get('search') ?? '');
+    if (search.length < 3) return setupValidationError('search', 'Digite ao menos 3 letras.');
+    const results = [
+      { id: 42, name: 'Maria Souza', course: { id: 1, name: 'Engenharia de Software' } },
+      { id: 43, name: 'Mariana Lima', course: { id: 2, name: 'Direito' } },
+    ].filter((student) => normalize(student.name).includes(search));
+    return HttpResponse.json({ count: results.length, next: null, previous: null, results });
+  }),
   http.get('*/api/teams/:teamId/invitable-students', ({ params, request }) => {
     const found = viewerTeam(params.teamId, { leader: true });
     if ('error' in found) return found.error;
@@ -1340,6 +1350,18 @@ export const handlers = [
             size_bytes: file.size,
           });
         }
+      } else if (field.kind === 'TEXT' && 'text' in entry) {
+        items.push({
+          id: nextId++,
+          field_id: field.id,
+          type: 'TEXT',
+          link: null,
+          file_url: null,
+          file_name: null,
+          size_bytes: null,
+          content: null,
+          text: entry.text,
+        });
       } else if ((field.kind === 'CANVAS' || field.kind === 'SWOT') && 'content' in entry) {
         items.push({
           id: nextId++,

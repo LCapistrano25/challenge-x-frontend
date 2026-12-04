@@ -5,6 +5,7 @@ import type {
   AvailableTeamsParams,
   Invitation,
   InvitationResponse,
+  InvitableStudent,
   InvitationStatus,
   JoinRequest,
   RequestStatus,
@@ -158,4 +159,14 @@ export async function respondInvitation(
 export async function findTeamByCode(code: string): Promise<TeamListing | null> {
   const page = await fetchAvailableTeams({ search: code, page_size: 20 });
   return page.results.find((team) => sameTeamCode(team.code, code)) ?? null;
+}
+
+/** GET /api/me/invitable-students — colegas para convidar ao criar a equipe (#399). */
+export async function fetchMyInvitableStudents(
+  search: string,
+): Promise<Paginated<InvitableStudent>> {
+  const { data } = await http.get<Paginated<InvitableStudent>>('/api/me/invitable-students', {
+    params: { search },
+  });
+  return data;
 }
