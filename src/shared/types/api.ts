@@ -46,6 +46,8 @@ export interface StageSchedule {
   id: number;
   order: number;
   name: string;
+  /** O que a etapa pede na entrega; vazio quando o admin não escreveu (#399). */
+  description: string;
   kind: StageType;
   /** ISO 8601 */
   starts_at: string;

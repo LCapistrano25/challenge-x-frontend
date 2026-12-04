@@ -4,13 +4,13 @@ import { Button, TextField, notify } from '@/shared/ui';
 import { useDebouncedValue } from '@/shared/lib/use-debounced-value';
 import { fetchInvitableStudents } from '../api/my-team.api';
 import { teamKey, useCreateInvitation } from '../hooks/useMyTeam';
-import { describeInviteError, describeMyTeamError } from '../lib/my-team';
+import { describeInviteError, describeMyTeamError, withMessage } from '../lib/my-team';
 import styles from './MyTeam.module.css';
 
 const MIN_SEARCH = 3;
 
 /** Busca por nome (RF22): o convite vai com o identificador do estudante. */
-export function InviteByName({ teamId }: { teamId: number }) {
+export function InviteByName({ teamId, message = '' }: { teamId: number; message?: string }) {
   const [search, setSearch] = useState('');
   const term = useDebouncedValue(search.trim());
   const ready = term.length >= MIN_SEARCH;
@@ -65,7 +65,7 @@ export function InviteByName({ teamId }: { teamId: number }) {
                     disabled={invite.isPending}
                     onClick={() =>
                       invite.mutate(
-                        { student_id: student.id },
+                        { student_id: student.id, ...withMessage(message) },
                         {
                           onSuccess: () => notify.success(`Convite enviado para ${student.name}.`),
                         },

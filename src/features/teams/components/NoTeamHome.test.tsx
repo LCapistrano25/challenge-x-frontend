@@ -12,6 +12,7 @@ const invitation = (expires_at: string | null): Invitation => ({
   team: { id: 9, name: 'Pequi 147', code: 'ABC123' },
   student: { user_id: '2', name: 'Eduarda' },
   status: 'PENDING',
+  message: '',
   created_at: past,
   responded_at: null,
   leader: { name: 'Lucas', course: { id: 1, name: 'Agronomia' } },
@@ -55,5 +56,17 @@ describe('Home sem equipe depois do prazo', () => {
       />,
     );
     expect(screen.getByRole('button', { name: /Aceitar convite/ })).toBeInTheDocument();
+  });
+
+  it('mostra o recado do líder no convite (#399)', () => {
+    render(
+      <InvitationsCard
+        invitations={[{ ...invitation(future), message: 'Precisamos de alguém de Direito.' }]}
+        sentRequest={null}
+        formationDeadline={future}
+        onRespond={() => {}}
+      />,
+    );
+    expect(screen.getByText('“Precisamos de alguém de Direito.”')).toBeInTheDocument();
   });
 });

@@ -65,6 +65,7 @@ function buildTickets(): SupportTicketAdmin[] {
       status: 'OPEN',
       priority: 'MEDIUM',
       support_response: null,
+      responded_at: null,
       created_at: '2026-11-10T14:00:00Z',
       updated_at: '2026-11-10T14:00:00Z',
       resolved_at: null,
@@ -189,7 +190,14 @@ export const adminOpsHandlers = [
     const index = tickets.findIndex((t) => t.id === params.ticketId);
     if (index < 0) return notFound('Chamado não encontrado.');
     const body = (await request.json()) as Partial<SupportTicketAdmin>;
-    const updated = { ...tickets[index]!, ...body, updated_at: new Date().toISOString() };
+    const current = tickets[index]!;
+    const now = new Date().toISOString();
+    // Como o back: a data muda quando o texto da resposta muda; resposta apagada zera (#399).
+    const response =
+      body.support_response === undefined ? current.support_response : body.support_response;
+    const respondedAt =
+      response === current.support_response ? current.responded_at : response ? now : null;
+    const updated = { ...current, ...body, responded_at: respondedAt, updated_at: now };
     tickets[index] = updated;
     return HttpResponse.json(updated);
   }),

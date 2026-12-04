@@ -26,6 +26,7 @@ import {
 } from './score';
 
 export const STAGE_NAME_LIMIT = 100;
+export const STAGE_DESCRIPTION_LIMIT = 2000;
 
 export const STAGE_KIND_LABEL: Record<StageKind, string> = {
   FORMATION: 'Formação',
@@ -166,6 +167,7 @@ export const emptyFieldDraft = (): FieldDraft => ({
 
 export interface StageFormValues {
   name: string;
+  description: string;
   order: string;
   kind: StageKind;
   startDay: string;
@@ -180,6 +182,7 @@ export type StageFormErrors = Partial<Record<StageFormField, string>>;
 
 export const emptyStageForm = (order: number): StageFormValues => ({
   name: '',
+  description: '',
   order: String(order),
   kind: 'SUBMISSION',
   startDay: '',
@@ -193,6 +196,7 @@ export function stageToForm(stage: Stage): StageFormValues {
   const points = decimalToNumber(stage.max_score);
   return {
     name: stage.name,
+    description: stage.description,
     order: String(stage.order),
     kind: stage.kind,
     ...stageDays(stage),
@@ -328,6 +332,7 @@ export function formToStagePayload(values: StageFormValues): StageCreate {
   return {
     order: Number(values.order),
     name: values.name.trim(),
+    description: values.description.trim(),
     kind: values.kind,
     starts_at: startOfDayIso(values.startDay),
     ends_at: endOfDayIso(values.endDay),

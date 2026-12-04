@@ -12,6 +12,7 @@ const item = (
     id,
     order: id,
     name: `Etapa ${id}`,
+    description: '',
     kind: type,
     starts_at: '2026-03-01T00:00:00Z',
     ends_at: `2026-03-${10 + id}T23:59:00Z`,

@@ -194,7 +194,5 @@ export interface StageDeliverable {
   team_ends_at: string;
   official_version_id: number | null;
   versions: DeliverableVersion[];
-  description?: string | null;
-  guidance?: string | null;
   review?: DeliverableReview | null;
 }

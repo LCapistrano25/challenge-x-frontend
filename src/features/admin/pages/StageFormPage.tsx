@@ -1,6 +1,15 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Alert, Button, ButtonLink, Checkbox, Select, TextField, notify } from '@/shared/ui';
+import {
+  Alert,
+  Button,
+  ButtonLink,
+  Checkbox,
+  Select,
+  TextField,
+  Textarea,
+  notify,
+} from '@/shared/ui';
 import {
   Notice,
   SetupCard,
@@ -30,6 +39,7 @@ import {
   STAGE_KIND_OPTIONS,
   STAGE_STATUS_LABEL,
   STAGE_KIND_LABEL,
+  STAGE_DESCRIPTION_LIMIT,
   emptyFieldDraft,
   emptyStageForm,
   formToStagePayload,
@@ -234,6 +244,17 @@ function StageForm({ edition, setup, stage, initial, crumbs, description }: Stag
       disabled={readOnly}
       error={errorFor('name')}
       onChange={(event) => update('name', event.target.value)}
+    />
+  );
+  const descriptionField = (
+    <Textarea
+      label="O que entregar"
+      hint="Aparece para o aluno na etapa. Opcional."
+      placeholder="Ex.: vídeo de 2 a 5 minutos mostrando o protótipo"
+      value={values.description}
+      maxLength={STAGE_DESCRIPTION_LIMIT}
+      disabled={readOnly}
+      onChange={(event) => update('description', event.target.value)}
     />
   );
   const orderField = (
@@ -471,6 +492,7 @@ function StageForm({ edition, setup, stage, initial, crumbs, description }: Stag
                 {kindField}
                 {statusField}
               </div>
+              {descriptionField}
               {scored && <div className={styles.row}>{scoreField}</div>}
             </div>
             {scored && (
@@ -543,6 +565,7 @@ function StageForm({ edition, setup, stage, initial, crumbs, description }: Stag
                 {kindField}
                 {statusField}
               </div>
+              {descriptionField}
             </div>
           </SetupCard>
 

@@ -48,6 +48,7 @@ function stage(
       id,
       order: id,
       name: `Etapa ${id}`,
+      description: '',
       kind: 'SUBMISSION',
       starts_at: starts,
       ends_at: ends,

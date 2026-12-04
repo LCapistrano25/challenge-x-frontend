@@ -5,6 +5,7 @@ const stage = (over: Partial<StageSchedule>): StageSchedule => ({
   id: 1,
   order: 1,
   name: 'Etapa',
+  description: '',
   kind: 'SUBMISSION',
   starts_at: '2026-04-01T12:00:00Z',
   ends_at: '2026-04-11T12:00:00Z',

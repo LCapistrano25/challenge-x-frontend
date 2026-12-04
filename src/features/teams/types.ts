@@ -139,6 +139,8 @@ export interface JoinRequest {
     course: CourseSummary;
   };
   status: RequestStatus;
+  /** Recado do aluno para o líder; vazio quando não há (#399). */
+  message: string;
   created_at: string;
   responded_at: string | null;
 }
@@ -161,7 +163,10 @@ export interface UserSummary {
 }
 
 /** InvitationCreate — informe exatamente um entre student_id e email institucional. */
-export type InvitationCreate = { student_id: number } | { email: string };
+export type InvitationCreate = ({ student_id: number } | { email: string }) & {
+  /** Recado opcional para o convidado, até 300 caracteres (#399). */
+  message?: string;
+};
 
 /** InvitableStudent — sem e-mail, matrícula ou período (LGPD). */
 export interface InvitableStudent {
@@ -176,6 +181,8 @@ export interface Invitation {
   team: TeamRef;
   student: UserSummary;
   status: InvitationStatus;
+  /** Recado do líder para o convidado; vazio quando não há (#399). */
+  message: string;
   created_at: string;
   responded_at: string | null;
   leader: TeamLeader | null;

@@ -57,6 +57,7 @@ function stage(
     edition_id: editionId,
     order,
     name,
+    description: '',
     kind: 'SUBMISSION',
     starts_at: start(days[0]),
     ends_at: end(days[1]),

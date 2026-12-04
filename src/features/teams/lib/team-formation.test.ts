@@ -107,6 +107,7 @@ describe('getFormationWindow', () => {
     id,
     order: id,
     name: `Etapa ${id}`,
+    description: '',
     kind: type,
     starts_at: starts,
     ends_at: ends,

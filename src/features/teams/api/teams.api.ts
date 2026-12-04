@@ -88,9 +88,19 @@ export async function createTeam(input: TeamCreate): Promise<Team> {
   return data;
 }
 
-/** POST /api/teams/{team_id}/join-requests — teamsCreateJoinRequest (RF24). Sem corpo. */
-export async function createJoinRequest(teamId: number): Promise<JoinRequest> {
-  const { data } = await http.post<JoinRequest>(`/api/teams/${teamId}/join-requests`);
+/** POST /api/teams/{team_id}/join-requests — teamsCreateJoinRequest (RF24), recado opcional (#399). */
+export async function createJoinRequest({
+  teamId,
+  message = '',
+}: {
+  teamId: number;
+  message?: string;
+}): Promise<JoinRequest> {
+  const text = message.trim();
+  const { data } = await http.post<JoinRequest>(
+    `/api/teams/${teamId}/join-requests`,
+    text ? { message: text } : {},
+  );
   return data;
 }
 

@@ -326,7 +326,7 @@ function SubmitDeliveryContent({
             </h2>
             <div className={styles.notice}>
               <p className={styles.noticeTitle}>O que entregar nesta etapa</p>
-              <p>{item.guidance ?? item.description ?? 'Consulte o edital para as orientações.'}</p>
+              <p>{item.stage.description || 'Consulte o edital para as orientações.'}</p>
             </div>
 
             {blockedInfo ? (
