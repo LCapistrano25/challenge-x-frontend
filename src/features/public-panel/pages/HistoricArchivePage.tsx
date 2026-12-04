@@ -65,6 +65,8 @@ export function HistoricArchivePage() {
     [editionsQuery.data],
   );
   const currentEdition = useCurrentEdition().data?.edition ?? null;
+  // '' = todas as edições; senão, o id da edição encerrada escolhida.
+  const [podiumEdition, setPodiumEdition] = useState('');
 
   // Pódio de cada edição encerrada (uma consulta por edição).
   const winnersQueries = useQueries({
@@ -131,15 +133,33 @@ export function HistoricArchivePage() {
         </TabsList>
 
         <TabsContent value="vencedores">
-          <div className={styles.editionList}>
-            {currentEdition && <ComingSoon edition={currentEdition} />}
-            {editions.map((item, index) => (
-              <EditionPodium
-                key={item.edition.id}
-                edition={item.edition}
-                query={winnersQueries[index]}
+          {editions.length > 1 && (
+            <div className={styles.editionPicker}>
+              <Select
+                label="Ir para a edição"
+                value={podiumEdition}
+                onChange={(event) => setPodiumEdition(event.target.value)}
+                options={[
+                  { value: '', label: 'Todas as edições' },
+                  ...editions.map((item) => ({
+                    value: String(item.edition.id),
+                    label: editionName(item.edition),
+                  })),
+                ]}
               />
-            ))}
+            </div>
+          )}
+          <div className={styles.editionList}>
+            {currentEdition && !podiumEdition && <ComingSoon edition={currentEdition} />}
+            {editions.map((item, index) =>
+              podiumEdition && String(item.edition.id) !== podiumEdition ? null : (
+                <EditionPodium
+                  key={item.edition.id}
+                  edition={item.edition}
+                  query={winnersQueries[index]}
+                />
+              ),
+            )}
           </div>
         </TabsContent>
 

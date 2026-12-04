@@ -103,6 +103,21 @@ describe('HistoricArchivePage — acervo e galeria de vencedores (RF46)', () => 
     );
   });
 
+  it('na aba Vencedores, filtra o pódio pela edição escolhida (#399)', async () => {
+    renderPage();
+
+    await screen.findByRole('region', { name: 'Vencedores de Desafio X 2025/2' });
+    await userEvent.selectOptions(screen.getByLabelText('Ir para a edição'), 'Desafio X 2024/2');
+
+    expect(
+      screen.getByRole('region', { name: 'Vencedores de Desafio X 2024/2' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('region', { name: 'Vencedores de Desafio X 2025/2' }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText('Em breve')).not.toBeInTheDocument();
+  });
+
   it('troca a edição na aba Projetos passados', async () => {
     renderPage();
 

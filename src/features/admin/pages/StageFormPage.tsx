@@ -124,7 +124,10 @@ export function StageFormPage() {
 
   const initial = stage
     ? stageToForm(stage)
-    : emptyStageForm(Math.max(0, ...setup.stages.map((item) => item.order)) + 1);
+    : emptyStageForm(
+        Math.max(0, ...setup.stages.map((item) => item.order)) + 1,
+        [...setup.stages].sort((a, b) => b.order - a.order)[0],
+      );
 
   return (
     <StageForm
