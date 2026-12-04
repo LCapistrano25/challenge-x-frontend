@@ -284,6 +284,26 @@ describe('Configuração da avaliação (administração)', () => {
     expect(await screen.findByText('Rubricas: 3 de 3 completas')).toBeInTheDocument();
   });
 
+  it('avaliação da etapa sem critérios: não mostra o selo de rubricas', async () => {
+    server.use(mswHttp.get('*/api/admin/stages/71/criteria', () => HttpResponse.json([])));
+    renderAt('/admin/etapas/71/avaliacao');
+
+    expect(await screen.findByText('Vale 2,0 pontos')).toBeInTheDocument();
+    expect(screen.queryByText(/^Rubricas:/)).not.toBeInTheDocument();
+  });
+
+  it('avaliação da etapa em edição publicada: texto do topo é de consulta', async () => {
+    renderAt('/admin/etapas/31/avaliacao');
+
+    expect(await screen.findByText('Configuração somente para consulta')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Entrega Preliminar vale 10,0 dos 10,0 pontos. Confira os critérios, os pesos e os níveis da rubrica.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Escolha os critérios/)).not.toBeInTheDocument();
+  });
+
   it('edição publicada: configuração só para consulta', async () => {
     const user = userEvent.setup({ delay: null });
     renderAt('/admin/etapas');
