@@ -8,6 +8,7 @@ import {
   getMicrosoftLoginUrl,
   simulateMicrosoftLogin,
 } from '../api/auth.api';
+import '@fontsource-variable/sora/wght.css';
 import { CursorGlow } from '../components/CursorGlow';
 import { LoginArt } from '../components/LoginArt';
 import { MicrosoftMockPicker } from '../components/MicrosoftMockPicker';
@@ -171,7 +172,8 @@ export function LoginPage({ adminOnly = false }: LoginPageProps) {
               <h1>Acesso administrativo</h1>
             ) : (
               <h1>
-                Bem-vindo ao Desafio{' '}
+                Bem-vindo ao <span className={styles.brandWord}>Desafio</span>
+                {' '}
                 {/* Símbolo oficial no lugar do "X"; o alt mantém o nome "Bem-vindo ao Desafio X". */}
                 <img className={styles.titleMark} src="/logo.svg" alt="X" width={32} height={32} />
               </h1>

@@ -93,9 +93,13 @@
 .word {
   display: inline-flex;
   color: var(--color-text-on-dark);
+  /* Mesmo desenho do "Desafio" do título (Sora 700); em display o tracking aperta mais. */
+  font-family: var(--font-family-brand);
   font-weight: var(--font-weight-bold);
-  letter-spacing: -0.025em;
+  letter-spacing: -0.045em;
   line-height: 1;
+  /* Desloca a palavra para alinhar sua altura de maiúscula ao centro da placa. */
+  translate: 0 0.04em;
   text-shadow: 0 2px 24px color-mix(in srgb, var(--art-deep) 60%, transparent);
 }
 
