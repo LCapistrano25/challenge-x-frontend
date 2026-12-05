@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/features/auth';
 import { NotificationsCard, useNotifications } from '@/features/notifications';
+import { formatDateBR } from '@/features/projects';
 import {
   HelpResources,
   NEWS,
@@ -31,8 +32,9 @@ import {
   type Invitation,
 } from '@/features/teams';
 import { usePageHeader } from '@/app/layouts/page-header-context';
+import { isLastDay, nextStage } from '@/shared/lib/stage-timeline';
 import type { StageSchedule } from '@/shared/types/api';
-import { Alert, Button, ButtonLink, EmptyState, Spinner, notify } from '@/shared/ui';
+import { Alert, Badge, Button, ButtonLink, EmptyState, Spinner, notify } from '@/shared/ui';
 import styles from './AcademicHomePage.module.css';
 
 const PROJECTS_ON_HOME = { page_size: 3 } as const;
@@ -245,14 +247,19 @@ export function AcademicHomePage() {
 function CurrentStageCard({
   timeline,
   delivery,
+  teamEndsAt,
   showProject,
 }: {
   timeline: StageSchedule[];
   delivery: (stageId: number) => DeliverableStatus | null | undefined;
+  /** Prazo da equipe, com a prorrogação (#368). */
+  teamEndsAt: (stageId: number) => string | null | undefined;
   showProject: boolean;
 }) {
   const current = timeline.find((stage) => stage.phase_status === 'OPEN');
   const status = current && showProject ? delivery(current.id) : null;
+  const deadline = (stage: StageSchedule) => teamEndsAt(stage.id) ?? stage.ends_at;
+  const next = nextStage(timeline);
 
   return (
     <section className={styles.card} aria-label="Etapa atual">
@@ -264,8 +271,14 @@ function CurrentStageCard({
           </h2>
           {current && (
             <p className={styles.muted}>
-              até {formatDeadline(current.ends_at)}
-              {status && ` · ${DELIVERY_TEXT[status]}`}
+              até {formatDeadline(deadline(current))}
+              {status && ` · ${DELIVERY_TEXT[status]}`}{' '}
+              {isLastDay(deadline(current)) && <Badge tone="warning">Último dia</Badge>}
+            </p>
+          )}
+          {next && (
+            <p className={styles.muted}>
+              Próximo prazo: {next.name} até {formatDateBR(deadline(next))}
             </p>
           )}
         </div>
@@ -339,6 +352,9 @@ function TeamHomeSections({
           timeline={timeline}
           delivery={(stageId) =>
             dashboard.data?.stages.find((item) => item.stage.id === stageId)?.deliverable_status
+          }
+          teamEndsAt={(stageId) =>
+            dashboard.data?.stages.find((item) => item.stage.id === stageId)?.team_ends_at
           }
           showProject={team !== null && !inactive}
         />

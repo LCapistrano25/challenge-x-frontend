@@ -1,5 +1,5 @@
 import type { StageSchedule } from '@/shared/types/api';
-import { stageProgress, toTimelineSteps } from './stage-timeline';
+import { isLastDay, nextStage, stageProgress, toTimelineSteps } from './stage-timeline';
 
 const stage = (over: Partial<StageSchedule>): StageSchedule => ({
   id: 1,
@@ -46,5 +46,40 @@ describe('stageProgress', () => {
     const s = stage({});
     expect(stageProgress(s, new Date('2026-03-01T00:00:00Z'))).toBe(0);
     expect(stageProgress(s, new Date('2026-05-01T00:00:00Z'))).toBe(100);
+  });
+});
+
+describe('isLastDay', () => {
+  // 02:59 UTC de 20/03 é 23:59 de 19/03 em Brasília.
+  const endsAt = '2027-03-20T02:59:00Z';
+
+  it('vale no dia do prazo em Brasília, mesmo com a data já virada em UTC', () => {
+    expect(isLastDay(endsAt, new Date('2027-03-19T12:00:00Z'))).toBe(true);
+  });
+
+  it('não vale na véspera', () => {
+    expect(isLastDay(endsAt, new Date('2027-03-19T02:00:00Z'))).toBe(false);
+  });
+
+  it('não vale depois do instante do prazo, mesmo no próprio dia', () => {
+    expect(isLastDay('2027-03-19T15:00:00Z', new Date('2027-03-19T16:00:00Z'))).toBe(false);
+  });
+});
+
+describe('nextStage', () => {
+  const at = (id: number, phase_status: StageSchedule['phase_status']) =>
+    stage({ id, order: id, phase_status });
+
+  it('é a primeira não iniciada depois da aberta, pela ordem', () => {
+    const stages = [at(4, 'UPCOMING'), at(1, 'UPCOMING'), at(3, 'UPCOMING'), at(2, 'OPEN')];
+    expect(nextStage(stages)?.id).toBe(3);
+  });
+
+  it('sem etapa aberta, é a primeira não iniciada', () => {
+    expect(nextStage([at(3, 'UPCOMING'), at(1, 'FINISHED'), at(2, 'UPCOMING')])?.id).toBe(2);
+  });
+
+  it('sem próxima, devolve null', () => {
+    expect(nextStage([at(1, 'FINISHED'), at(2, 'OPEN')])).toBeNull();
   });
 });
