@@ -5,11 +5,12 @@
  */
 .shell {
   display: grid;
-  grid-template-columns: minmax(0, 30rem) minmax(0, 1fr);
+  /* Formulário ~42% e arte ~58%: a mesma proporção da versão maior, em escala compacta. */
+  grid-template-columns: minmax(0, 25rem) minmax(0, 1fr);
   gap: 0.5rem;
-  /* Sem barra superior, a moldura ocupa quase toda a área útil da janela. */
-  width: min(100%, 80rem);
-  min-height: min(48rem, calc(100dvh - 5rem));
+  /* Bloco compacto, centralizado pelo layout com respiro confortável em volta. */
+  width: min(100%, 60rem);
+  min-height: min(36rem, 100%);
   padding: 0.5rem;
   border: 1px solid color-mix(in srgb, var(--color-bg-secondary) 70%, var(--color-border));
   border-radius: calc(var(--radius-xl) + 0.5rem);
@@ -73,7 +74,7 @@
   isolation: isolate;
   width: min(100% - 2rem, 27rem);
   margin: 0;
-  padding: clamp(1.75rem, 5vw, 2.75rem) clamp(1.5rem, 5vw, 2.5rem) clamp(1.5rem, 5vw, 2.5rem);
+  padding: clamp(1.5rem, 4vw, 2.25rem) clamp(1.25rem, 4vw, 2rem) clamp(1.25rem, 4vw, 1.75rem);
   border: 1px solid color-mix(in srgb, var(--color-primary) 12%, var(--color-border));
   border-radius: var(--radius-xl);
   background:
@@ -209,7 +210,7 @@
 }
 
 .header {
-  margin-bottom: 1.75rem;
+  margin-bottom: 1.5rem;
   text-align: left;
 }
 
@@ -261,7 +262,7 @@
   gap: var(--spacing-2);
   /* Margens automáticas: a marca vai ao topo, a ajuda ao pé, e o formulário fica no meio. */
   margin-bottom: auto;
-  padding-bottom: 2rem;
+  padding-bottom: 1.5rem;
   color: var(--color-text-primary);
   font-family: var(--font-family-brand);
   font-size: var(--font-size-body);
@@ -276,7 +277,7 @@
   gap: var(--spacing-2);
   min-height: 2.75rem;
   margin-top: auto;
-  padding-top: 1rem;
+  padding-top: 0.75rem;
   color: var(--color-text-secondary);
   font-size: var(--font-size-small);
   transition: color var(--transition-fast);
@@ -336,13 +337,13 @@
 /* ---- Login Microsoft ---- */
 .academic {
   display: grid;
-  gap: 1.5rem;
+  gap: 1.25rem;
 }
 
 /* Separa o login Microsoft do formulário de senha quando os dois aparecem. */
 .academic + form {
-  margin-top: 1.5rem;
-  padding-top: 1.5rem;
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
   border-top: 1px solid var(--color-border);
 }
 
