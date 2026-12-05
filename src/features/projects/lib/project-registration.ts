@@ -1,5 +1,5 @@
 import type { SelectOption } from '@/shared/ui';
-import { getApiError } from '@/shared/lib/api-error';
+import { getApiError, getFieldErrors } from '@/shared/lib/api-error';
 import type {
   EligibleChallenge,
   Project,
@@ -289,6 +289,29 @@ export function describeProjectError(error: unknown, fallback: string) {
 export function projectErrorField(error: unknown): keyof ProjectFormValues | null {
   const code = getApiError(error)?.code;
   return (code && FIELD_ERROR[code]) || null;
+}
+
+/** Nome do campo na API (`error.details`) -> campo do formulário. */
+const API_FIELD: Record<string, keyof ProjectFormValues> = {
+  title: 'title',
+  summary: 'summary',
+  objective: 'objective',
+  problem: 'problem',
+  methodology: 'methodology',
+  target_audience: 'targetAudience',
+  location: 'location',
+  advisor_name: 'advisorName',
+  advisor_email: 'advisorEmail',
+  reference_url: 'referenceUrl',
+};
+
+/** Erros de validação da API, para aparecerem abaixo de cada campo. */
+export function projectDetailErrors(error: unknown): ProjectFormErrors {
+  return Object.fromEntries(
+    Object.entries(getFieldErrors(error)).flatMap(([name, message]) =>
+      API_FIELD[name] ? [[API_FIELD[name], message]] : [],
+    ),
+  );
 }
 
 export const isFormationClosedError = (error: unknown) =>

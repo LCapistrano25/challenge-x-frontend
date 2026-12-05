@@ -11,6 +11,7 @@ import {
   describeProjectError,
   firstInvalidField,
   isFormationClosedError,
+  projectDetailErrors,
   projectErrorField,
   toCategoryOptions,
   toProjectWrite,
@@ -232,7 +233,8 @@ export function ProjectForm({
     if (isFormationClosedError(error)) onFormationClosed?.();
     const field = projectErrorField(error);
     const message = describeProjectError(error, fallback);
-    if (field) showErrors({ [field]: message });
+    const found = field ? { [field]: message } : projectDetailErrors(error);
+    if (Object.keys(found).length > 0) showErrors(found);
     else notify.error(message);
   }
 

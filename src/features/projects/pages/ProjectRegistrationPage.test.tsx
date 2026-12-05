@@ -242,6 +242,44 @@ describe('ProjectRegistrationPage — líder', () => {
     expect(sent).toMatchObject(details);
   });
 
+  it('mostra abaixo do campo o e-mail e o link que a API recusa', async () => {
+    const user = userEvent.setup({ delay: null });
+    server.use(
+      mockHttp.put('*/api/teams/12/project/details', () =>
+        HttpResponse.json(
+          {
+            error: {
+              code: 'validation_error',
+              message: 'Dados inválidos.',
+              details: {
+                advisor_email: ['Insira um endereço de email válido.'],
+                reference_url: ['Insira uma URL válida.'],
+              },
+            },
+          },
+          { status: 400 },
+        ),
+      ),
+    );
+    renderPage();
+    await findForm();
+
+    await fillRequired(user);
+    const email = screen.getByLabelText('E-mail da orientadora');
+    const link = screen.getByLabelText('Link de referência (opcional)');
+    await user.type(email, 'a@b.c');
+    await user.type(link, 'http://intranet');
+    await user.click(screen.getByRole('button', { name: 'Cadastrar projeto' }));
+
+    expect(await screen.findByText('Insira um endereço de email válido.')).toBeInTheDocument();
+    expect(email).toHaveAttribute('aria-invalid', 'true');
+    expect(email).toHaveAccessibleDescription('Insira um endereço de email válido.');
+    expect(email).toHaveFocus();
+    expect(link).toHaveAttribute('aria-invalid', 'true');
+    expect(link).toHaveAccessibleDescription('Insira uma URL válida.');
+    expect(screen.queryByText('Tela do projeto')).not.toBeInTheDocument();
+  });
+
   it('mostra no campo o título já usado na edição', async () => {
     const user = userEvent.setup({ delay: null });
     renderPage();

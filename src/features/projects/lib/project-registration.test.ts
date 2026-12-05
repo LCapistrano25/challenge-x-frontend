@@ -1,9 +1,11 @@
+import { AxiosError, type AxiosResponse } from 'axios';
 import {
   EMPTY_PROJECT_FORM,
   describeTeamComposition,
   firstInvalidField,
   fromProjectDraft,
   isProjectIncomplete,
+  projectDetailErrors,
   projectToDraft,
   toProjectWrite,
   toSdgOptions,
@@ -273,5 +275,25 @@ describe('textos', () => {
       ),
     ).toBe('4 integrantes · Engenharia de Software e Agronomia');
     expect(describeTeamComposition(['Direito'], 1)).toBe('1 integrante · Direito');
+  });
+});
+
+describe('projectDetailErrors', () => {
+  const apiError = (details: object) =>
+    new AxiosError('400', undefined, undefined, undefined, {
+      status: 400,
+      data: { error: { code: 'validation_error', message: 'Dados inválidos.', details } },
+    } as AxiosResponse);
+
+  it('leva cada campo da API ao campo do formulário e ignora o que não está na tela', () => {
+    expect(
+      projectDetailErrors(
+        apiError({ target_audience: ['Longo.'], advisor_name: ['Inválido.'], outro: ['x'] }),
+      ),
+    ).toEqual({ targetAudience: 'Longo.', advisorName: 'Inválido.' });
+  });
+
+  it('sem erro de campo, não devolve nada', () => {
+    expect(projectDetailErrors(new Error('rede'))).toEqual({});
   });
 });

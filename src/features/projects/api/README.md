@@ -47,7 +47,8 @@ campo omitido no envio apaga o salvo.
 
 ### Erros tratados
 
-`formation_closed` (409, bloqueia o formulário), `project_title_taken` (409, no campo título), `challenge_not_eligible` (400, no campo ODS), `category_not_available` (400, no campo eixo) e 403. Mensagens em `describeProjectError` (`lib/project-registration.ts`).
+`formation_closed` (409, bloqueia o formulário), `project_title_taken` (409, no campo título), `challenge_not_eligible` (400, no campo ODS), `category_not_available` (400, no campo eixo), `validation_error` (400, `error.details` abaixo de cada
+campo) e 403. Mensagens em `describeProjectError` (`lib/project-registration.ts`).
 
 ## Projeto da equipe (task #13)
 
