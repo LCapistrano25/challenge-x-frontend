@@ -43,6 +43,11 @@
   overflow-wrap: anywhere;
 }
 
+.value a {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
 @media (max-width: 40rem) {
   .card {
     padding: var(--spacing-4);

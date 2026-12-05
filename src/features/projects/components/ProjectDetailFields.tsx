@@ -18,10 +18,17 @@ const FIELDS: [DetailKey, string][] = [
 
 export interface ProjectDetailFieldsProps {
   details: Partial<ProjectDetails> & { objective?: string | null };
+  /** Para a página usar o estilo dos cartões dela. */
+  className?: string;
+  titleClassName?: string;
 }
 
 /** Dados descritivos do projeto: só o que foi preenchido; sem nada, não há seção. */
-export function ProjectDetailFields({ details }: ProjectDetailFieldsProps) {
+export function ProjectDetailFields({
+  details,
+  className = styles.card,
+  titleClassName = styles.title,
+}: ProjectDetailFieldsProps) {
   const titleId = useId();
   const filled = FIELDS.flatMap(([key, label]) => {
     const value = details[key]?.trim();
@@ -30,8 +37,8 @@ export function ProjectDetailFields({ details }: ProjectDetailFieldsProps) {
   if (filled.length === 0) return null;
 
   return (
-    <section className={styles.card} aria-labelledby={titleId}>
-      <h3 id={titleId} className={styles.title}>
+    <section className={className} aria-labelledby={titleId}>
+      <h3 id={titleId} className={titleClassName}>
         Detalhes do projeto
       </h3>
       <dl className={styles.list}>

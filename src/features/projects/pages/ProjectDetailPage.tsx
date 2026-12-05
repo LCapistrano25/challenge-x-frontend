@@ -21,6 +21,7 @@ import {
   IconInfo,
   Spinner,
 } from '@/shared/ui';
+import { ProjectDetailFields } from '../components/ProjectDetailFields';
 import styles from './ProjectDetailPage.module.css';
 
 /** "20/10/2026 às 14h32" */
@@ -153,6 +154,13 @@ export function ProjectDetailPage() {
             )}
           </section>
 
+          {/* O objetivo já está em "Sobre o projeto". */}
+          <ProjectDetailFields
+            details={{ ...data, objective: undefined }}
+            className={styles.card}
+            titleClassName={styles.cardTitle}
+          />
+
           <section
             className={styles.card}
             aria-label={`Integrantes da ${data.team?.name ?? 'equipe'}`}
@@ -189,12 +197,6 @@ export function ProjectDetailPage() {
                   <span className={styles.infoValue}>{data.sdg.title}</span>
                 </dd>
               </div>
-              {data.advisor && (
-                <div>
-                  <dt className={styles.infoLabel}>Orientação</dt>
-                  <dd className={styles.infoValue}>{data.advisor}</dd>
-                </div>
-              )}
               {data.technologies && data.technologies.length > 0 && (
                 <div>
                   <dt className={styles.infoLabel}>Tecnologias</dt>
