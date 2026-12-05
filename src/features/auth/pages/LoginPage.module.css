@@ -138,6 +138,15 @@
   text-align: left;
 }
 
+/* Símbolo da marca no fim do título: acompanha o tamanho da fonte e não quebra sozinho. */
+.titleMark {
+  display: inline-block;
+  width: 1.05em;
+  height: 1.05em;
+  margin-left: -0.08em;
+  vertical-align: -0.17em;
+}
+
 .header p {
   margin: 0;
   color: var(--color-text-secondary);

@@ -159,7 +159,15 @@ export function LoginPage({ adminOnly = false }: LoginPageProps) {
   return (
     <section className={styles.card}>
       <div className={styles.header}>
-        <h1>{adminOnly ? 'Acesso administrativo' : 'Bem-vindo ao Desafio X'}</h1>
+        {adminOnly ? (
+          <h1>Acesso administrativo</h1>
+        ) : (
+          <h1>
+            Bem-vindo ao Desafio{' '}
+            {/* Símbolo oficial no lugar do "X"; o alt mantém o nome "Bem-vindo ao Desafio X". */}
+            <img className={styles.titleMark} src="/logo.svg" alt="X" width={32} height={32} />
+          </h1>
+        )}
         <p>
           {adminOnly
             ? 'Entre com suas credenciais de administrador.'
