@@ -107,6 +107,18 @@ describe('SubmitDeliveryPage', () => {
     ).toBeInTheDocument();
   });
 
+  it('mostra a descrição da etapa uma única vez, no quadro do que entregar', async () => {
+    renderAt('/academico/projeto/entrega?etapa=23');
+
+    const title = await screen.findByText('O que entregar nesta etapa');
+    const description = buildDeliverables({ seeded: true }).find((item) => item.stage.id === 23)!
+      .stage.description;
+    expect(description).not.toBe('');
+    const shown = screen.getAllByText(description);
+    expect(shown).toHaveLength(1);
+    expect(title.parentElement).toContainElement(shown[0]!);
+  });
+
   it('recusa formato e tamanho fora do permitido', async () => {
     const user = userEvent.setup({ applyAccept: false });
     renderAt('/academico/projeto/entrega?etapa=23');

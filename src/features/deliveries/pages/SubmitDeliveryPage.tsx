@@ -322,6 +322,7 @@ function SubmitDeliveryContent({
         item={item}
         context={`Etapa ${position.index} de ${position.total} · ${project.title} · ${team.name}`}
         status={{ label: STAGE_STATUS_LABEL[view.status], tone: STAGE_STATUS_TONE[view.status] }}
+        showDescription={false}
       />
 
       <div className={styles.columns}>
