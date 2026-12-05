@@ -159,6 +159,37 @@ describe('primeiro acesso do aluno', () => {
   });
 });
 
+describe('primeiro acesso com os termos trocados', () => {
+  it('mostra a mensagem da API sobre a versão e continua no cadastro', async () => {
+    server.use(
+      // Aba antiga: a sessão traz uma versão que a API já não aceita.
+      http.get('*/api/auth/me', () =>
+        HttpResponse.json({
+          user_id: 8,
+          name: 'Teste',
+          email: 't@exemplo.com',
+          role: 'STUDENT',
+          profile_completed: false,
+          terms_version: '0',
+          terms_pending: false,
+        }),
+      ),
+    );
+    const router = await renderAs('novo.aluno@exemplo.com');
+
+    fireEvent.change(await screen.findByLabelText('Curso'), { target: { value: '1' } });
+    fireEvent.change(screen.getByLabelText('Matrícula'), { target: { value: '2026001234' } });
+    fireEvent.change(screen.getByLabelText('Período'), { target: { value: '4' } });
+    fireEvent.click(termsCheckbox());
+    fireEvent.click(screen.getByRole('button', { name: 'Finalizar cadastro' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Os termos mudaram. Recarregue a página e aceite a versão atual.',
+    );
+    expect(router.state.location.pathname).toBe('/cadastro');
+  });
+});
+
 describe('primeiro acesso do professor', () => {
   it('mostra a seleção de cursos e não pede matrícula', async () => {
     await renderAs('novo.professor@exemplo.com');

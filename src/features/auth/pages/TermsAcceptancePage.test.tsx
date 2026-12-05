@@ -144,6 +144,61 @@ describe('aceite dos termos', () => {
     expect(bodies[1]).toEqual({ accepted_terms_version: '2' });
   });
 
+  it('em falha do servidor mantém a marcação, não envia em dobro e deixa tentar de novo', async () => {
+    let calls = 0;
+    server.use(
+      http.post('*/api/auth/terms-acceptance', () => {
+        calls += 1;
+        // Só a primeira falha; depois o pedido segue para o mock padrão.
+        if (calls === 1) return HttpResponse.json({}, { status: 500 });
+      }),
+    );
+    await simulateMicrosoftLogin(PENDING);
+    const router = open('/aceite');
+
+    await screen.findByRole('heading', { name: 'Aceite os termos' });
+    fireEvent.click(checkbox());
+    const button = submit();
+    fireEvent.click(button);
+    fireEvent.click(button);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível salvar');
+    expect(calls).toBe(1);
+    expect(checkbox()).toBeChecked();
+    expect(router.state.location.pathname).toBe('/aceite');
+
+    fireEvent.click(submit());
+    await waitFor(() => expect(router.state.location.pathname).toBe('/academico'));
+  });
+
+  it('professor pendente é barrado na própria área e volta para ela depois de aceitar', async () => {
+    let pending = true;
+    server.use(
+      http.get('*/api/auth/me', () =>
+        HttpResponse.json({
+          user_id: 1,
+          name: 'Teste',
+          email: 't@exemplo.com',
+          role: 'TEACHER',
+          profile_completed: true,
+          terms_version: '1',
+          terms_pending: pending,
+        }),
+      ),
+      http.post('*/api/auth/terms-acceptance', () => {
+        pending = false;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const router = open('/professor/lideranca');
+
+    await screen.findByRole('heading', { name: 'Aceite os termos' });
+    fireEvent.click(checkbox());
+    fireEvent.click(submit());
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/professor'));
+  });
+
   it.each([
     ['avaliador@exemplo.com', '/avaliador'],
     ['admin@exemplo.com', '/admin'],
