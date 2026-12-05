@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw';
 import type { Category, Challenge, Sdg } from '@/features/admin';
+import { DEFAULT_CATEGORIES, DEFAULT_CRITERIA } from './fixtures/edition-defaults';
 import type { buildEvaluationSetup } from './fixtures/evaluation-setup';
 import { SETUP_EDITION_ID } from './fixtures/evaluation-setup';
 
@@ -106,6 +107,28 @@ export function adminEditionHandlers({ setup, courses, deny }: Context) {
         ...stamp,
       };
       setup().editions = [...editions, created];
+      // Como na API: a edição nova já nasce com as categorias e os critérios do Quadro 1.
+      for (const name of DEFAULT_CATEGORIES) {
+        state.categories.push({
+          id: state.nextId++,
+          edition_id: created.id,
+          name,
+          description: null,
+          active: true,
+          ...stamp,
+        });
+      }
+      setup().criteria = [
+        ...setup().criteria,
+        ...DEFAULT_CRITERIA.map(([name, tiebreak_order, rubric]) => ({
+          id: state.nextId++,
+          edition_id: created.id,
+          name,
+          rubric,
+          tiebreak_order,
+          ...stamp,
+        })),
+      ];
       return HttpResponse.json(created, { status: 201 });
     }),
     http.get('*/api/admin/editions/:id', ({ params }) => {

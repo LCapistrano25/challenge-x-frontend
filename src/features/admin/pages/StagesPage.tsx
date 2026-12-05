@@ -17,7 +17,7 @@ import { useEvaluationSetup } from '../hooks/useEvaluationSetup';
 import { formatDay, formatPeriod } from '../lib/dates';
 import { isEditionEditable, lockedReason } from '../lib/editions';
 import { isRubricComplete, parseRubric } from '../lib/rubric';
-import { decimalToNumber, formatPoints } from '../lib/score';
+import { formatPoints } from '../lib/score';
 import {
   STAGE_STATUS_LABEL,
   chronologyIssues,
@@ -135,7 +135,6 @@ export function StagesPage() {
                         const complete = linked.filter((item) =>
                           isRubricComplete(
                             parseRubric(criteria.find((c) => c.id === item.criterion.id)?.rubric),
-                            decimalToNumber(item.max_score),
                           ),
                         ).length;
                         return (

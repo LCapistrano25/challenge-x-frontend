@@ -433,6 +433,14 @@ const adminOnly = () =>
     : null;
 
 /** A configuração congela após a publicação do edital. */
+const tiebreakTaken = (editionId: number, order: number | null | undefined, exceptId?: number) =>
+  order != null &&
+  evaluationSetup.criteria.some(
+    (c) => c.edition_id === editionId && c.id !== exceptId && c.tiebreak_order === order,
+  );
+const tiebreakError = () =>
+  apiError(409, 'tiebreak_order_taken', 'Já existe critério nesta posição de desempate.');
+
 function frozenEdition(editionId: number) {
   const edition = evaluationSetup.editions.find((e) => e.id === editionId);
   if (!edition) return apiError(404, 'not_found', 'Edição não encontrada.');
@@ -1822,6 +1830,7 @@ export const handlers = [
       (c) => c.edition_id === editionId && normalize(c.name) === normalize(name),
     );
     if (taken) return apiError(409, 'criterion_name_taken', 'Já existe critério com este nome.');
+    if (tiebreakTaken(editionId, body.tiebreak_order)) return tiebreakError();
     const created = {
       id: nextSetupId++,
       edition_id: editionId,
@@ -1852,6 +1861,8 @@ export const handlers = [
     ) {
       return apiError(409, 'criterion_name_taken', 'Já existe critério com este nome.');
     }
+    if (tiebreakTaken(existing.edition_id, body.tiebreak_order, existing.id))
+      return tiebreakError();
     const updated = {
       ...existing,
       ...body,
