@@ -65,6 +65,16 @@ describe('isLastDay', () => {
   it('não vale depois do instante do prazo, mesmo no próprio dia', () => {
     expect(isLastDay('2027-03-19T15:00:00Z', new Date('2027-03-19T16:00:00Z'))).toBe(false);
   });
+  it('vira o dia à meia-noite de Brasília, não à de UTC', () => {
+    expect(isLastDay(endsAt, new Date('2027-03-19T02:59:59Z'))).toBe(false);
+    expect(isLastDay(endsAt, new Date('2027-03-19T03:00:00Z'))).toBe(true);
+    // 22h do dia 19 em Brasília, já dia 20 em UTC.
+    expect(isLastDay(endsAt, new Date('2027-03-20T01:00:00Z'))).toBe(true);
+  });
+
+  it('não vale no instante exato do prazo', () => {
+    expect(isLastDay(endsAt, new Date(endsAt))).toBe(false);
+  });
 });
 
 describe('nextStage', () => {
