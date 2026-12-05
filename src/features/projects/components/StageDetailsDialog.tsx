@@ -1,4 +1,4 @@
-import { Button, Modal, notify } from '@/shared/ui';
+import { Button, Modal, StageVideos, notify } from '@/shared/ui';
 import { downloadAuthenticatedFile } from '@/shared/lib/download';
 import {
   describeRequirements,
@@ -8,7 +8,6 @@ import {
   isStructuredItem,
 } from '../lib/deliverables';
 import type { StageDeliverable } from '../types';
-import { StageVideos } from './StageVideos';
 import { StructuredContent } from './StructuredContent';
 import styles from './TeamProject.module.css';
 

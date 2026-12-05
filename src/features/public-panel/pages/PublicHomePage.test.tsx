@@ -1,10 +1,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { routes } from '@/app/router/routes';
 import { AuthProvider, simulateMicrosoftLogin } from '@/features/auth';
 import { buildCurrentEdition } from '@/mocks/fixtures/academic-home';
+import { server } from '@/mocks/server';
 
 function renderHome() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -47,6 +49,31 @@ describe('home pública', () => {
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await userEvent.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('mostra no cronograma os vídeos de cada etapa, só com links http e https', async () => {
+    const edition = buildCurrentEdition();
+    const [first, ...others] = edition.stages;
+    const videos = [
+      { title: 'Como montar a equipe', url: 'https://youtu.be/abc' },
+      { title: 'Link perigoso', url: 'javascript:alert(1)' },
+    ];
+    server.use(
+      http.get('*/api/public/editions/current', () =>
+        HttpResponse.json({ ...edition, stages: [{ ...first!, videos }, ...others] }),
+      ),
+    );
+    renderHome();
+
+    const link = await screen.findByRole('link', { name: 'Como montar a equipe' });
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(
+      screen.getByRole('heading', { name: `Orientações: ${first!.name}` }),
+    ).toBeInTheDocument();
+    // Etapas sem vídeo não ganham bloco.
+    expect(screen.getAllByRole('heading', { name: /^Orientações/ })).toHaveLength(1);
+    expect(screen.queryByText('Link perigoso')).not.toBeInTheDocument();
   });
 
   it('destaca três projetos em grade', async () => {

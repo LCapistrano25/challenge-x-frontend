@@ -4,7 +4,6 @@ import {
   EDIT_PROJECT_PATH,
   STAGE_STATUS_LABEL,
   STAGE_STATUS_TONE,
-  StageVideos,
   TEAM_PROJECT_PATH,
   deliveryConfirmationPath,
   describeProjectContext,
@@ -26,7 +25,7 @@ import {
   type Team,
 } from '@/features/teams';
 import { usePageHeader } from '@/shared/lib/page-header';
-import { Alert, Button, ButtonLink, EmptyState, Spinner, notify } from '@/shared/ui';
+import { Alert, Button, ButtonLink, EmptyState, Spinner, StageVideos, notify } from '@/shared/ui';
 import { cn } from '@/shared/lib/cn';
 import {
   DeliveryBreadcrumb,

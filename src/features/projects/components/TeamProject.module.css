@@ -285,20 +285,6 @@
   gap: var(--spacing-1);
 }
 
-.videoList {
-  display: grid;
-  gap: var(--spacing-2);
-  margin: 0;
-  padding-left: var(--spacing-5);
-  font-size: var(--font-size-small);
-  overflow-wrap: anywhere;
-}
-
-.videoList a {
-  color: var(--color-primary);
-  text-decoration: underline;
-}
-
 .deadlineBadge {
   align-self: flex-start;
 }
