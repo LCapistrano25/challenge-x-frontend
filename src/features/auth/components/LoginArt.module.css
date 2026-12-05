@@ -5,14 +5,90 @@
   --art-light: color-mix(in srgb, var(--color-primary) 50%, white);
 
   position: relative;
+  isolation: isolate;
   overflow: hidden;
-  background:
-    radial-gradient(
-      120% 80% at 20% 10%,
-      color-mix(in srgb, var(--color-nav-active) 55%, transparent),
-      transparent 60%
-    ),
-    linear-gradient(160deg, var(--color-nav-active), var(--color-sidebar-bg) 70%);
+  /* Base: azul-marinho profundo, um pouco mais claro no alto (a luz vem de cima). */
+  background: linear-gradient(
+    165deg,
+    color-mix(in srgb, var(--color-nav-active) 70%, var(--color-sidebar-bg)),
+    var(--color-sidebar-bg) 62%
+  );
+}
+
+/*
+ * ---- Profundidade: duas luzes da marca em planos diferentes ----
+ * Só gradientes (sem filter: blur) e só transform na animação: tudo roda no
+ * compositor. O plano de trás anda menos e mais devagar que o da frente, o que
+ * cria um paralaxe lento sem nenhum elemento chamar atenção.
+ */
+.lightBack,
+.lightFront {
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.lightBack {
+  top: -35%;
+  left: -30%;
+  width: 110%;
+  aspect-ratio: 1;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--art-primary) 55%, transparent),
+    color-mix(in srgb, var(--art-primary) 18%, transparent) 55%,
+    transparent
+  );
+  animation: float-back 26s ease-in-out infinite alternate;
+}
+
+.lightFront {
+  right: -35%;
+  bottom: -40%;
+  width: 95%;
+  aspect-ratio: 1;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--art-light) 42%, transparent),
+    color-mix(in srgb, var(--art-primary) 14%, transparent) 60%,
+    transparent
+  );
+  animation: float-front 19s ease-in-out infinite alternate;
+}
+
+@keyframes float-back {
+  to {
+    transform: translate(8%, 6%) scale(1.06);
+  }
+}
+
+@keyframes float-front {
+  to {
+    transform: translate(-10%, -8%) scale(0.94);
+  }
+}
+
+/* Grão fino estático: tira o aspecto "digital" dos gradientes e evita banding. */
+.grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.09;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+  pointer-events: none;
+}
+
+/* Vinheta: bordas mais escuras, centro aberto para "Desafio" e o X. */
+.vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    120% 90% at 50% 50%,
+    transparent 45%,
+    color-mix(in srgb, var(--art-deep) 70%, transparent)
+  );
+  pointer-events: none;
 }
 
 .svg {
@@ -22,8 +98,12 @@
   height: 100%;
 }
 
+.svg {
+  opacity: 0.85;
+}
+
 .highlights path {
-  stroke: color-mix(in srgb, white 55%, transparent);
+  stroke: color-mix(in srgb, white 45%, transparent);
 }
 
 /* Movimento lento das faixas: ondula sem chamar atenção. */
@@ -246,6 +326,8 @@
 
 /* Movimento reduzido: versão estática, já com a marca completa. */
 @media (prefers-reduced-motion: reduce) {
+  .lightBack,
+  .lightFront,
   .flow,
   .highlights,
   .halo,

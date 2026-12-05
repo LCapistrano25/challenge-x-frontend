@@ -22,6 +22,9 @@ export function LoginArt() {
 
   return (
     <div className={styles.art} aria-hidden="true">
+      {/* Fundo em camadas: duas luzes que derivam em velocidades diferentes dão profundidade. */}
+      <span className={styles.lightBack} />
+      <span className={styles.lightFront} />
       <svg
         className={styles.svg}
         viewBox="0 0 400 600"
@@ -91,6 +94,9 @@ export function LoginArt() {
           <path d="M262 -30 C 342 90, 192 210, 272 320 S 432 450, 312 640" strokeWidth="2" />
         </g>
       </svg>
+      {/* Acabamento: grão fino e vinheta que escurece as bordas e assenta a marca no centro. */}
+      <span className={styles.grain} />
+      <span className={styles.vignette} />
 
       {/*
        * Assinatura da marca ("traço de luz"): um feixe desenha o contorno do X,
