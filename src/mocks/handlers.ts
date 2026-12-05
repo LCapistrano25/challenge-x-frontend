@@ -52,7 +52,12 @@ import {
 } from './fixtures/admin-teams';
 import { adminEditionHandlers, resetAdminEditionsMock } from './admin-editions';
 import { adminTeacherHandlers, resetAdminTeachersMock } from './admin-teachers';
-import { TAKEN_PROJECT_TITLES, buildProject, buildProjectOptions } from './fixtures/project';
+import {
+  EMPTY_DETAILS,
+  TAKEN_PROJECT_TITLES,
+  buildProject,
+  buildProjectOptions,
+} from './fixtures/project';
 import {
   PROJECT_LEADER_MEMBER_ID,
   PROJECT_MEMBER_ID,
@@ -66,6 +71,8 @@ import type {
   DeliverableItem,
   DeliverableVersion,
   Project,
+  ProjectDetails,
+  ProjectDetailsInput,
   StageDeliverable,
 } from '@/features/projects';
 import type { DeliverableSubmissionItem, EvaluationWrite } from '@/features/deliveries';
@@ -1184,6 +1191,7 @@ export const handlers = [
               title: '',
               summary: '',
               objective: '',
+              ...EMPTY_DETAILS,
             },
             nextId++,
           ),
@@ -1206,11 +1214,7 @@ export const handlers = [
     if (!existing || !existing.challenge) {
       return apiError(409, 'challenge_not_selected', 'Selecione um desafio antes dos dados.');
     }
-    const input = (await request.json()) as {
-      title?: string;
-      summary?: string;
-      objective?: string;
-    };
+    const input = (await request.json()) as Partial<ProjectDetailsInput>;
     if (!input.title?.trim() || !input.summary?.trim()) {
       return apiError(400, 'validation_error', 'Título e resumo são obrigatórios.');
     }
@@ -1223,6 +1227,13 @@ export const handlers = [
       title: input.title.trim(),
       summary: input.summary.trim(),
       objective: (input.objective ?? '').trim(),
+      // Como na API: campo omitido apaga o que estava salvo.
+      ...(Object.fromEntries(
+        Object.keys(EMPTY_DETAILS).map((key) => [
+          key,
+          (input[key as keyof ProjectDetails] ?? '').trim(),
+        ]),
+      ) as unknown as ProjectDetails),
       updated_at: new Date().toISOString(),
       updated_by: { user_id: found.member.student.user_id, name: found.member.student.name },
     };

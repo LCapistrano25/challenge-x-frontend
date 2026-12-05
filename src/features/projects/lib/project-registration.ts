@@ -14,6 +14,8 @@ export const PROJECT_TITLE_MAX = 200;
 export const PROJECT_SUMMARY_MAX = 1000;
 export const PROJECT_TEXT_MAX = 1000;
 export const PROJECT_URL_MAX = 1000;
+export const PROJECT_SHORT_MAX = 200;
+export const PROJECT_ADVISOR_MAX = 150;
 
 /* --- Formulário --- */
 
@@ -86,6 +88,12 @@ function validateFormat(values: ProjectFormValues): ProjectFormErrors {
     if (values[field].trim().length > PROJECT_TEXT_MAX)
       errors[field] = 'O texto deve ter até 1.000 caracteres.';
   }
+  for (const field of ['targetAudience', 'location'] as const) {
+    if (values[field].trim().length > PROJECT_SHORT_MAX)
+      errors[field] = `O texto deve ter até ${PROJECT_SHORT_MAX} caracteres.`;
+  }
+  if (values.advisorName.trim().length > PROJECT_ADVISOR_MAX)
+    errors.advisorName = `O nome deve ter até ${PROJECT_ADVISOR_MAX} caracteres.`;
   if (email && !EMAIL.test(email)) errors.advisorEmail = 'Informe um e-mail válido.';
   if (url && (!isValidUrl(url) || url.length > PROJECT_URL_MAX))
     errors.referenceUrl = 'Informe um link válido, começando com http:// ou https://.';
@@ -135,6 +143,13 @@ export function toProjectWrite(values: ProjectFormValues): ProjectWrite {
     title: text(values.title),
     summary: text(values.summary),
     objective: text(values.objective),
+    problem: text(values.problem),
+    methodology: text(values.methodology),
+    target_audience: text(values.targetAudience),
+    location: text(values.location),
+    advisor_name: text(values.advisorName),
+    advisor_email: text(values.advisorEmail),
+    reference_url: text(values.referenceUrl),
   };
 }
 

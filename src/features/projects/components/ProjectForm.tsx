@@ -3,6 +3,8 @@ import { Button, Checkbox, Input, Select, notify } from '@/shared/ui';
 import { cn } from '@/shared/lib/cn';
 import { useRegisterProject, useSelectProjectChallenge } from '../hooks/useProjectRegistration';
 import {
+  PROJECT_ADVISOR_MAX,
+  PROJECT_SHORT_MAX,
   PROJECT_SUMMARY_MAX,
   PROJECT_TEXT_MAX,
   PROJECT_TITLE_MAX,
@@ -359,6 +361,7 @@ export function ProjectForm({
               label="Público beneficiado"
               value={values.targetAudience}
               onChange={(value) => update('targetAudience', value)}
+              maxLength={PROJECT_SHORT_MAX}
               error={errors.targetAudience}
               disabled={detailsDisabled}
             />
@@ -367,6 +370,7 @@ export function ProjectForm({
               label="Local de aplicação"
               value={values.location}
               onChange={(value) => update('location', value)}
+              maxLength={PROJECT_SHORT_MAX}
               error={errors.location}
               disabled={detailsDisabled}
             />
@@ -378,6 +382,7 @@ export function ProjectForm({
               label="Docente orientadora (opcional)"
               value={values.advisorName}
               onChange={(value) => update('advisorName', value)}
+              maxLength={PROJECT_ADVISOR_MAX}
               error={errors.advisorName}
               disabled={detailsDisabled}
             />
@@ -406,6 +411,11 @@ export function ProjectForm({
 
           <div className={styles.divider} />
 
+          <p className={styles.text}>
+            Estas informações aparecem na vitrine pública do projeto. O e-mail da orientação não é
+            divulgado.
+          </p>
+
           <Checkbox
             id={fieldId('accepted')}
             className={styles.declaration}
@@ -418,7 +428,7 @@ export function ProjectForm({
           <div className={styles.actions}>
             <p className={styles.caption} aria-live="polite">
               {editing
-                ? 'As alterações ficam visíveis para a equipe e a orientação.'
+                ? 'As alterações ficam visíveis na vitrine pública.'
                 : 'Preenchimento em andamento · Ainda não cadastrado'}
             </p>
             <div className={styles.buttons}>

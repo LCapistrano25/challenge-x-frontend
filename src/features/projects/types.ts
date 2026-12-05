@@ -27,17 +27,15 @@ export interface CategoryRef {
   name: string;
 }
 
-/**
- * Dados descritivos opcionais de exibição no frontend.
- */
+/** Dados descritivos do projeto: opcionais para a liderança, "" quando em branco. */
 export interface ProjectDetails {
-  problem?: string | null;
-  methodology?: string | null;
-  target_audience?: string | null;
-  location?: string | null;
-  advisor_name?: string | null;
-  advisor_email?: string | null;
-  reference_url?: string | null;
+  problem: string;
+  methodology: string;
+  target_audience: string;
+  location: string;
+  advisor_name: string;
+  advisor_email: string;
+  reference_url: string;
 }
 
 /** Project — GET /api/teams/{team_id}/project */
@@ -63,7 +61,7 @@ export interface ProjectChallengeInput {
 }
 
 /** Passo 2: PUT /api/teams/{team_id}/project/details (RF30). */
-export interface ProjectDetailsInput {
+export interface ProjectDetailsInput extends ProjectDetails {
   title: string;
   summary: string;
   objective?: string;
@@ -75,7 +73,7 @@ export interface ProjectCategoryInput {
 }
 
 /** Dados combinados do formulário para salvar os passos em ordem. */
-export interface ProjectWrite {
+export interface ProjectWrite extends ProjectDetails {
   challenge_id: number;
   category_id: number;
   title: string;
@@ -83,7 +81,7 @@ export interface ProjectWrite {
   objective: string;
 }
 
-export interface ProjectDraft extends ProjectDetails {
+export interface ProjectDraft extends Partial<ProjectDetails> {
   challenge_id?: number | null;
   category_id?: number | null;
   title?: string | null;

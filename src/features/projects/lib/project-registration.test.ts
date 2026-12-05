@@ -4,6 +4,7 @@ import {
   firstInvalidField,
   fromProjectDraft,
   isProjectIncomplete,
+  projectToDraft,
   toProjectWrite,
   toSdgOptions,
   validateProjectForm,
@@ -140,6 +141,13 @@ describe('preenchimento e incompletude', () => {
       title: 'Título',
       summary: 'Resumo',
       objective: '',
+      problem: '',
+      methodology: '',
+      target_audience: '',
+      location: '',
+      advisor_name: '',
+      advisor_email: '',
+      reference_url: '',
       status: 'IN_PROGRESS',
       courses: [],
       created_at: '2026-11-01T00:00:00Z',
@@ -161,6 +169,47 @@ describe('toProjectWrite', () => {
       title: 'AgroConecta — da horta à comunidade',
       summary: 'Plataforma digital para conectar agricultores familiares.',
       objective: 'Ampliar o acesso ao comércio local.',
+      problem: 'Poucos canais digitais.',
+      methodology: 'Entrevistas, protótipo e piloto.',
+      target_audience: 'Agricultores familiares',
+      location: 'Campus sede',
+      advisor_name: '',
+      advisor_email: '',
+      reference_url: '',
+    });
+  });
+
+  it('envia vazio o campo preenchido só com espaços', () => {
+    expect(toProjectWrite({ ...filled, location: '   ' }).location).toBe('');
+  });
+
+  it('recarrega na edição os 7 campos descritivos salvos', () => {
+    const details = {
+      problem: 'Problema',
+      methodology: 'Metodologia',
+      target_audience: 'Público',
+      location: 'Local',
+      advisor_name: 'Carla',
+      advisor_email: 'carla@example.com',
+      reference_url: 'https://example.com/repo',
+    };
+    const project = {
+      challenge: null,
+      category: null,
+      title: 'T',
+      summary: 'R',
+      objective: '',
+      ...details,
+    } as unknown as Project;
+
+    expect(fromProjectDraft(projectToDraft(project))).toMatchObject({
+      problem: 'Problema',
+      methodology: 'Metodologia',
+      targetAudience: 'Público',
+      location: 'Local',
+      advisorName: 'Carla',
+      advisorEmail: 'carla@example.com',
+      referenceUrl: 'https://example.com/repo',
     });
   });
 });

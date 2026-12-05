@@ -104,7 +104,7 @@ describe('ProjectRegistrationPage — líder', () => {
     expect(screen.getByLabelText('Título do projeto *')).toBeEnabled();
     expect(screen.getByLabelText('Eixo temático *')).toBeEnabled();
 
-    expect(screen.getByText('0/200')).toBeInTheDocument();
+    expect(screen.getAllByText('0/200')).toHaveLength(3); // título, público e local
     expect(screen.getAllByText('0/1000')).toHaveLength(4);
     await user.type(screen.getByLabelText('Título do projeto *'), 'Agro');
     await user.type(screen.getByLabelText('Resumo da proposta *'), 'Resumo');
@@ -157,10 +157,29 @@ describe('ProjectRegistrationPage — líder', () => {
 
   it('cadastra o projeto em 3 passos e leva a equipe para a tela do Projeto', async () => {
     const user = userEvent.setup({ delay: null });
+    let sent: unknown;
+    server.use(
+      // Só observa o corpo: sem resposta, o pedido segue para o mock padrão.
+      mockHttp.put('*/api/teams/12/project/details', async ({ request }) => {
+        sent = await request.clone().json();
+      }),
+    );
     renderPage();
     await findForm();
 
     await fillRequired(user);
+    await user.type(screen.getByLabelText('Problema identificado'), 'Poucos canais.');
+    expect(screen.getByLabelText('Público beneficiado')).toHaveAttribute('maxlength', '200');
+    expect(screen.getByLabelText('Local de aplicação')).toHaveAttribute('maxlength', '200');
+    expect(screen.getByLabelText('Docente orientadora (opcional)')).toHaveAttribute(
+      'maxlength',
+      '150',
+    );
+    expect(
+      screen.getByText(
+        'Estas informações aparecem na vitrine pública do projeto. O e-mail da orientação não é divulgado.',
+      ),
+    ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Cadastrar projeto' }));
 
     expect(await screen.findByText('Tela do projeto')).toBeInTheDocument();
@@ -170,7 +189,9 @@ describe('ProjectRegistrationPage — líder', () => {
       challenge: { id: 17, sdg: { number: 11 } },
       category: { id: 1, name: 'Tecnologia e sustentabilidade' },
       objective: 'Ampliar o comércio local.',
+      problem: 'Poucos canais.',
     });
+    expect(sent).toMatchObject({ problem: 'Poucos canais.', reference_url: '' });
   });
 
   it('mostra no campo o título já usado na edição', async () => {
