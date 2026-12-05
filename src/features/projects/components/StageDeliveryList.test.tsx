@@ -16,6 +16,7 @@ const item: StageDeliverable = {
     scored: true,
     max_score: '3.00',
     phase_status: 'OPEN',
+    videos: [],
   },
   fields: [],
   status: 'NOT_SUBMITTED',

@@ -8,6 +8,7 @@ import {
   isStructuredItem,
 } from '../lib/deliverables';
 import type { StageDeliverable } from '../types';
+import { StageVideos } from './StageVideos';
 import { StructuredContent } from './StructuredContent';
 import styles from './TeamProject.module.css';
 
@@ -47,6 +48,8 @@ export function StageDetailsDialog({ item, onOpenChange }: StageDetailsDialogPro
               {formatDateAtTime(item.team_ends_at)} · {describeRequirements(item.fields)}
             </p>
           </div>
+
+          <StageVideos videos={item.stage.videos} />
 
           <section aria-labelledby="stage-versions-title" className={styles.fact}>
             <h3 id="stage-versions-title" className={styles.h3}>

@@ -1,8 +1,9 @@
 import { render, screen } from '@testing-library/react';
+import type { StageVideo } from '@/shared/types/api';
 import type { StageDeliverable } from '../types';
 import { StageDetailsDialog } from './StageDetailsDialog';
 
-const item = (description: string): StageDeliverable => ({
+const item = (description: string, videos: StageVideo[] = []): StageDeliverable => ({
   stage: {
     id: 1,
     order: 1,
@@ -15,6 +16,7 @@ const item = (description: string): StageDeliverable => ({
     scored: true,
     max_score: '3.00',
     phase_status: 'OPEN',
+    videos,
   },
   fields: [],
   status: 'NOT_SUBMITTED',
@@ -32,5 +34,25 @@ describe('StageDetailsDialog', () => {
   it('sem descrição, orienta a consultar o edital', () => {
     render(<StageDetailsDialog item={item('')} onOpenChange={() => {}} />);
     expect(screen.getByText('Consulte o edital para as orientações.')).toBeInTheDocument();
+  });
+
+  it('lista em "Orientações" os vídeos, abrindo em outra aba, só com links http e https', () => {
+    const videos = [
+      { title: 'Como montar o pitch', url: 'HTTPS://youtu.be/abc' },
+      { title: 'Link perigoso', url: 'javascript:alert(1)' },
+    ];
+    render(<StageDetailsDialog item={item('', videos)} onOpenChange={() => {}} />);
+
+    expect(screen.getByRole('heading', { name: 'Orientações' })).toBeInTheDocument();
+    const link = screen.getByRole('link', { name: 'Como montar o pitch' });
+    expect(link).toHaveAttribute('href', 'HTTPS://youtu.be/abc');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(screen.queryByText('Link perigoso')).not.toBeInTheDocument();
+  });
+
+  it('sem vídeos, não mostra a seção', () => {
+    render(<StageDetailsDialog item={item('')} onOpenChange={() => {}} />);
+    expect(screen.queryByRole('heading', { name: 'Orientações' })).not.toBeInTheDocument();
   });
 });

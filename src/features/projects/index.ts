@@ -3,6 +3,7 @@ export { ProjectRegistrationPage } from './pages/ProjectRegistrationPage';
 export { TeamProjectPage } from './pages/TeamProjectPage';
 export { ProjectSummaryCard } from './components/ProjectSummaryCard';
 export { StageStatusTag } from './components/StageStatusTag';
+export { StageVideos } from './components/StageVideos';
 export { TeamResponsibleCard } from './components/TeamResponsibleCard';
 export { StructuredContent } from './components/StructuredContent';
 export { useTeamProject, teamProjectKey } from './hooks/useProjectRegistration';

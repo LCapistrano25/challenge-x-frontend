@@ -18,6 +18,7 @@ import {
   type Crumb,
 } from '../components/setup/SetupParts';
 import { ExtensionDialog } from '../components/ExtensionDialog';
+import { StageVideosSection } from '../components/StageVideosSection';
 import { StageExtensionHistory } from '../components/ExtensionHistory';
 import styles from '../components/setup/Setup.module.css';
 import { setupStateView } from '../components/setup/SetupState';
@@ -130,16 +131,27 @@ export function StageFormPage() {
       );
 
   return (
-    <StageForm
-      // Um formulário novo por etapa (e por edição): o rascunho não passa de uma para outra.
-      key={`${edition.id}-${stage?.id ?? 'nova'}-${stage?.ends_at ?? ''}-${stage?.evaluation_ends_at ?? ''}`}
-      edition={edition}
-      setup={setup}
-      stage={stage}
-      initial={initial}
-      crumbs={crumbs}
-      description={description}
-    />
+    <div className={styles.page}>
+      <StageForm
+        // Um formulário novo por etapa (e por edição): o rascunho não passa de uma para outra.
+        key={`${edition.id}-${stage?.id ?? 'nova'}-${stage?.ends_at ?? ''}-${stage?.evaluation_ends_at ?? ''}`}
+        edition={edition}
+        setup={setup}
+        stage={stage}
+        initial={initial}
+        crumbs={crumbs}
+        description={description}
+      />
+      {/* Fora do formulário da etapa: salva à parte e não perde o rascunho num adiamento. */}
+      {stage && (
+        <StageVideosSection
+          key={`videos-${stage.id}`}
+          stage={stage}
+          closed={edition.status === 'CLOSED'}
+        />
+      )}
+      <SetupFooter edition={edition} />
+    </div>
   );
 }
 
@@ -476,7 +488,7 @@ function StageForm({ edition, setup, stage, initial, crumbs, description }: Stag
   );
 
   return (
-    <form className={styles.page} onSubmit={handleSubmit} noValidate>
+    <form className={styles.stack} onSubmit={handleSubmit} noValidate>
       <SetupContext crumbs={crumbs} description={description} />
 
       {readOnly && edition && (
@@ -605,8 +617,6 @@ function StageForm({ edition, setup, stage, initial, crumbs, description }: Stag
           {actions}
         </>
       )}
-
-      <SetupFooter edition={edition} />
     </form>
   );
 }

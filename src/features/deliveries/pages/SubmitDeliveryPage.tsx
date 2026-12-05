@@ -4,6 +4,7 @@ import {
   EDIT_PROJECT_PATH,
   STAGE_STATUS_LABEL,
   STAGE_STATUS_TONE,
+  StageVideos,
   TEAM_PROJECT_PATH,
   deliveryConfirmationPath,
   describeProjectContext,
@@ -335,6 +336,7 @@ function SubmitDeliveryContent({
               <p className={styles.noticeTitle}>O que entregar nesta etapa</p>
               <p>{item.stage.description || 'Consulte o edital para as orientações.'}</p>
             </div>
+            <StageVideos videos={item.stage.videos} />
 
             {blockedInfo ? (
               <>

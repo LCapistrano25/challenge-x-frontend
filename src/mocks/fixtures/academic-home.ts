@@ -44,6 +44,7 @@ function stages(): StageSchedule[] {
     scored,
     evaluation_ends_at: null,
     max_score: scored ? '3.00' : null,
+    videos: [],
     phase_status: end < 0 ? 'FINISHED' : start > 0 ? 'UPCOMING' : 'OPEN',
   });
 

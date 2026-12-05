@@ -43,6 +43,7 @@ const STAGE = {
   max_score: '10.00',
   min_evaluations: 1,
   submission_fields: [],
+  videos: [],
 };
 
 function useTeam(extra: object = {}) {

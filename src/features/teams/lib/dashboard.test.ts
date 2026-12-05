@@ -19,6 +19,7 @@ const item = (
     scored: false,
     evaluation_ends_at: null,
     max_score: null,
+    videos: [],
     phase_status,
   },
   deliverable_status: null,

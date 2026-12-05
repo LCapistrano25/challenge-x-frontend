@@ -13,6 +13,7 @@ const stage = (over: Partial<StageSchedule>): StageSchedule => ({
   evaluation_ends_at: null,
   max_score: '3.00',
   phase_status: 'UPCOMING',
+  videos: [],
   ...over,
 });
 

@@ -119,6 +119,27 @@ describe('SubmitDeliveryPage', () => {
     expect(title.parentElement).toContainElement(shown[0]!);
   });
 
+  it.each([
+    [[{ title: 'Como testar o protótipo', url: 'https://youtu.be/abc' }], 1],
+    [[], 0],
+  ])('mostra "Orientações" na entrega só quando a etapa tem vídeo', async (videos, count) => {
+    server.use(
+      mswHttp.get('*/api/projects/:projectId/deliverables', () =>
+        HttpResponse.json(
+          buildDeliverables({ seeded: true }).map((item) => ({
+            ...item,
+            stage: { ...item.stage, videos },
+          })),
+        ),
+      ),
+    );
+    renderAt('/academico/projeto/entrega?etapa=23');
+
+    await screen.findByText('O que entregar nesta etapa');
+    expect(screen.queryAllByRole('heading', { name: 'Orientações' })).toHaveLength(count);
+    expect(screen.queryAllByRole('link', { name: 'Como testar o protótipo' })).toHaveLength(count);
+  });
+
   it('recusa formato e tamanho fora do permitido', async () => {
     const user = userEvent.setup({ applyAccept: false });
     renderAt('/academico/projeto/entrega?etapa=23');
