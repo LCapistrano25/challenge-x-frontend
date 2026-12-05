@@ -1,0 +1,28 @@
+/*
+ * Brilho que segue o cursor. Fica fixo na janela e é movido só por transform
+ * (sem reflow). Está atrás do cartão: o cartão vem depois no DOM e também é
+ * posicionado, então é pintado por cima.
+ */
+.glow {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 26rem;
+  height: 26rem;
+  margin: -13rem 0 0 -13rem;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--color-primary) 24%, transparent) 0%,
+    color-mix(in srgb, var(--color-primary) 10%, transparent) 40%,
+    transparent 70%
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 300ms ease-out;
+  will-change: transform;
+}
+
+.glow[data-visible='true'] {
+  opacity: 1;
+}

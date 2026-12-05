@@ -1,4 +1,4 @@
-import { useId, useState, type SyntheticEvent } from 'react';
+import { useId, useRef, useState, type SyntheticEvent } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { env } from '@/shared/config/env';
 import { redirectTo } from '@/shared/lib/redirect';
@@ -8,6 +8,7 @@ import {
   getMicrosoftLoginUrl,
   simulateMicrosoftLogin,
 } from '../api/auth.api';
+import { CursorGlow } from '../components/CursorGlow';
 import { MicrosoftMockPicker } from '../components/MicrosoftMockPicker';
 import { isMicrosoftOAuthConfigured } from '../lib/microsoft-oauth';
 import { homePathFor, needsProfile } from '../roles';
@@ -53,6 +54,7 @@ export function LoginPage({ adminOnly = false }: LoginPageProps) {
   // Durante o login por senha o usuário já está no cache, mas a sessão ainda pode ser derrubada.
   const [passwordSubmitting, setPasswordSubmitting] = useState(false);
   const [showMockPicker, setShowMockPicker] = useState(false);
+  const cardRef = useRef<HTMLElement>(null);
 
   // A guarda cai quando a sessão rejeitada sai do cache (ou ao fim de um login que não a derrubou).
   if (!user && passwordSubmitting && !submitting) setPasswordSubmitting(false);
@@ -157,103 +159,107 @@ export function LoginPage({ adminOnly = false }: LoginPageProps) {
   );
 
   return (
-    <section className={styles.card}>
-      <div className={styles.header}>
-        {adminOnly ? (
-          <h1>Acesso administrativo</h1>
-        ) : (
-          <h1>
-            Bem-vindo ao Desafio{' '}
-            {/* Símbolo oficial no lugar do "X"; o alt mantém o nome "Bem-vindo ao Desafio X". */}
-            <img className={styles.titleMark} src="/logo.svg" alt="X" width={32} height={32} />
-          </h1>
-        )}
-        <p>
-          {adminOnly
-            ? 'Entre com suas credenciais de administrador.'
-            : 'Entre para continuar na plataforma.'}
-        </p>
-      </div>
-
-      {showAcademic && (
-        <div className={styles.academic}>
-          <Button
-            type="button"
-            variant="secondary"
-            size="large"
-            fullWidth
-            className={styles.microsoftButton}
-            disabled={submitting}
-            onClick={handleMicrosoft}
-          >
-            <MicrosoftIcon />
-            Entrar com a Microsoft
-          </Button>
-          <p>Use sua conta institucional para acessar.</p>
-          {USE_MICROSOFT_MOCK && showMockPicker && (
-            <MicrosoftMockPicker onPick={handleMockPick} disabled={submitting} />
+    <>
+      {/* Brilho do fundo: irmão do cartão, nunca dentro dele. */}
+      <CursorGlow excludeRef={cardRef} />
+      <section ref={cardRef} className={styles.card}>
+        <div className={styles.header}>
+          {adminOnly ? (
+            <h1>Acesso administrativo</h1>
+          ) : (
+            <h1>
+              Bem-vindo ao Desafio{' '}
+              {/* Símbolo oficial no lugar do "X"; o alt mantém o nome "Bem-vindo ao Desafio X". */}
+              <img className={styles.titleMark} src="/logo.svg" alt="X" width={32} height={32} />
+            </h1>
           )}
-          {/* Sem formulário de senha, o acesso de avaliador fica logo abaixo do botão Microsoft. */}
-          {!showPasswordForm && <div className={styles.modeRow}>{modeLink}</div>}
+          <p>
+            {adminOnly
+              ? 'Entre com suas credenciais de administrador.'
+              : 'Entre para continuar na plataforma.'}
+          </p>
         </div>
-      )}
-      {showPasswordForm && (
-        <form onSubmit={handleSubmit} noValidate>
-          <label>
-            E-mail
-            <Input
-              type="email"
-              autoComplete="username"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-          </label>
-          {/* O botão de visualizar fica fora do label: dentro, o nome do campo virava "Senha Visualizar senha". */}
-          <div className={styles.passwordGroup}>
-            <label htmlFor={passwordId}>Senha</label>
-            <span className={styles.passwordField}>
+
+        {showAcademic && (
+          <div className={styles.academic}>
+            <Button
+              type="button"
+              variant="secondary"
+              size="large"
+              fullWidth
+              className={styles.microsoftButton}
+              disabled={submitting}
+              onClick={handleMicrosoft}
+            >
+              <MicrosoftIcon />
+              Entrar com a Microsoft
+            </Button>
+            <p>Use sua conta institucional para acessar.</p>
+            {USE_MICROSOFT_MOCK && showMockPicker && (
+              <MicrosoftMockPicker onPick={handleMockPick} disabled={submitting} />
+            )}
+            {/* Sem formulário de senha, o acesso de avaliador fica logo abaixo do botão Microsoft. */}
+            {!showPasswordForm && <div className={styles.modeRow}>{modeLink}</div>}
+          </div>
+        )}
+        {showPasswordForm && (
+          <form onSubmit={handleSubmit} noValidate>
+            <label>
+              E-mail
               <Input
-                id={passwordId}
-                className={styles.passwordInput}
-                type={showPassword ? 'text' : 'password'}
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                type="email"
+                autoComplete="username"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
                 required
               />
-              <button
-                type="button"
-                className={styles.passwordToggle}
-                aria-label={showPassword ? 'Ocultar senha' : 'Visualizar senha'}
-                aria-pressed={showPassword}
-                onClick={() => setShowPassword((visible) => !visible)}
-              >
-                {showPassword ? <EyeOffIcon /> : <EyeIcon />}
-              </button>
-            </span>
-          </div>
-          <div className={styles.formOptions}>
-            <label className={styles.rememberMe}>
-              <input
-                type="checkbox"
-                checked={rememberMe}
-                onChange={(event) => setRememberMe(event.target.checked)}
-              />
-              <span>Lembrar de mim</span>
             </label>
-            {modeLink}
-          </div>
-          {error && !showAcademic && <p role="alert">{error}</p>}
-          <Button type="submit" size="large" fullWidth disabled={submitting}>
-            {submitting ? 'Entrando…' : 'Entrar'}
-          </Button>
-        </form>
-      )}
-      {mode === 'academic' && (error ?? callbackError) && (
-        <p role="alert">{error ?? callbackError}</p>
-      )}
-    </section>
+            {/* O botão de visualizar fica fora do label: dentro, o nome do campo virava "Senha Visualizar senha". */}
+            <div className={styles.passwordGroup}>
+              <label htmlFor={passwordId}>Senha</label>
+              <span className={styles.passwordField}>
+                <Input
+                  id={passwordId}
+                  className={styles.passwordInput}
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                />
+                <button
+                  type="button"
+                  className={styles.passwordToggle}
+                  aria-label={showPassword ? 'Ocultar senha' : 'Visualizar senha'}
+                  aria-pressed={showPassword}
+                  onClick={() => setShowPassword((visible) => !visible)}
+                >
+                  {showPassword ? <EyeOffIcon /> : <EyeIcon />}
+                </button>
+              </span>
+            </div>
+            <div className={styles.formOptions}>
+              <label className={styles.rememberMe}>
+                <input
+                  type="checkbox"
+                  checked={rememberMe}
+                  onChange={(event) => setRememberMe(event.target.checked)}
+                />
+                <span>Lembrar de mim</span>
+              </label>
+              {modeLink}
+            </div>
+            {error && !showAcademic && <p role="alert">{error}</p>}
+            <Button type="submit" size="large" fullWidth disabled={submitting}>
+              {submitting ? 'Entrando…' : 'Entrar'}
+            </Button>
+          </form>
+        )}
+        {mode === 'academic' && (error ?? callbackError) && (
+          <p role="alert">{error ?? callbackError}</p>
+        )}
+      </section>
+    </>
   );
 }
 
