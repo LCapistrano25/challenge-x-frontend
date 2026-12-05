@@ -15,6 +15,7 @@ import {
   Textarea,
   notify,
 } from '@/shared/ui';
+import { getApiError } from '@/shared/lib/api-error';
 import { describeLeadershipDecisionError, formatDateHour, formatDateTime } from '../lib/leadership';
 import {
   useDecideLeadershipRequest,
@@ -98,7 +99,12 @@ export function LeadershipRequestsPanel() {
       setSelectedId(updated.id);
       setTarget(null);
     } catch (error) {
-      setFormError(describeLeadershipDecisionError(error));
+      const message = describeLeadershipDecisionError(error);
+      // Quem decide mudou: fecha o diálogo; a lista recarregada já vem sem os botões.
+      if (getApiError(error)?.code === 'not_course_coordinator') {
+        notify.error(message);
+        setTarget(null);
+      } else setFormError(message);
     }
   }
 
@@ -394,17 +400,27 @@ function PendingDetail({
         Solicitado por {request.requester.name} em {formatDateHour(request.created_at)}.
       </p>
 
-      <p className={styles.caption}>
-        Aprovar transfere a liderança para {firstName(request.requester.name)}. Rejeitar mantém a
-        equipe sem líder. A decisão será comunicada à equipe.
-      </p>
+      {request.can_decide ? (
+        <>
+          <p className={styles.caption}>
+            Aprovar transfere a liderança para {firstName(request.requester.name)}. Rejeitar mantém
+            a equipe sem líder. A decisão será comunicada à equipe.
+          </p>
 
-      <div className={styles.actions}>
-        <Button variant="secondary" onClick={onReject}>
-          Rejeitar solicitação
-        </Button>
-        <Button onClick={onApprove}>Aprovar liderança</Button>
-      </div>
+          <div className={styles.actions}>
+            <Button variant="secondary" onClick={onReject}>
+              Rejeitar solicitação
+            </Button>
+            <Button onClick={onApprove}>Aprovar liderança</Button>
+          </div>
+        </>
+      ) : (
+        <p className={styles.muted}>
+          {request.coordinator_name
+            ? `Somente ${request.coordinator_name}, coordenador do curso, decide este pedido.`
+            : 'Você não pode decidir este pedido.'}
+        </p>
+      )}
     </section>
   );
 }

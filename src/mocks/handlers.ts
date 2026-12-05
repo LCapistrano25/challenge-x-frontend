@@ -744,6 +744,9 @@ export const handlers = [
     }
     const found = teacherLeadershipRequests.find((r) => r.id === Number(params.id));
     if (!found) return apiError(404, 'not_found', 'Solicitação não encontrada.');
+    if (!found.can_decide) {
+      return apiError(403, 'not_course_coordinator', 'Somente o coordenador do curso decide.');
+    }
     if (found.status !== 'PENDING') {
       return apiError(409, 'leadership_request_not_pending', 'A solicitação não está pendente.');
     }
@@ -1223,6 +1226,8 @@ export const handlers = [
       decision_justification: null,
       created_at: new Date().toISOString(),
       decided_at: null,
+      can_decide: false,
+      coordinator_name: null,
     };
     leadershipRequests = [...leadershipRequests, leadershipRequest];
     return HttpResponse.json(leadershipRequest, { status: 201 });

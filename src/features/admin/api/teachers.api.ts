@@ -7,7 +7,7 @@ export interface Teacher {
   name: string;
   email: string;
   active: boolean;
-  courses: { course: CourseSummary; active: boolean }[];
+  courses: { course: CourseSummary; active: boolean; is_coordinator: boolean }[];
   created_at: string;
   updated_at: string;
 }
@@ -15,7 +15,8 @@ export interface Teacher {
 /** TeacherAdminUpdate (ao menos um campo). Vínculos não listados permanecem como estão. */
 export interface TeacherUpdate {
   name?: string;
-  courses?: { course_id: number; active: boolean }[];
+  /** is_coordinator omitido mantém a marca; true só com active=true. */
+  courses?: { course_id: number; active: boolean; is_coordinator?: boolean }[];
 }
 
 export interface TeachersQuery {

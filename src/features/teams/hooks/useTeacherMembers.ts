@@ -39,7 +39,8 @@ export function useDecideLeadershipRequest() {
   return useMutation({
     mutationFn: ({ id, input }: { id: number; input: LeadershipDecision }) =>
       decideLeadershipRequest(id, input),
-    onSuccess: () => {
+    // Também na recusa: o pedido ou quem decide pode ter mudado.
+    onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: teacherLeadershipRequestsKey });
     },
   });

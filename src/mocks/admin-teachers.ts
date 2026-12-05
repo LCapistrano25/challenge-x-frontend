@@ -22,7 +22,9 @@ function initialState(courses: Context['courses']): Teacher[] {
     name,
     email: `${name.toLowerCase().replace(' ', '.')}@docentes.universidade.edu.br`,
     active,
-    courses: [{ course: courses.find((c) => c.id === courseId)!, active: true }],
+    courses: [
+      { course: courses.find((c) => c.id === courseId)!, active: true, is_coordinator: false },
+    ],
     created_at: STAMP,
     updated_at: STAMP,
   }));
@@ -74,10 +76,24 @@ export function adminTeacherHandlers({ courses, deny }: Context) {
       if (!teacher) return notFound();
       const body = (await request.json()) as TeacherUpdate;
       if (body.name) teacher.name = body.name;
-      for (const { course_id, active } of body.courses ?? []) {
-        const link = teacher.courses.find((l) => l.course.id === course_id);
-        if (link) link.active = active;
-        else teacher.courses.push({ course: courses.find((c) => c.id === course_id)!, active });
+      for (const { course_id, active, is_coordinator } of body.courses ?? []) {
+        let link = teacher.courses.find((l) => l.course.id === course_id);
+        if (!link) {
+          link = {
+            course: courses.find((c) => c.id === course_id)!,
+            active,
+            is_coordinator: false,
+          };
+          teacher.courses.push(link);
+        }
+        link.active = active;
+        // Um coordenador por curso; desativar o vínculo tira a marca.
+        if (is_coordinator) {
+          for (const other of all().flatMap((t) => t.courses)) {
+            if (other.course.id === course_id) other.is_coordinator = false;
+          }
+        }
+        link.is_coordinator = active && (is_coordinator ?? link.is_coordinator);
       }
       return HttpResponse.json(teacher);
     }),

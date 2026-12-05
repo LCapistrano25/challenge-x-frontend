@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import type { CourseSummary } from '@/shared/types/api';
 import { Alert, Button, Checkbox, ConfirmDialog, Modal, TextField, notify } from '@/shared/ui';
 import {
@@ -11,19 +11,41 @@ import {
 import { describeSetupError } from '../lib/errors';
 import styles from './Admin.module.css';
 
-/** Só o que mudou: nome e vínculos marcados (active=true) ou desmarcados (active=false). */
-function toUpdate(teacher: Teacher, name: string, selected: Set<number>): TeacherUpdate {
-  const before = new Set(teacher.courses.filter((l) => l.active).map((l) => l.course.id));
-  const courses = [
-    ...[...selected].filter((id) => !before.has(id)).map((id) => ({ course_id: id, active: true })),
-    ...[...before]
-      .filter((id) => !selected.has(id))
-      .map((id) => ({ course_id: id, active: false })),
-  ];
+const linkedCourses = (teacher: Teacher) =>
+  new Set(teacher.courses.filter((l) => l.active).map((l) => l.course.id));
+
+const coordinatedCourses = (teacher: Teacher) =>
+  new Set(teacher.courses.filter((l) => l.active && l.is_coordinator).map((l) => l.course.id));
+
+/** Só o que mudou: nome, vínculos marcados ou desmarcados e a marca de coordenador. */
+function toUpdate(
+  teacher: Teacher,
+  name: string,
+  selected: Set<number>,
+  coordinated: Set<number>,
+): TeacherUpdate {
+  const before = linkedCourses(teacher);
+  const wasCoordinator = coordinatedCourses(teacher);
+  const courses = [...new Set([...selected, ...before])].flatMap((id) => {
+    const active = selected.has(id);
+    // Desvincular já tira a marca na API.
+    const markChanged = active && coordinated.has(id) !== wasCoordinator.has(id);
+    if (active === before.has(id) && !markChanged) return [];
+    return [
+      { course_id: id, active, ...(markChanged ? { is_coordinator: coordinated.has(id) } : {}) },
+    ];
+  });
   return {
     ...(name !== teacher.name ? { name } : {}),
     ...(courses.length ? { courses } : {}),
   };
+}
+
+function toggled(set: Set<number>, id: number, checked: boolean) {
+  const next = new Set(set);
+  if (checked) next.add(id);
+  else next.delete(id);
+  return next;
 }
 
 /** Edição do cadastro, dos vínculos com cursos e da situação de um professor. */
@@ -39,9 +61,9 @@ export function TeacherDialog({
 }) {
   const queryClient = useQueryClient();
   const [name, setName] = useState(teacher.name);
-  const [selected, setSelected] = useState(
-    () => new Set(teacher.courses.filter((l) => l.active).map((l) => l.course.id)),
-  );
+  const [selected, setSelected] = useState(() => linkedCourses(teacher));
+  const [coordinated, setCoordinated] = useState(() => coordinatedCourses(teacher));
+  const baseId = useId();
   const [nameError, setNameError] = useState('');
   const [confirming, setConfirming] = useState(false);
 
@@ -78,16 +100,9 @@ export function TeacherDialog({
       return;
     }
     setNameError('');
-    const input = toUpdate(teacher, name.trim(), selected);
+    const input = toUpdate(teacher, name.trim(), selected, coordinated);
     if (Object.keys(input).length === 0) onClose();
     else save.mutate(input);
-  }
-
-  function toggle(id: number, checked: boolean) {
-    const next = new Set(selected);
-    if (checked) next.add(id);
-    else next.delete(id);
-    setSelected(next);
   }
 
   return (
@@ -114,14 +129,37 @@ export function TeacherDialog({
           />
           <fieldset className={styles.checkGrid}>
             <legend className={styles.muted}>Cursos vinculados</legend>
-            {options.map((course) => (
-              <Checkbox
-                key={course.id}
-                label={course.name}
-                checked={selected.has(course.id)}
-                onChange={(e) => toggle(course.id, e.target.checked)}
-              />
-            ))}
+            {options.map((course) => {
+              const linked = selected.has(course.id);
+              const coordinator = linked && coordinated.has(course.id);
+              const replaces = coordinator && !coordinatedCourses(teacher).has(course.id);
+              const warningId = `${baseId}-${course.id}-warning`;
+              return (
+                <div key={course.id} role="group" aria-label={course.name}>
+                  <Checkbox
+                    label={course.name}
+                    checked={linked}
+                    onChange={(e) => setSelected(toggled(selected, course.id, e.target.checked))}
+                  />
+                  <div className={styles.coordinator}>
+                    <Checkbox
+                      label="Coordenador"
+                      checked={coordinator}
+                      disabled={!linked}
+                      aria-describedby={replaces ? warningId : undefined}
+                      onChange={(e) =>
+                        setCoordinated(toggled(coordinated, course.id, e.target.checked))
+                      }
+                    />
+                    {replaces && (
+                      <p id={warningId} className={styles.muted}>
+                        Substitui o coordenador atual do curso.
+                      </p>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
           </fieldset>
           <div className={styles.actions}>
             <Button
