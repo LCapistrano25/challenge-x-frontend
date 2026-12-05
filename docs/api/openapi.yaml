@@ -4637,6 +4637,7 @@ paths:
                           id: 1
                           name: Engenharia de Software
                         active: true
+                        is_coordinator: false
                     created_at: '2026-10-22T16:00:00Z'
                     updated_at: '2026-10-22T16:00:00Z'
         '400':
@@ -4685,6 +4686,7 @@ paths:
                       id: 1
                       name: Engenharia de Software
                     active: true
+                    is_coordinator: false
                 created_at: '2026-10-22T16:00:00Z'
                 updated_at: '2026-10-22T16:00:00Z'
         '401':
@@ -4709,7 +4711,8 @@ paths:
 
         **Regras de negócio:**
         - Cursos devem existir; o mesmo course_id repetido na lista responde 400 validation_error.
-        - Inativar um vínculo (active=false) remove o escopo de avaliação naquele curso, preservando o histórico.
+        - Inativar um vínculo (active=false) remove o escopo de avaliação naquele curso, preservando o histórico, e tira a marca de coordenador.
+        - No máximo um coordenador por curso: marcar is_coordinator=true tira a marca de quem a tinha; omitido mantém; true com active=false responde 400 validation_error em courses.
       x-status: confirmed
       x-requirements:
         - RF54
@@ -4728,6 +4731,7 @@ paths:
               courses:
                 - course_id: 1
                   active: true
+                  is_coordinator: false
       responses:
         '200':
           description: Operação concluída.
@@ -4745,6 +4749,7 @@ paths:
                       id: 1
                       name: Engenharia de Software
                     active: true
+                    is_coordinator: false
                 created_at: '2026-10-22T16:00:00Z'
                 updated_at: '2026-10-22T16:00:00Z'
         '400':
@@ -6275,7 +6280,7 @@ paths:
 
         **Perfis permitidos:** TEACHER
 
-        **Autorização adicional:** Professor com vínculo ativo no curso do desafio do projeto da equipe.
+        **Autorização adicional:** Professor com vínculo ativo no curso do desafio do projeto da equipe. Havendo coordenador ativo (vínculo e conta) no curso, só ele (403 not_course_coordinator).
 
         **Regras de negócio:**
         - Registra professor, data e hora.
@@ -6326,6 +6331,8 @@ paths:
                 decision_justification: null
                 created_at: '2026-10-22T16:00:00Z'
                 decided_at: null
+                can_decide: true
+                coordinator_name: João Pereira
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -6459,6 +6466,7 @@ paths:
                   advisor_email: carla.mendes@catolica-to.edu.br
                   reference_url: https://example.com/repositorio
                   declaration_accepted_at: '2026-10-22T16:00:00Z'
+                  details_editable_until: '2026-10-22T16:00:00Z'
                   status: IN_PROGRESS
                   courses:
                     - id: 1
@@ -6889,6 +6897,60 @@ paths:
                         verification_code: 3f2b8c1e9a7d4f60b5c2e1d0a9f8b7c6
                         file_url: null
                         generated_at: '2026-10-22T16:00:00Z'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/projects/{project_id}/revisions:
+    get:
+      tags:
+        - projects
+      operationId: projectsListRevisions
+      summary: Histórico de alterações do projeto
+      description: |-
+        Lista as alterações dos textos do projeto, a mais recente primeiro, sem paginação.
+
+        **Requisitos:** RF30
+
+        **Autenticação:** obrigatória (sessão por cookie; POST, PUT, PATCH e DELETE exigem o cabeçalho X-CSRFToken).
+
+        **Perfis permitidos:** STUDENT, TEACHER, ADMIN
+
+        **Autorização adicional:** STUDENT: integrante ativo da equipe. TEACHER: vínculo ativo com o curso do desafio. ADMIN: qualquer. Erro 403: project_access_denied.
+
+        **Regras de negócio:**
+        - Cada salvamento que muda algum texto gera um registro; o primeiro cadastro e salvar sem mudança (ou só com espaços nas pontas) não geram.
+        - As alterações não são editadas, apagadas nem aparecem em rota pública.
+      x-status: confirmed
+      x-requirements:
+        - RF30
+      x-roles:
+        - STUDENT
+        - TEACHER
+        - ADMIN
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: Operação concluída.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProjectRevision'
+              example:
+                - id: 5
+                  edited_by:
+                    user_id: 42
+                    name: Maria Souza
+                  created_at: '2026-10-22T16:00:00Z'
+                  changes:
+                    - field: title
+                      previous: Reduzir o desperdício.
+                      current: Reduzir em 20% o desperdício.
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -7924,6 +7986,8 @@ paths:
                     decision_justification: null
                     created_at: '2026-10-22T16:00:00Z'
                     decided_at: null
+                    can_decide: true
+                    coordinator_name: João Pereira
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -8759,6 +8823,7 @@ paths:
         - No máximo uma solicitação PENDING por equipe.
         - Permitida após a formação se a equipe estiver ativa.
         - A equipe precisa ter desafio escolhido: quem decide é professor do curso do desafio (409 challenge_not_selected, #285).
+        - Notifica quem pode decidir: o coordenador do curso do desafio ou, sem coordenador ativo, os professores do curso.
 
         **Pendências relacionadas (api-pendencias.md):** P-24
       x-status: confirmed
@@ -8802,6 +8867,8 @@ paths:
                 decision_justification: null
                 created_at: '2026-10-22T16:00:00Z'
                 decided_at: null
+                can_decide: true
+                coordinator_name: João Pereira
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -8893,6 +8960,8 @@ paths:
                   decision_justification: null
                   created_at: '2026-10-22T16:00:00Z'
                   decided_at: null
+                  can_decide: true
+                  coordinator_name: João Pereira
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -9239,6 +9308,7 @@ paths:
                 advisor_email: carla.mendes@catolica-to.edu.br
                 reference_url: https://example.com/repositorio
                 declaration_accepted_at: '2026-10-22T16:00:00Z'
+                details_editable_until: '2026-10-22T16:00:00Z'
                 status: IN_PROGRESS
                 courses:
                   - id: 1
@@ -9324,6 +9394,7 @@ paths:
                 advisor_email: carla.mendes@catolica-to.edu.br
                 reference_url: https://example.com/repositorio
                 declaration_accepted_at: '2026-10-22T16:00:00Z'
+                details_editable_until: '2026-10-22T16:00:00Z'
                 status: IN_PROGRESS
                 courses:
                   - id: 1
@@ -9430,6 +9501,7 @@ paths:
                 advisor_email: carla.mendes@catolica-to.edu.br
                 reference_url: https://example.com/repositorio
                 declaration_accepted_at: '2026-10-22T16:00:00Z'
+                details_editable_until: '2026-10-22T16:00:00Z'
                 status: IN_PROGRESS
                 courses:
                   - id: 1
@@ -9476,7 +9548,8 @@ paths:
         **Autorização adicional:** O usuário deve ser o LEADER ativo da equipe. Erro 403: not_team_leader.
 
         **Regras de negócio:**
-        - Somente durante a formação; depois os dados ficam congelados (409 formation_closed).
+        - Com a formação aberta e, depois dela, até o último prazo de entrega da equipe (com prorrogação), só em edição publicada; antes da formação ou depois desse prazo: 409 project_editing_closed. Desafio e categoria seguem presos à formação.
+        - Equipe desclassificada não edita (409 team_disqualified).
         - O desafio deve ter sido escolhido antes (409 challenge_not_selected).
         - Título único na edição, ignorando maiúsculas/minúsculas e espaços extras.
         - Campo opcional omitido fica em branco.
@@ -9542,6 +9615,7 @@ paths:
                 advisor_email: carla.mendes@catolica-to.edu.br
                 reference_url: https://example.com/repositorio
                 declaration_accepted_at: '2026-10-22T16:00:00Z'
+                details_editable_until: '2026-10-22T16:00:00Z'
                 status: IN_PROGRESS
                 courses:
                   - id: 1
@@ -9563,12 +9637,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
               examples:
-                formation_closed:
-                  summary: O prazo de formação de equipes está encerrado.
+                project_editing_closed:
+                  summary: O prazo para editar o projeto está encerrado.
                   value:
                     error:
-                      code: formation_closed
-                      message: O prazo de formação de equipes está encerrado.
+                      code: project_editing_closed
+                      message: O prazo para editar o projeto está encerrado.
+                      details: null
+                team_disqualified:
+                  summary: A equipe está desclassificada.
+                  value:
+                    error:
+                      code: team_disqualified
+                      message: A equipe está desclassificada.
                       details: null
                 challenge_not_selected:
                   summary: Escolha o desafio antes de cadastrar os dados do projeto.
@@ -10046,6 +10127,20 @@ components:
         - LEADER
         - MEMBER
       description: Papel do integrante na equipe (enum MemberRole).
+    ProjectTextField:
+      type: string
+      enum:
+        - title
+        - summary
+        - objective
+        - problem
+        - methodology
+        - target_audience
+        - location
+        - advisor_name
+        - advisor_email
+        - reference_url
+      description: Texto do projeto que entra no histórico de alterações.
     ProjectStatus:
       type: string
       enum:
@@ -10766,9 +10861,15 @@ components:
           type: boolean
           examples:
             - true
+        is_coordinator:
+          type: boolean
+          description: Coordenador do curso.
+          examples:
+            - false
       required:
         - course
         - active
+        - is_coordinator
     TeacherAdmin:
       type: object
       properties:
@@ -10824,6 +10925,11 @@ components:
           type: boolean
           examples:
             - true
+        is_coordinator:
+          type: boolean
+          description: Coordenador do curso. Omitido mantém a marca atual; true só com active=true.
+          examples:
+            - false
       required:
         - course_id
         - active
@@ -13365,6 +13471,20 @@ components:
           format: date-time
           examples:
             - null
+        can_decide:
+          type: boolean
+          description:
+            'Quem consulta pode decidir pedidos desta equipe: professor do curso do desafio e, havendo coordenador,
+            só ele. Não considera a situação do pedido; para aluno é sempre false.'
+          examples:
+            - true
+        coordinator_name:
+          type:
+            - string
+            - 'null'
+          description: Coordenador ativo do curso do desafio; nulo quando não há.
+          examples:
+            - João Pereira
       required:
         - id
         - team
@@ -13375,6 +13495,8 @@ components:
         - decision_justification
         - created_at
         - decided_at
+        - can_decide
+        - coordinator_name
     LeadershipDecision:
       type: object
       properties:
@@ -13529,6 +13651,16 @@ components:
           format: date-time
           examples:
             - '2026-10-22T16:00:00Z'
+        details_editable_until:
+          type:
+            - string
+            - 'null'
+          description:
+            Até quando a liderança pode editar título, resumo, objetivo e dados descritivos; nulo quando fechado.
+            Desafio e categoria seguem o prazo de formação.
+          format: date-time
+          examples:
+            - '2026-10-22T16:00:00Z'
         status:
           $ref: '#/components/schemas/ProjectStatus'
         courses:
@@ -13563,10 +13695,54 @@ components:
         - advisor_email
         - reference_url
         - declaration_accepted_at
+        - details_editable_until
         - status
         - courses
         - created_at
         - updated_at
+    ProjectRevisionChange:
+      type: object
+      properties:
+        field:
+          $ref: '#/components/schemas/ProjectTextField'
+        previous:
+          type: string
+          description: Texto antes da alteração; pode ser vazio.
+          examples:
+            - Reduzir o desperdício.
+        current:
+          type: string
+          description: Texto gravado; pode ser vazio.
+          examples:
+            - Reduzir em 20% o desperdício.
+      required:
+        - field
+        - previous
+        - current
+    ProjectRevision:
+      type: object
+      properties:
+        id:
+          type: integer
+          examples:
+            - 5
+        edited_by:
+          $ref: '#/components/schemas/UserSummary'
+        created_at:
+          type: string
+          format: date-time
+          examples:
+            - '2026-10-22T16:00:00Z'
+        changes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectRevisionChange'
+          description: Um item por texto alterado.
+      required:
+        - id
+        - edited_by
+        - created_at
+        - changes
     ChallengeSelection:
       type: object
       properties:
