@@ -281,5 +281,29 @@ describe('AcademicHomePage', () => {
       expect(within(await card()).queryByText('Último dia')).not.toBeInTheDocument();
       expect(within(await card()).queryByText(/Próximo prazo/)).not.toBeInTheDocument();
     });
+
+    // Estado real da API: passado o prazo geral a etapa vem FINISHED, mesmo com a equipe prorrogada.
+    it('mostra "Último dia" no dia da prorrogação, com o prazo geral já vencido', async () => {
+      const dashboard = buildStudentDashboard();
+      const [, open, next] = dashboard.stages;
+      const stages = [
+        {
+          ...open!,
+          stage: { ...open!.stage, ends_at: '2027-03-10T02:59:00Z', phase_status: 'FINISHED' },
+          team_ends_at: '2027-03-20T02:59:00Z',
+        },
+        {
+          ...next!,
+          stage: { ...next!.stage, ends_at: '2099-05-11T02:59:00Z', phase_status: 'UPCOMING' },
+          team_ends_at: null,
+        },
+      ];
+      server.use(http.get('*/api/me/dashboard', () => HttpResponse.json({ ...dashboard, stages })));
+      renderPage();
+
+      // A linha do próximo prazo confirma que o painel já carregou.
+      expect(await within(await card()).findByText(/Próximo prazo/)).toBeInTheDocument();
+      expect(within(await card()).getByText('Último dia')).toBeInTheDocument();
+    });
   });
 });
