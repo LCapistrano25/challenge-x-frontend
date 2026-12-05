@@ -1,4 +1,65 @@
 /*
+ * Moldura dividida: o cartão de login à esquerda e a arte decorativa à direita,
+ * dentro de um vidro claro com borda fina. Em telas estreitas vira uma coluna,
+ * com a arte reduzida a uma faixa acima do cartão.
+ */
+.shell {
+  display: grid;
+  grid-template-columns: minmax(0, 27rem) minmax(0, 1fr);
+  gap: 0.5rem;
+  width: min(100% - 2rem, 64rem);
+  min-height: min(40rem, 100%);
+  padding: 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--color-bg-secondary) 70%, var(--color-border));
+  border-radius: calc(var(--radius-xl) + 0.5rem);
+  background: color-mix(in srgb, var(--color-bg-secondary) 45%, transparent);
+  box-shadow: var(--shadow-md);
+  backdrop-filter: blur(10px);
+  animation: card-in 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* Dentro da moldura o cartão ocupa a coluna inteira; o resto do visual é o mesmo. */
+.shell .card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  box-shadow: var(--shadow-sm);
+  animation: none;
+}
+
+/* A arte acompanha o raio do cartão. */
+.shell > :last-child {
+  min-height: 100%;
+  border-radius: var(--radius-xl);
+}
+
+@media (max-width: 56rem) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+    width: min(100% - 2rem, 30rem);
+    min-height: 0;
+  }
+
+  /* A arte vira uma faixa curta acima do formulário (só decorativa, a ordem de leitura não muda). */
+  .shell > :last-child {
+    order: -1;
+    min-height: 7rem;
+  }
+}
+
+@media (max-width: 30rem) {
+  .shell {
+    width: calc(100% - 1rem);
+    padding: 0.375rem;
+  }
+
+  .shell > :last-child {
+    min-height: 5rem;
+  }
+}
+
+/*
  * Cartão com um filete de luz na cor da marca no topo. A luz acende do centro
  * para as bordas e derrama um brilho suave sobre o conteúdo. Ponto de troca
  * pelo Neon Reveal (React Bits Pro) quando o registry estiver configurado.
