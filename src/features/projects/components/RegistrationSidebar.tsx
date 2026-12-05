@@ -20,7 +20,7 @@ const TIPS = [
 ];
 
 /** Figma: "Equipe responsável" (551:12323). */
-export function ResponsibleTeamCard({ team }: { team: Team }) {
+export function ResponsibleTeamCard({ team, registered }: { team: Team; registered: boolean }) {
   const titleId = useId();
   const leader = team.members.find((member) => member.role === 'LEADER');
   const composition = describeTeamComposition(
@@ -34,7 +34,7 @@ export function ResponsibleTeamCard({ team }: { team: Team }) {
         Equipe responsável
       </h2>
       <p className={styles.teamName}>{team.name}</p>
-      <span className={styles.tag}>Não cadastrado</span>
+      <span className={styles.tag}>{registered ? 'Cadastrado' : 'Não cadastrado'}</span>
       {leader && (
         <div className={styles.person}>
           <Avatar name={leader.student.name} tone="pink" />
@@ -46,7 +46,9 @@ export function ResponsibleTeamCard({ team }: { team: Team }) {
       )}
       <p className={styles.text}>{composition}</p>
       <p className={styles.text}>
-        Equipe formada. Apenas a liderança pode finalizar o cadastro do projeto.
+        {registered
+          ? 'Apenas a liderança pode editar o projeto.'
+          : 'Equipe formada. Apenas a liderança pode finalizar o cadastro do projeto.'}
       </p>
       <ButtonLink
         to="/academico/equipe"

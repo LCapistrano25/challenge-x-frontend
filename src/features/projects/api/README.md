@@ -8,7 +8,9 @@ Implementar chamadas usando `http` de `@/shared/lib/http`. Consultar `docs/API-I
 
 Tela: Figma › 03 - Acadêmico › "Projeto — cadastro" (551:12196), rota `/academico/projeto/novo`.
 Só o líder (`StudentDashboard.is_leader`) vê o formulário; os demais veem "Acesso restrito". O
-cadastro respeita o prazo da etapa `FORMATION` e, ao concluir, a equipe vai para `/academico/projeto`.
+desafio e o eixo seguem o prazo da etapa `FORMATION` (ou o prazo extra da equipe); depois dele, só os
+textos são salvos (`PUT …/project/details`) até `Project.details_editable_until`. Ao concluir, a equipe
+vai para `/academico/projeto`.
 
 | Tela                                | Chamada                                          | Situação no openapi       |
 | ----------------------------------- | ------------------------------------------------ | ------------------------- |
@@ -47,8 +49,14 @@ campo omitido no envio apaga o salvo.
 
 ### Erros tratados
 
-`formation_closed` (409, bloqueia o formulário), `project_title_taken` (409, no campo título), `challenge_not_eligible` (400, no campo ODS), `category_not_available` (400, no campo eixo), `validation_error` (400, `error.details` abaixo de cada
+`formation_closed` (409, trava desafio e eixo), `project_editing_closed` e `team_disqualified` (409,
+bloqueiam o formulário sem apagar o texto), `project_title_taken` (409, no campo título), `challenge_not_eligible` (400, no campo ODS), `category_not_available` (400, no campo eixo), `validation_error` (400, `error.details` abaixo de cada
 campo) e 403. Mensagens em `describeProjectError` (`lib/project-registration.ts`).
+
+## Histórico de alterações — `fetchProjectRevisions`
+
+`GET /api/projects/{project_id}/revisions` (confirmada): usado por `ProjectHistory` na tela do projeto,
+na avaliação do professor e no detalhe da equipe no admin.
 
 ## Projeto da equipe (task #13)
 

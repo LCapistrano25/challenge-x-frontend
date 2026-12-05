@@ -240,3 +240,14 @@ describe('TeamProjectPage — sem projeto', () => {
     ).toBeInTheDocument();
   });
 });
+
+describe('TeamProjectPage — histórico', () => {
+  it('mostra o histórico de alterações do projeto', async () => {
+    await signIn('lider.projeto@exemplo.com');
+    renderPage();
+
+    expect(
+      await screen.findByRole('region', { name: 'Histórico de alterações' }),
+    ).toBeInTheDocument();
+  });
+});

@@ -5,6 +5,7 @@ import { http as mockHttp, HttpResponse } from 'msw';
 import { useState, type ReactNode } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { buildStudentDashboard } from '@/mocks/fixtures/academic-home';
+import { buildProjectTeam, buildSeededProject } from '@/mocks/fixtures/deliverables';
 import { server } from '@/mocks/server';
 import { http } from '@/shared/lib/http';
 import {
@@ -12,6 +13,7 @@ import {
   PageHeaderSetterContext,
   type PageHeaderContent,
 } from '@/shared/lib/page-header';
+import { formatDateAtTime } from '../lib/deliverables';
 import { ProjectRegistrationPage } from './ProjectRegistrationPage';
 
 /** Faz o papel do cabeçalho do layout: mostra título e subtítulo definidos pela página. */
@@ -388,6 +390,117 @@ describe('ProjectRegistrationPage — líder', () => {
     await http.put('/api/teams/12/project/category', { category_id: 1 });
     renderPage();
     expect(await screen.findByText('Tela do projeto')).toBeInTheDocument();
+  });
+});
+
+describe('ProjectRegistrationPage — depois da formação', () => {
+  const UNTIL = '2099-05-20T15:30:00Z';
+
+  /** Líder da equipe com projeto cadastrado, com a formação encerrada. */
+  async function setup({
+    until = UNTIL,
+    extendedUntil = null,
+  }: { until?: string | null; extendedUntil?: string | null } = {}) {
+    await signIn('lider.projeto@exemplo.com');
+    const calls: string[] = [];
+    server.use(
+      mockHttp.get('*/api/me/dashboard', () => {
+        const dashboard = buildStudentDashboard();
+        return HttpResponse.json({
+          ...dashboard,
+          team: { ...buildProjectTeam(), formation_extended_until: extendedUntil },
+          stages: dashboard.stages.map((item) =>
+            item.stage.kind === 'FORMATION'
+              ? { ...item, stage: { ...item.stage, phase_status: 'FINISHED' } }
+              : item,
+          ),
+        });
+      }),
+      mockHttp.get('*/api/teams/:teamId/project', () =>
+        HttpResponse.json({ ...buildSeededProject(), details_editable_until: until }),
+      ),
+      // Só observa: sem resposta, o pedido segue para o mock padrão.
+      mockHttp.put('*/api/teams/:teamId/project/:step', ({ params }) => {
+        calls.push(String(params.step));
+      }),
+    );
+    renderPage('/academico/projeto/novo?editar=1');
+    return { calls, form: await findForm(), user: userEvent.setup({ delay: null }) };
+  }
+
+  const declaration = /Declaro que os integrantes/;
+
+  it('libera só os textos até o prazo e salva apenas os dados', async () => {
+    const { calls, form, user } = await setup();
+
+    expect(
+      screen.getByText(`Os textos podem ser editados até ${formatDateAtTime(UNTIL)}.`),
+    ).toBeInTheDocument();
+    expect(form.getByLabelText('Objetivo de Desenvolvimento Sustentável *')).toBeDisabled();
+    expect(form.getByLabelText('Eixo temático *')).toBeDisabled();
+    expect(form.getByLabelText('Eixo temático *')).toHaveDisplayValue(
+      'Tecnologia e sustentabilidade',
+    );
+    expect(form.getByLabelText('Título do projeto *')).toBeEnabled();
+
+    await user.click(form.getByRole('checkbox', { name: declaration }));
+    await user.click(form.getByRole('button', { name: 'Salvar alterações' }));
+
+    expect(await screen.findByText('Tela do projeto')).toBeInTheDocument();
+    expect(calls).toEqual(['details']);
+  });
+
+  it('sem prazo de edição, trava tudo', async () => {
+    const { form } = await setup({ until: null });
+
+    expect(screen.getByText('O prazo para editar o projeto terminou.')).toBeInTheDocument();
+    expect(form.getByLabelText('Título do projeto *')).toBeDisabled();
+    expect(form.getByLabelText('Eixo temático *')).toBeDisabled();
+    expect(form.getByRole('button', { name: 'Salvar alterações' })).toBeDisabled();
+  });
+
+  it.each([
+    ['project_editing_closed', 'O prazo para editar o projeto terminou.'],
+    ['team_disqualified', 'A equipe está desclassificada e não pode alterar o projeto.'],
+  ])('na recusa %s avisa e preserva o texto digitado', async (code, message) => {
+    const { form, user } = await setup();
+    server.use(
+      mockHttp.put('*/api/teams/:teamId/project/details', () =>
+        HttpResponse.json({ error: { code, message: 'x', details: null } }, { status: 409 }),
+      ),
+    );
+
+    const title = form.getByLabelText('Título do projeto *');
+    await user.clear(title);
+    await user.type(title, 'Novo título');
+    await user.click(form.getByRole('checkbox', { name: declaration }));
+    await user.click(form.getByRole('button', { name: 'Salvar alterações' }));
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(title).toHaveValue('Novo título');
+    expect(form.getByRole('button', { name: 'Salvar alterações' })).toBeDisabled();
+  });
+
+  it('com o prazo extra da equipe, desafio e eixo continuam liberados', async () => {
+    const { calls, form, user } = await setup({ extendedUntil: '2099-01-10T15:00:00Z' });
+
+    expect(screen.queryByText('O prazo de cadastro do projeto terminou')).not.toBeInTheDocument();
+    expect(screen.getByText(/podem ser feitas até 10\/01\/2099\./)).toBeInTheDocument();
+    expect(form.getByLabelText('Objetivo de Desenvolvimento Sustentável *')).toBeEnabled();
+    await user.selectOptions(form.getByLabelText('Eixo temático *'), 'Inovação social');
+    await user.click(form.getByRole('checkbox', { name: declaration }));
+    await user.click(form.getByRole('button', { name: 'Salvar alterações' }));
+
+    expect(await screen.findByText('Tela do projeto')).toBeInTheDocument();
+    expect(calls).toEqual(['details', 'category']);
+  });
+
+  it('na edição, o cartão da equipe mostra o projeto como cadastrado', async () => {
+    await setup();
+
+    const card = within(screen.getByRole('region', { name: 'Equipe responsável' }));
+    expect(card.getByText('Cadastrado')).toBeInTheDocument();
+    expect(card.queryByText('Não cadastrado')).not.toBeInTheDocument();
   });
 });
 

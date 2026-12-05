@@ -267,3 +267,18 @@ describe('Retificação de nota e histórico de ajustes', () => {
     expect(screen.queryByText('Etapa não encontrada')).not.toBeInTheDocument();
   });
 });
+
+describe('Detalhe da equipe: histórico do projeto', () => {
+  it('mostra o histórico de alterações do projeto', async () => {
+    await http.post('/api/auth/sessions/password', {
+      email: 'admin@exemplo.com',
+      password: '123456',
+    });
+    useTeam();
+    server.use(mswHttp.get('*/api/projects/55/revisions', () => HttpResponse.json([])));
+    renderAt('/admin/equipes/9');
+
+    const history = within(await screen.findByRole('region', { name: 'Histórico de alterações' }));
+    expect(await history.findByText('Nenhuma alteração registrada.')).toBeInTheDocument();
+  });
+});

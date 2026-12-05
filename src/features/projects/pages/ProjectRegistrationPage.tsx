@@ -4,6 +4,7 @@ import {
   formatDate,
   formatLongDate,
   getFormationWindow,
+  hasActiveExtension,
   useStudentDashboard,
   type FormationWindow,
   type Team,
@@ -18,8 +19,15 @@ import {
   ResponsibleTeamCard,
 } from '../components/RegistrationSidebar';
 import { useProjectOptions, useTeamProject } from '../hooks/useProjectRegistration';
-import { fromProjectDraft, isProjectIncomplete, projectToDraft } from '../lib/project-registration';
-import type { Project } from '../types';
+import { formatDateAtTime } from '../lib/deliverables';
+import {
+  fromProjectDraft,
+  isProjectIncomplete,
+  projectToDraft,
+  withSavedSelection,
+  type ProjectClosingCode,
+} from '../lib/project-registration';
+import type { Project, ProjectOptions } from '../types';
 import styles from '../components/ProjectRegistration.module.css';
 
 const TEAM_PROJECT_PATH = '/academico/projeto';
@@ -57,8 +65,9 @@ function LoadError({ what, onRetry }: { what: string; onRetry: () => void }) {
 
 /**
  * Cadastro do projeto (task #12, Figma: 03 - Acadêmico › "Projeto — cadastro", 551:12196).
- * Só o líder cadastra; os demais veem acesso restrito. O cadastro respeita o prazo da formação
- * (etapa FORMATION da edição). Depois de cadastrar, a equipe segue para a tela do Projeto.
+ * Só o líder cadastra; os demais veem acesso restrito. Desafio e eixo seguem o prazo da formação
+ * (etapa FORMATION ou prazo extra da equipe); depois dele, os textos continuam editáveis até
+ * Project.details_editable_until. Depois de cadastrar, a equipe segue para a tela do Projeto.
  *
  * Fontes (docs/api/openapi.yaml):
  * - GET /api/me/dashboard                    → equipe, is_leader e etapas (PROPOSTO, P-23)
@@ -162,12 +171,33 @@ interface RegistrationContentProps {
 function RegistrationContent({ team, formation, project }: RegistrationContentProps) {
   const navigate = useNavigate();
   const options = useProjectOptions(team.id);
-  // A API pode encerrar o prazo antes do que a tela calculou (409 formation_closed).
-  const [closedByApi, setClosedByApi] = useState(false);
+  // A API pode encerrar o prazo antes do que a tela calculou (409).
+  const [refusal, setRefusal] = useState<ProjectClosingCode | null>(null);
 
-  const closed = closedByApi || formation.status === 'CLOSED';
-  const upcoming = formation.status === 'UPCOMING';
-  const deadline = formation.endsAt ? formatDate(formation.endsAt) : null;
+  const extendedUntil = hasActiveExtension(team.formation_extended_until)
+    ? team.formation_extended_until
+    : null;
+  const selectionOpen =
+    !refusal &&
+    (Boolean(extendedUntil) || (formation.status !== 'CLOSED' && formation.status !== 'UPCOMING'));
+  // Sem desafio salvo, a API não aceita os dados (409 challenge_not_selected).
+  const textsUntil =
+    !selectionOpen && (!refusal || refusal === 'formation_closed') && project?.challenge
+      ? project.details_editable_until
+      : null;
+  const textsOnly = textsUntil !== null;
+  const upcoming = !refusal && !extendedUntil && formation.status === 'UPCOMING';
+  const closed = !selectionOpen && !textsOnly && !upcoming;
+  const formationEnd =
+    extendedUntil && !(formation.endsAt && formation.endsAt > extendedUntil)
+      ? extendedUntil
+      : formation.endsAt;
+  const deadline = formationEnd ? formatDate(formationEnd) : null;
+  const registered = Boolean(project && !isProjectIncomplete(project));
+  // Quem já cadastrou lê o aviso do prazo de edição, não o do cadastro.
+  const editingClosed = refusal === 'project_editing_closed' || registered;
+  const shownOptions = (loaded: ProjectOptions) =>
+    !selectionOpen && project ? withSavedSelection(loaded, project) : loaded;
 
   return (
     <Page>
@@ -175,15 +205,34 @@ function RegistrationContent({ team, formation, project }: RegistrationContentPr
         className={closed ? `${styles.notice} ${styles.noticeClosed}` : styles.notice}
         role="status"
       >
-        {closed ? (
+        {refusal === 'team_disqualified' ? (
           <>
-            <p className={styles.noticeTitle}>O prazo de cadastro do projeto terminou</p>
+            <p className={styles.noticeTitle}>
+              A equipe está desclassificada e não pode alterar o projeto.
+            </p>
+            <p>Em caso de dúvida, procure a coordenação do Desafio X.</p>
+          </>
+        ) : closed ? (
+          <>
+            <p className={styles.noticeTitle}>
+              {editingClosed
+                ? 'O prazo para editar o projeto terminou.'
+                : 'O prazo de cadastro do projeto terminou'}
+            </p>
             <p>
-              {deadline
-                ? `O cadastro estava disponível até ${deadline}.`
-                : 'O cadastro estava disponível durante a formação das equipes.'}{' '}
+              {!editingClosed &&
+                (deadline
+                  ? `O cadastro estava disponível até ${deadline}. `
+                  : 'O cadastro estava disponível durante a formação das equipes. ')}
               Em caso de dúvida, procure a coordenação do Desafio X.
             </p>
+          </>
+        ) : textsUntil ? (
+          <>
+            <p className={styles.noticeTitle}>
+              Os textos podem ser editados até {formatDateAtTime(textsUntil)}.
+            </p>
+            <p>O Objetivo de Desenvolvimento Sustentável e o eixo temático não mudam mais.</p>
           </>
         ) : upcoming ? (
           <>
@@ -223,25 +272,26 @@ function RegistrationContent({ team, formation, project }: RegistrationContentPr
           ) : (
             <ProjectForm
               teamId={team.id}
-              options={options.data}
+              options={shownOptions(options.data)}
               initialValues={fromProjectDraft(
                 project ? projectToDraft(project) : null,
-                options.data,
+                shownOptions(options.data),
               )}
               hasProject={Boolean(project)}
               declarationRegistered={Boolean(project?.declaration_accepted_at)}
-              mode={project && !isProjectIncomplete(project) ? 'edit' : 'register'}
+              mode={textsOnly || registered ? 'edit' : 'register'}
               disabled={closed || upcoming}
+              textsOnly={textsOnly}
               onRegistered={() => navigate(TEAM_PROJECT_PATH)}
-              onFormationClosed={() => setClosedByApi(true)}
+              onClosed={setRefusal}
             />
           )}
         </div>
 
         <aside className={styles.sideColumn} aria-label="Contexto da inscrição">
-          <ResponsibleTeamCard team={team} />
+          <ResponsibleTeamCard team={team} registered={registered} />
           <BeforeRegisteringCard />
-          <DeadlineCard deadline={deadline} />
+          {!textsOnly && <DeadlineCard deadline={deadline} />}
           <GuidanceCard />
         </aside>
       </div>

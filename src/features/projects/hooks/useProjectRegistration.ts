@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { studentDashboardKey, type StudentDashboard } from '@/features/teams';
 import {
   fetchProjectOptions,
+  fetchProjectRevisions,
   fetchTeamProject,
   saveProjectDetails,
   selectProjectCategory,
@@ -10,6 +11,8 @@ import {
 import type { Project, ProjectWrite } from '../types';
 
 export const teamProjectKey = (teamId: number) => ['teams', teamId, 'project'] as const;
+export const projectRevisionsKey = (projectId: number) =>
+  ['projects', projectId, 'revisions'] as const;
 export const projectOptionsKey = (teamId: number) =>
   ['teams', teamId, 'project', 'options'] as const;
 
@@ -34,6 +37,15 @@ function syncProjectCache(
       : dashboard,
   );
   void queryClient.invalidateQueries({ queryKey: studentDashboardKey });
+  void queryClient.invalidateQueries({ queryKey: projectRevisionsKey(project.id) });
+}
+
+/** Alterações dos textos do projeto, a mais recente primeiro. */
+export function useProjectRevisions(projectId: number) {
+  return useQuery({
+    queryKey: projectRevisionsKey(projectId),
+    queryFn: () => fetchProjectRevisions(projectId),
+  });
 }
 
 /** Projeto cadastrado da equipe (null enquanto não houver). */
@@ -67,12 +79,14 @@ export function useSelectProjectChallenge(teamId: number) {
 /**
  * Conclui ou atualiza o projeto seguindo a ordem exigida pelo contrato:
  * 1. desafio (se ainda não salvo ou alterado) -> 2. dados -> 3. categoria.
+ * Com `textsOnly` (depois da formação), desafio e categoria estão travados: só os dados.
  */
 export function useRegisterProject(teamId: number) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (input: ProjectWrite) => {
-      const { challenge_id, category_id, ...details } = input;
+    mutationFn: async (input: ProjectWrite & { textsOnly?: boolean }) => {
+      const { challenge_id, category_id, textsOnly, ...details } = input;
+      if (textsOnly) return saveProjectDetails(teamId, details);
       const current = queryClient.getQueryData<Project | null>(teamProjectKey(teamId));
       if (!current || current.challenge?.id !== challenge_id) {
         await selectProjectChallenge(teamId, { challenge_id });
@@ -82,6 +96,10 @@ export function useRegisterProject(teamId: number) {
     },
     onSuccess: (project) => {
       syncProjectCache(queryClient, teamId, project);
+    },
+    // A recusa pode ter mudado o prazo (details_editable_until).
+    onError: () => {
+      void queryClient.invalidateQueries({ queryKey: teamProjectKey(teamId), exact: true });
     },
   });
 }

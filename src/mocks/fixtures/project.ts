@@ -3,6 +3,7 @@
  * cursos da Equipe Aurora (Engenharia de Software e Agronomia) e categorias da edição.
  * Não são contrato: servem ao desenvolvimento e aos testes.
  */
+import { buildStudentDashboard } from './academic-home';
 import type {
   EligibleChallenge,
   Project,
@@ -70,6 +71,13 @@ export const EMPTY_DETAILS: ProjectDetails = {
 /** Títulos já usados por outras equipes da edição (409 project_title_taken). */
 export const TAKEN_PROJECT_TITLES = ['Monitoramento inteligente do consumo de água'];
 
+/** Como na API: o maior prazo entre a formação e as entregas. */
+export const detailsEditableUntil = () =>
+  buildStudentDashboard()
+    .stages.map((item) => item.stage.ends_at)
+    .sort()
+    .at(-1)!;
+
 /** Projeto que a API devolveria ao cadastrar pelos 3 passos. */
 export function buildProject(team: Team, input: ProjectWrite, id: number): Project {
   const { challenge_id, category_id, accept_declaration, ...data } = input;
@@ -89,6 +97,7 @@ export function buildProject(team: Team, input: ProjectWrite, id: number): Proje
     ...data,
     status: 'IN_PROGRESS',
     declaration_accepted_at: accept_declaration ? now : null,
+    details_editable_until: detailsEditableUntil(),
     courses,
     created_at: now,
     updated_at: now,

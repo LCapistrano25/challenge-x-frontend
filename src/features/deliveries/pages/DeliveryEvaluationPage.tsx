@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import { useParams } from 'react-router-dom';
-import { isStructuredItem, formatDeadline, useProjectDeliverables } from '@/features/projects';
+import {
+  ProjectHistory,
+  formatDeadline,
+  isStructuredItem,
+  useProjectDeliverables,
+} from '@/features/projects';
 import { getApiError } from '@/shared/lib/api-error';
 import { usePageHeader } from '@/shared/lib/page-header';
 import {
@@ -254,6 +259,8 @@ export function DeliveryEvaluationPage() {
           </form>
         </div>
       )}
+
+      <ProjectHistory projectId={data.project.id} />
 
       <ConfirmDialog
         open={confirmPublish}

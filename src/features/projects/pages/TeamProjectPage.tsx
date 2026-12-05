@@ -12,6 +12,7 @@ import { usePageHeader } from '@/shared/lib/page-header';
 import { toTimelineSteps } from '@/shared/lib/stage-timeline';
 import { Alert, Button, ButtonLink, EmptyState, Spinner, Stepper } from '@/shared/ui';
 import { ProjectDetailFields } from '../components/ProjectDetailFields';
+import { ProjectHistory } from '../components/ProjectHistory';
 import { ProjectInfoCard } from '../components/ProjectInfoCard';
 import { ProjectSummaryCard } from '../components/ProjectSummaryCard';
 import { StageDeliveryList } from '../components/StageDeliveryList';
@@ -65,6 +66,7 @@ function LoadError({ what, onRetry }: { what: string; onRetry: () => void }) {
  * - GET /api/me/dashboard                    → equipe, papel e cronograma (PROPOSTO, P-23)
  * - GET /api/teams/{id}/project              → projeto (404 = ainda não cadastrado)
  * - GET /api/projects/{id}/deliverables      → etapas, campos, status e versões (RF31)
+ * - GET /api/projects/{id}/revisions         → histórico de alterações dos textos (RF30)
  * Propostas pendentes no back-end: descrição/orientação da etapa, parecer da orientação
  * (Aprovada / Ajustes solicitados) e Project.updated_by (ver api/README.md).
  */
@@ -191,6 +193,8 @@ function TeamProjectContent({ dashboard, team, project, isLeader }: TeamProjectC
           submitHref={active && isLeader ? submitDeliveryPath : undefined}
         />
       )}
+
+      <ProjectHistory projectId={project.id} />
 
       {timeline.length > 0 && (
         <section className={styles.card} aria-labelledby="edition-timeline-title">

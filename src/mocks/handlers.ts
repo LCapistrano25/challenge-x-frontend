@@ -65,6 +65,7 @@ import {
   SEEDED_PROJECT_ID,
   buildDeliverables,
   buildProjectTeam,
+  buildSeededRevisions,
   buildSeededProject,
 } from './fixtures/deliverables';
 import type {
@@ -74,6 +75,8 @@ import type {
   ProjectDetails,
   ProjectDetailsInput,
   StageDeliverable,
+  ProjectRevision,
+  ProjectTextField,
 } from '@/features/projects';
 import type { StageVideo } from '@/shared/types/api';
 import type { DeliverableSubmissionItem, EvaluationWrite } from '@/features/deliveries';
@@ -297,10 +300,30 @@ resetMyTeams();
 let teamProjects = new Map<number, Project>();
 // Projeto da equipe (task #13): entregas por etapa de cada projeto.
 let projectDeliverables = new Map<number, StageDeliverable[]>();
+let projectRevisions = new Map<number, ProjectRevision[]>();
+
+/** Como na API: o primeiro cadastro e salvar sem mudança não entram no histórico. */
+function recordRevision(before: Project, after: Project) {
+  if (!before.title && !before.summary) return;
+  const fields = ['title', 'summary', 'objective', ...Object.keys(EMPTY_DETAILS)];
+  const changes = (fields as ProjectTextField[])
+    .filter((field) => before[field] !== after[field])
+    .map((field) => ({ field, previous: before[field], current: after[field] }));
+  if (changes.length === 0) return;
+  const list = projectRevisions.get(after.id) ?? [];
+  const revision = {
+    id: nextId++,
+    edited_by: after.updated_by!,
+    created_at: after.updated_at,
+    changes,
+  };
+  projectRevisions.set(after.id, [revision, ...list]);
+}
 
 function resetProjects() {
   teamProjects = new Map([[PROJECT_TEAM_ID, buildSeededProject()]]);
   projectDeliverables = new Map([[SEEDED_PROJECT_ID, buildDeliverables({ seeded: true })]]);
+  projectRevisions = new Map([[SEEDED_PROJECT_ID, buildSeededRevisions()]]);
 }
 resetProjects();
 
@@ -1265,15 +1288,16 @@ export const handlers = [
   http.put('*/api/teams/:teamId/project/details', async ({ params, request }) => {
     const found = viewerTeam(params.teamId, { leader: true });
     if ('error' in found) return found.error;
-    const formation = buildStudentDashboard().stages.find(
-      (item) => item.stage.kind === 'FORMATION' && item.stage.phase_status === 'OPEN',
-    );
-    if (!formation) {
-      return apiError(409, 'formation_closed', 'O prazo de formação de equipes está encerrado.');
-    }
     const existing = teamProjects.get(found.team.id);
     if (!existing || !existing.challenge) {
       return apiError(409, 'challenge_not_selected', 'Selecione um desafio antes dos dados.');
+    }
+    if (!existing.details_editable_until) {
+      return apiError(
+        409,
+        'project_editing_closed',
+        'O prazo para editar o projeto está encerrado.',
+      );
     }
     const input = (await request.json()) as Partial<ProjectDetailsInput>;
     if (!input.title?.trim() || !input.summary?.trim()) {
@@ -1303,7 +1327,19 @@ export const handlers = [
       updated_by: { user_id: found.member.student.user_id, name: found.member.student.name },
     };
     teamProjects.set(found.team.id, project);
+    recordRevision(existing, project);
     return HttpResponse.json(project);
+  }),
+  // Histórico dos textos: integrantes, professores do curso e admin.
+  http.get('*/api/projects/:projectId/revisions', ({ params }) => {
+    const id = Number(params.projectId);
+    if (session?.role !== 'TEACHER' && session?.role !== 'ADMIN') {
+      const found = viewerProject(id);
+      if ('error' in found) {
+        return apiError(403, 'project_access_denied', 'Sem acesso a este projeto.');
+      }
+    }
+    return HttpResponse.json(projectRevisions.get(id) ?? []);
   }),
   http.put('*/api/teams/:teamId/project/category', async ({ params, request }) => {
     const found = viewerTeam(params.teamId, { leader: true });
