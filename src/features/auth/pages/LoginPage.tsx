@@ -169,8 +169,9 @@ export function LoginPage({ adminOnly = false }: LoginPageProps) {
         <section className={styles.card}>
           {/* Sem barra superior no login: a marca abre o cartão e leva ao início. */}
           <Link to="/" className={styles.brand}>
-            <img src="/logo.svg" alt="" width={20} height={20} />
-            Desafio X
+            Desafio
+            {/* Símbolo oficial no lugar do "X" digitado; o alt mantém o nome "Desafio X". */}
+            <img className={styles.brandMark} src="/logo.svg" alt="X" width={20} height={20} />
           </Link>
           <div className={styles.header}>
             {adminOnly ? (

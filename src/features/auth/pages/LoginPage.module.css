@@ -259,7 +259,8 @@
   display: inline-flex;
   align-self: flex-start;
   align-items: center;
-  gap: var(--spacing-2);
+  /* Só "Desafio" e o símbolo: o espaço de uma letra, como no título. */
+  gap: 0.22em;
   /* Margens automáticas: a marca vai ao topo, a ajuda ao pé, e o formulário fica no meio. */
   margin-bottom: auto;
   padding-bottom: 1.5rem;
@@ -268,6 +269,14 @@
   font-size: var(--font-size-body);
   font-weight: var(--font-weight-bold);
   letter-spacing: -0.02em;
+}
+
+/* "X" final da marca: o símbolo oficial no tamanho da letra, colado à palavra como no título. */
+.brandMark {
+  width: 1.15em;
+  height: 1.15em;
+  /* O desenho tem respiro lateral no viewBox (~0,09 do lado esquerdo). */
+  margin-left: -0.08em;
 }
 
 .help {
