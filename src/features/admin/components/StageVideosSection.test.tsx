@@ -158,6 +158,66 @@ describe('Vídeos de orientação da etapa (admin)', () => {
     expect((await http.get('/api/admin/stages/72')).data.videos).toEqual(saved);
   });
 
+  it('"Salvar etapa" com vídeo não salvo pede confirmação antes de descartar', async () => {
+    let patches = 0;
+    server.events.on('request:start', ({ request }) => {
+      if (request.method === 'PATCH') patches += 1;
+    });
+    const user = renderStage(72);
+    const videos = await section();
+    await user.click(videos.getByRole('button', { name: 'Adicionar vídeo' }));
+    fill('Título do vídeo 1 *', 'Rascunho');
+    fill('Nome *', 'Desenvolvimento da solução');
+
+    await user.click(screen.getByRole('button', { name: 'Salvar etapa' }));
+    let dialog = within(screen.getByRole('dialog', { name: 'Vídeos não salvos' }));
+    await user.click(dialog.getByRole('button', { name: 'Voltar aos vídeos' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Título do vídeo 1 *')).toHaveValue('Rascunho');
+    expect(patches).toBe(0);
+
+    await user.click(screen.getByRole('button', { name: 'Salvar etapa' }));
+    dialog = within(screen.getByRole('dialog', { name: 'Vídeos não salvos' }));
+    await user.click(dialog.getByRole('button', { name: 'Salvar etapa e descartar' }));
+    expect(await screen.findByText('Lista de etapas')).toBeInTheDocument();
+    expect(patches).toBe(1);
+  });
+
+  it('recusa da API sem índice marca só os links que mudaram', async () => {
+    await http.put('/api/admin/stages/31/videos', {
+      videos: [{ title: 'Canvas', url: 'https://exemplo.com/canvas' }],
+    });
+    server.use(
+      mswHttp.put('*/api/admin/stages/31/videos', () =>
+        HttpResponse.json(
+          {
+            error: {
+              code: 'validation_error',
+              message: 'Dados inválidos.',
+              details: { videos: ['Informe um link http ou https de até 500 caracteres.'] },
+            },
+          },
+          { status: 400 },
+        ),
+      ),
+    );
+    const user = renderStage(31);
+    const videos = await section();
+    await user.click(videos.getByRole('button', { name: 'Adicionar vídeo' }));
+    fill('Título do vídeo 2 *', 'Pitch');
+    fill('Link do vídeo 2 *', 'https://exemplo.com/pitch');
+    await user.click(videos.getByRole('button', { name: 'Salvar vídeos' }));
+
+    expect(
+      await videos.findByText('A API recusou a lista; confira este link.'),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Link do vídeo 2 *')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText('Link do vídeo 1 *')).not.toHaveAttribute('aria-invalid');
+    expect(
+      videos.getByText('Informe um link http ou https de até 500 caracteres.'),
+    ).toBeInTheDocument();
+  });
+
   it('edição encerrada: só consulta', async () => {
     const editions = (await http.get('/api/admin/editions')).data as { id: number }[];
     server.use(

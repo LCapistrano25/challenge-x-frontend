@@ -17,6 +17,31 @@ describe('validateStageVideos', () => {
     expect(Object.keys(rows)).toEqual(['2', '3', '4']);
   });
 
+  it('recusa os links que a API recusa, como domínio sem terminação', () => {
+    const refused = [
+      'http://semtld',
+      'http://a_b.com',
+      'http://-a.com',
+      'http://a.com:abc',
+      'http://999.999.999.999',
+      'http://[zz]/',
+      'http://exemplo.com/com espaço',
+    ];
+    const rows = validateStageVideos(refused.map((url) => ({ title: 'Vídeo', url })));
+    expect(Object.keys(rows)).toHaveLength(refused.length);
+  });
+
+  it('aceita localhost, IP, porta, usuário e domínio acentuado', () => {
+    const accepted = [
+      'http://localhost:8000/a',
+      'http://192.168.0.1',
+      'http://[::1]:80/',
+      'https://user:senha@exemplo.com.br?x=1#y',
+      'https://educação.com.br/vídeo',
+    ];
+    expect(validateStageVideos(accepted.map((url) => ({ title: 'Vídeo', url })))).toEqual({});
+  });
+
   it('limita título e link', () => {
     const rows = validateStageVideos([
       { title: 't'.repeat(151), url: `https://x.com/${'a'.repeat(500)}` },

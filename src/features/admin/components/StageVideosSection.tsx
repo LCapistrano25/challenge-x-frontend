@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Button, TextField, notify } from '@/shared/ui';
 import type { StageVideo } from '@/shared/types/api';
 import { useSetStageVideos } from '../hooks/useEvaluationSetup';
@@ -7,6 +7,7 @@ import {
   STAGE_VIDEOS_LIMIT,
   STAGE_VIDEO_TITLE_LIMIT,
   STAGE_VIDEO_URL_LIMIT,
+  flagRefusedLinks,
   stageVideoApiErrors,
   trimStageVideos,
   validateStageVideos,
@@ -20,7 +21,16 @@ import styles from './setup/Setup.module.css';
  * Vídeos de orientação da etapa, com salvamento próprio (PUT /api/admin/stages/{id}/videos): a
  * lista continua editável depois da publicação, quando o resto da etapa já está travado.
  */
-export function StageVideosSection({ stage, closed }: { stage: Stage; closed: boolean }) {
+export function StageVideosSection({
+  stage,
+  closed,
+  onUnsavedChange,
+}: {
+  stage: Stage;
+  closed: boolean;
+  /** A página avisa antes de sair com vídeo não salvo. */
+  onUnsavedChange: (unsaved: boolean) => void;
+}) {
   const save = useSetStageVideos(stage.id);
   // null = sem alterações locais: a lista vem do servidor.
   const [draft, setDraft] = useState<StageVideo[] | null>(null);
@@ -28,6 +38,8 @@ export function StageVideosSection({ stage, closed }: { stage: Stage; closed: bo
   const videos = draft ?? stage.videos;
   const dirty = draft !== null && JSON.stringify(draft) !== JSON.stringify(stage.videos);
   const full = videos.length >= STAGE_VIDEOS_LIMIT;
+
+  useEffect(() => onUnsavedChange(dirty), [dirty, onUnsavedChange]);
 
   function change(next: StageVideo[]) {
     setDraft(next);
@@ -49,13 +61,13 @@ export function StageVideosSection({ stage, closed }: { stage: Stage; closed: bo
         setDraft(null);
         notify.success('Vídeos de orientação salvos.');
       },
-      onError: (error) =>
-        setErrors(
-          stageVideoApiErrors(error) ?? {
-            rows: {},
-            general: describeSetupError(error, 'Não foi possível salvar os vídeos.'),
-          },
-        ),
+      onError: (error) => {
+        const found = stageVideoApiErrors(error) ?? {
+          rows: {},
+          general: describeSetupError(error, 'Não foi possível salvar os vídeos.'),
+        };
+        setErrors(flagRefusedLinks(found, payload, stage.videos));
+      },
     });
   }
 
