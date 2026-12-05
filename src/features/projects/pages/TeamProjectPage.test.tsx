@@ -1,4 +1,6 @@
 import { http as mswHttp, HttpResponse } from 'msw';
+import { buildSeededProject } from '@/mocks/fixtures/deliverables';
+import { EMPTY_DETAILS } from '@/mocks/fixtures/project';
 import { server } from '@/mocks/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
@@ -138,6 +140,53 @@ describe('TeamProjectPage — líder', () => {
     expect(dialog.getByText('Versão 2')).toBeInTheDocument();
     expect(dialog.getByText('Versão 1')).toBeInTheDocument();
     expect(dialog.getByText(/Enviada por João Silva/)).toBeInTheDocument();
+  });
+});
+
+describe('TeamProjectPage — detalhes do projeto', () => {
+  beforeEach(() => signIn('lider.projeto@exemplo.com'));
+
+  const serveProject = (data: object) =>
+    server.use(
+      mswHttp.get('*/api/teams/:teamId/project', () =>
+        HttpResponse.json({ ...buildSeededProject(), objective: '', ...EMPTY_DETAILS, ...data }),
+      ),
+    );
+
+  it('mostra só os campos preenchidos, com o link em outra aba', async () => {
+    serveProject({
+      problem: 'Falta de água.\nEm dois blocos.',
+      reference_url: 'https://example.com/repo',
+    });
+    renderPage();
+
+    const details = within(await screen.findByRole('region', { name: 'Detalhes do projeto' }));
+    expect(details.getByText('Problema identificado')).toBeInTheDocument();
+    expect(details.getByText(/Falta de água/)).toHaveTextContent('Em dois blocos.');
+    const link = details.getByRole('link', { name: 'https://example.com/repo' });
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(details.queryByText('Local de aplicação')).not.toBeInTheDocument();
+    expect(details.queryByText('Objetivo geral')).not.toBeInTheDocument();
+  });
+
+  it('não transforma em link o endereço que não é http ou https', async () => {
+    serveProject({ reference_url: 'javascript:alert(1)' });
+    renderPage();
+
+    const details = within(await screen.findByRole('region', { name: 'Detalhes do projeto' }));
+    expect(details.getByText('javascript:alert(1)')).toBeInTheDocument();
+    expect(details.queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('sem nada preenchido, não mostra a seção', async () => {
+    serveProject({ location: '   ' });
+    renderPage();
+
+    expect(
+      await screen.findByRole('listitem', { name: 'Protótipo e validação' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Detalhes do projeto' })).not.toBeInTheDocument();
   });
 });
 
