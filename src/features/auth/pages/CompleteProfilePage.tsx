@@ -17,6 +17,7 @@ import {
   getProfileErrorMessage,
   isTeacherProfileExistsError,
 } from '../api/profile.api';
+import { LogoutButton } from '../components/LogoutButton';
 import { TermsLabel } from '../components/TermsLabel';
 import {
   toStudentPayload,
@@ -84,6 +85,7 @@ export function CompleteProfilePage() {
         ) : (
           <StudentForm courseOptions={courseOptions} courses={coursesQuery.data} />
         ))}
+      <LogoutButton />
     </section>
   );
 }

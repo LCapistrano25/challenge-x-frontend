@@ -5,7 +5,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { routes } from '@/app/router/routes';
 import { server } from '@/mocks/server';
 import { AuthProvider } from '@/features/auth';
-import { login, simulateMicrosoftLogin } from '../api/auth.api';
+import { fetchCurrentUser, login, simulateMicrosoftLogin } from '../api/auth.api';
 
 /** Abre a sessão como o produto real faria: Microsoft para aluno/professor, senha para o resto. */
 async function renderAs(email: string, path = '/cadastro') {
@@ -296,4 +296,18 @@ describe('guards do primeiro acesso', () => {
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
   });
+});
+
+describe('sair no primeiro acesso', () => {
+  it.each(['novo.aluno@exemplo.com', 'novo.professor@exemplo.com'])(
+    '%s encerra a sessão sem concluir o cadastro',
+    async (email) => {
+      const router = await renderAs(email);
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Sair' }));
+
+      await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
+      expect(await fetchCurrentUser()).toBeNull();
+    },
+  );
 });

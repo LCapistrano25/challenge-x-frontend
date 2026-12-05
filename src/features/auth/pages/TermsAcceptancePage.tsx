@@ -2,6 +2,7 @@ import { useRef, useState, type SyntheticEvent } from 'react';
 import { getFieldErrors } from '@/shared/lib/api-error';
 import { Button, Checkbox } from '@/shared/ui';
 import { acceptTerms, getProfileErrorMessage } from '../api/profile.api';
+import { LogoutButton } from '../components/LogoutButton';
 import { TermsLabel } from '../components/TermsLabel';
 import { TERMS_ERROR } from '../profile-validation';
 import { useAuth } from '../useAuth';
@@ -70,6 +71,7 @@ export function TermsAcceptancePage() {
           {submitting ? 'Salvando…' : 'Aceitar e continuar'}
         </Button>
       </form>
+      <LogoutButton />
     </section>
   );
 }

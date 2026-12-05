@@ -34,6 +34,12 @@
   gap: var(--spacing-4);
 }
 
+.logout {
+  display: grid;
+  gap: var(--spacing-2);
+  margin-top: var(--spacing-3);
+}
+
 .acceptance {
   margin-top: var(--spacing-5);
 }

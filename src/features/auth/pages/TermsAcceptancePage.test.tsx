@@ -5,7 +5,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { routes } from '@/app/router/routes';
 import { server } from '@/mocks/server';
 import { AuthProvider } from '@/features/auth';
-import { login, simulateMicrosoftLogin } from '../api/auth.api';
+import { fetchCurrentUser, login, simulateMicrosoftLogin } from '../api/auth.api';
 
 const PENDING = 'aceite.pendente@exemplo.com';
 
@@ -230,5 +230,39 @@ describe('aceite dos termos', () => {
     const router = open('/aceite');
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
+  });
+});
+
+describe('sair sem aceitar', () => {
+  it('encerra a sessão e leva ao login, sem enviar o aceite', async () => {
+    const sent = vi.fn();
+    server.use(
+      http.post('*/api/auth/terms-acceptance', () => {
+        sent();
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    await simulateMicrosoftLogin(PENDING);
+    const router = open('/aceite');
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Sair' }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
+    expect(await fetchCurrentUser()).toBeNull();
+    expect(sent).not.toHaveBeenCalled();
+  });
+
+  it('avisa quando não consegue sair e continua na tela', async () => {
+    server.use(http.post('*/api/auth/logout', () => new HttpResponse(null, { status: 500 })));
+    await simulateMicrosoftLogin(PENDING);
+    const router = open('/aceite');
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Sair' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Não foi possível sair. Tente novamente.',
+    );
+    expect(router.state.location.pathname).toBe('/aceite');
+    expect(screen.getByRole('button', { name: 'Sair' })).toBeEnabled();
   });
 });
