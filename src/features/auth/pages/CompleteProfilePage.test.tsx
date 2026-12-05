@@ -126,6 +126,7 @@ describe('primeiro acesso do aluno', () => {
       registration_number: '2026001234',
       course_id: 1,
       term: 4,
+      accepted_terms_version: '1',
     });
   });
 
@@ -199,7 +200,7 @@ describe('primeiro acesso do professor', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/professor'), {
       timeout: 5000,
     });
-    expect(body).toEqual({ course_ids: [1, 4] });
+    expect(body).toEqual({ course_ids: [1, 4], accepted_terms_version: '1' });
   });
 
   it('redireciona para a home do professor em 409 teacher_profile_exists', async () => {

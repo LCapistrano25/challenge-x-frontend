@@ -10,13 +10,23 @@ type SessionBody = Omit<User, 'id'> & {
   user_id?: number;
   /** Sempre presente no back (SessionResponse, #368); o mock devolve `profileComplete`. */
   profile_completed?: boolean;
+  terms_version?: string;
+  terms_pending?: boolean;
 };
 
-function toUser({ user_id, profile_completed, ...rest }: SessionBody): User {
+function toUser({
+  user_id,
+  profile_completed,
+  terms_version,
+  terms_pending,
+  ...rest
+}: SessionBody): User {
   const user = { ...rest, id: String(rest.id ?? user_id) } as User;
   // O backend usa EXTERNAL_REVIEWER nos models e o frontend usa EXTERNAL_EVALUATOR nas rotas.
   if ((rest.role as string) === 'EXTERNAL_REVIEWER') user.role = 'EXTERNAL_EVALUATOR';
   if (profile_completed !== undefined) user.profileComplete = profile_completed;
+  if (terms_version !== undefined) user.termsVersion = terms_version;
+  if (terms_pending !== undefined) user.termsPending = terms_pending;
   return user;
 }
 

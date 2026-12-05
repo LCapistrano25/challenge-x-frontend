@@ -24,10 +24,12 @@ export async function completeProfile(
       registration_number: input.registration,
       course_id: Number(input.courseId),
       term: input.period,
+      accepted_terms_version: currentUser?.termsVersion,
     });
   } else {
     await http.post('/api/auth/teachers', {
       course_ids: input.courseIds.map(Number),
+      accepted_terms_version: currentUser?.termsVersion,
     });
   }
 
@@ -37,6 +39,11 @@ export async function completeProfile(
   const user = await fetchCurrentUser();
   if (!user) throw new Error('Sessão expirada ao concluir o cadastro.');
   return { ...user, profileComplete: true };
+}
+
+/** POST /api/auth/terms-acceptance: aceite de quem já tem perfil (#418). */
+export async function acceptTerms(version: string): Promise<void> {
+  await http.post('/api/auth/terms-acceptance', { accepted_terms_version: version });
 }
 
 export function isTeacherProfileExistsError(error: unknown): boolean {

@@ -34,6 +34,10 @@
   gap: var(--spacing-4);
 }
 
+.acceptance {
+  margin-top: var(--spacing-5);
+}
+
 .terms a {
   color: var(--color-primary);
 }

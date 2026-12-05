@@ -12,6 +12,10 @@ export type User = {
    * `false` até aluno ou professor concluir o primeiro acesso. Opcional só por causa do mock.
    */
   profileComplete?: boolean;
+  /** `terms_version` da sessão: versão atual dos Termos e da Privacidade (#418). */
+  termsVersion?: string;
+  /** `terms_pending`: aluno ou professor com perfil e sem aceite da versão atual. */
+  termsPending?: boolean;
 };
 
 export type LoginInput = { email: string; password: string };
