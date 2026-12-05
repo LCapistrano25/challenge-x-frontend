@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useQueries, type UseQueryResult } from '@tanstack/react-query';
 import { usePageHeader } from '@/shared/lib/page-header';
 import {
@@ -26,6 +26,10 @@ import {
 } from '../hooks/usePublicPanel';
 import type { EditionSummary } from '@/shared/types/api';
 import type { Winner } from '../types';
+import { PublicPageHero } from '../landing/PublicPageHero';
+import { PublicProjectCard } from '../landing/PublicProjectCard';
+import { usePublicSite } from '@/shared/lib/public-site';
+import site from '../landing/Landing.module.css';
 import styles from './HistoricArchive.module.css';
 
 const PAGE_SIZE = 100;
@@ -55,6 +59,7 @@ const editionName = (edition: EditionSummary) =>
  */
 export function HistoricArchivePage() {
   usePageHeader('Acervo Histórico', 'Galeria de vencedores e projetos das edições do Desafio X.');
+  const publicSite = usePublicSite();
 
   const editionsQuery = useClosedEditions();
   const editions = useMemo(
@@ -77,54 +82,69 @@ export function HistoricArchivePage() {
     })),
   });
 
-  if (editionsQuery.isLoading) {
-    return (
-      <div className={`page-flush ${styles.page}`}>
-        <Spinner label="Carregando o acervo…" />
-      </div>
+  // Visitante: faixa de abertura da landing + conteúdo centralizado; logado: moldura do perfil.
+  const frame = (content: ReactNode) =>
+    publicSite ? (
+      <>
+        <PublicPageHero
+          eyebrow="Acervo do Desafio X"
+          title="Acervo e vencedores"
+          lead="Reveja o pódio de cada categoria e os projetos das edições anteriores do Desafio X."
+        >
+          {editions.length > 0 && (
+            <span className={site.heroChip}>
+              {editions.length} {editions.length === 1 ? 'edição encerrada' : 'edições encerradas'}
+            </span>
+          )}
+        </PublicPageHero>
+        <div className={`${styles.page} ${site.pageBody}`}>{content}</div>
+      </>
+    ) : (
+      <div className={`page-flush ${styles.page}`}>{content}</div>
     );
+
+  if (editionsQuery.isLoading) {
+    return frame(<Spinner label="Carregando o acervo…" />);
   }
 
   if (editionsQuery.isError) {
-    return (
-      <div className={`page-flush ${styles.page}`}>
-        <Alert
-          tone="danger"
-          title="Não foi possível carregar o acervo"
-          action={
-            <Button size="small" variant="secondary" onClick={() => void editionsQuery.refetch()}>
-              Tentar de novo
-            </Button>
-          }
-        >
-          Verifique sua conexão e tente novamente.
-        </Alert>
-      </div>
+    return frame(
+      <Alert
+        tone="danger"
+        title="Não foi possível carregar o acervo"
+        action={
+          <Button size="small" variant="secondary" onClick={() => void editionsQuery.refetch()}>
+            Tentar de novo
+          </Button>
+        }
+      >
+        Verifique sua conexão e tente novamente.
+      </Alert>,
     );
   }
 
   if (editions.length === 0 && !currentEdition) {
-    return (
-      <div className={`page-flush ${styles.page}`}>
-        <EmptyState
-          title="Ainda não há edições no acervo"
-          description="Quando uma edição for concluída e homologada, os vencedores e projetos aparecerão aqui."
-        />
-      </div>
+    return frame(
+      <EmptyState
+        title="Ainda não há edições no acervo"
+        description="Quando uma edição for concluída e homologada, os vencedores e projetos aparecerão aqui."
+      />,
     );
   }
 
-  return (
-    <div className={`page-flush ${styles.page}`}>
-      <section className={styles.hero}>
-        <Badge tone="brand" shape="pill">
-          Acervo do Desafio X
-        </Badge>
-        <h2 className={styles.heroTitle}>Acervo Histórico</h2>
-        <p className={styles.heroSubtitle}>
-          Reveja a galeria de vencedores e os projetos das edições anteriores do Desafio X.
-        </p>
-      </section>
+  return frame(
+    <>
+      {!publicSite && (
+        <section className={styles.hero}>
+          <Badge tone="brand" shape="pill">
+            Acervo do Desafio X
+          </Badge>
+          <h2 className={styles.heroTitle}>Acervo Histórico</h2>
+          <p className={styles.heroSubtitle}>
+            Reveja a galeria de vencedores e os projetos das edições anteriores do Desafio X.
+          </p>
+        </section>
+      )}
 
       <Tabs defaultValue="vencedores">
         <TabsList aria-label="Seções do acervo">
@@ -167,7 +187,7 @@ export function HistoricArchivePage() {
           <PastProjects editions={editions} />
         </TabsContent>
       </Tabs>
-    </div>
+    </>,
   );
 }
 
@@ -219,6 +239,7 @@ function EditionPodium({
   edition: EditionSummary;
   query: UseQueryResult<Winner[]> | undefined;
 }) {
+  const publicSite = usePublicSite();
   const winners = [...(query?.data ?? [])].sort((a, b) => a.award - b.award);
   const loading = query?.isLoading ?? true;
   return (
@@ -239,7 +260,7 @@ function EditionPodium({
         byCategory(winners).map(({ category, places }) => (
           <div key={category.id} className={styles.category}>
             <p className={styles.categoryTitle}>{category.name}</p>
-            <ol className={styles.podium} aria-label={category.name}>
+            <ol className={publicSite ? site.publicGrid : styles.podium} aria-label={category.name}>
               {places.map((winner) => (
                 <li key={winner.project.id} className={PLACE_CLASS[winner.award]}>
                   <WinnerCard winner={winner} />
@@ -255,6 +276,16 @@ function EditionPodium({
 
 function WinnerCard({ winner }: { winner: Winner }) {
   const { project, award: place, category } = winner;
+  const publicSite = usePublicSite();
+  if (publicSite) {
+    return (
+      <PublicProjectCard
+        project={project}
+        href={`/projetos/${project.id}?from=/acervo`}
+        badge={place === 1 ? `1º · ${AWARD_LABEL[1]}` : AWARD_LABEL[place]}
+      />
+    );
+  }
   return (
     <article className={styles.winner}>
       <div className={styles.medalRow}>
@@ -288,6 +319,7 @@ function PastProjects({
 }: {
   editions: { edition: EditionSummary; closed_at: string | null }[];
 }) {
+  const publicSite = usePublicSite();
   const [selected, setSelected] = useState<number | null>(null);
   const editionId = selected ?? editions[0]?.edition.id ?? null;
   const currentEdition = editions.find((item) => item.edition.id === editionId)?.edition ?? null;
@@ -411,10 +443,17 @@ function PastProjects({
       {projectsQuery.isLoading ? (
         <Spinner label="Carregando os projetos…" />
       ) : visible.length > 0 ? (
-        <ul className={styles.grid}>
+        <ul className={publicSite ? site.publicGrid : styles.grid}>
           {visible.map((project) => (
             <li key={project.id}>
-              <ProjectCard project={project} href={`/projetos/${project.id}?from=/acervo`} />
+              {publicSite ? (
+                <PublicProjectCard
+                  project={project}
+                  href={`/projetos/${project.id}?from=/acervo`}
+                />
+              ) : (
+                <ProjectCard project={project} href={`/projetos/${project.id}?from=/acervo`} />
+              )}
             </li>
           ))}
         </ul>

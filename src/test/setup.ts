@@ -12,6 +12,21 @@ vi.setConfig({ testTimeout: 20_000 });
 // O jsdom não implementa a rolagem; a ScrollRestoration do React Router chama window.scrollTo.
 window.scrollTo = () => {};
 
+// O jsdom não tem IntersectionObserver; as entradas ao rolar da landing (Motion) dependem dele.
+if (typeof window.IntersectionObserver === 'undefined') {
+  window.IntersectionObserver = class {
+    readonly root = null;
+    readonly rootMargin = '0px';
+    readonly thresholds = [0];
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+    takeRecords() {
+      return [];
+    }
+  } as unknown as typeof IntersectionObserver;
+}
+
 // Upload nos testes: o Request do ambiente jsdom do Vitest converte cada File do FormData em
 // Blob sem nome (o servidor recebe "blob" em vez de "entrega.pdf"). Aqui o FormData é refeito
 // com File do Node, preservando nome e tipo, como faz o navegador.
