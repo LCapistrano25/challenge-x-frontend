@@ -1274,8 +1274,12 @@ export const handlers = [
     if (TAKEN_PROJECT_TITLES.some((taken) => normalize(taken) === normalizedTitle)) {
       return apiError(409, 'project_title_taken', 'Já existe projeto com título equivalente.');
     }
+    if (!existing.declaration_accepted_at && input.accept_declaration !== true) {
+      return validationError({ accept_declaration: ['Aceite a declaração para salvar.'] });
+    }
     const project: Project = {
       ...existing,
+      declaration_accepted_at: existing.declaration_accepted_at ?? new Date().toISOString(),
       title: input.title.trim(),
       summary: input.summary.trim(),
       objective: (input.objective ?? '').trim(),

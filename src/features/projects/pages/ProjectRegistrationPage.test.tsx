@@ -139,7 +139,7 @@ describe('ProjectRegistrationPage — líder', () => {
     expect(form.getByText('Informe o título do projeto.')).toBeInTheDocument();
     expect(form.getByText('Escreva o resumo da proposta.')).toBeInTheDocument();
     expect(form.getByText('Selecione o eixo temático.')).toBeInTheDocument();
-    expect(form.getByText('Confirme a declaração para cadastrar o projeto.')).toBeInTheDocument();
+    expect(form.getByText('Confirme a declaração para salvar o projeto.')).toBeInTheDocument();
     expect(form.getByLabelText('Objetivo de Desenvolvimento Sustentável *')).toHaveFocus();
     expect(screen.queryByText('Tela do projeto')).not.toBeInTheDocument();
   });
@@ -204,8 +204,13 @@ describe('ProjectRegistrationPage — líder', () => {
       category: { id: 1, name: 'Tecnologia e sustentabilidade' },
       objective: 'Ampliar o comércio local.',
       problem: 'Poucos canais.',
+      declaration_accepted_at: expect.any(String),
     });
-    expect(sent).toMatchObject({ problem: 'Poucos canais.', reference_url: '' });
+    expect(sent).toMatchObject({
+      problem: 'Poucos canais.',
+      reference_url: '',
+      accept_declaration: true,
+    });
   });
 
   it('editar e salvar sem mexer nos campos descritivos reenvia os 7 salvos', async () => {
@@ -223,6 +228,7 @@ describe('ProjectRegistrationPage — líder', () => {
     await http.put('/api/teams/12/project/details', {
       title: 'AgroConecta',
       summary: 'Resumo',
+      accept_declaration: true,
       ...details,
     });
     await http.put('/api/teams/12/project/category', { category_id: 1 });
@@ -235,11 +241,66 @@ describe('ProjectRegistrationPage — líder', () => {
     renderPage('/academico/projeto/novo?editar=1');
     const form = await findForm();
 
-    await user.click(form.getByRole('checkbox', { name: /Declaro que os integrantes/ }));
+    // Declaração já registrada: a caixa não volta e salvar não pede nada.
+    expect(form.queryByRole('checkbox', { name: /Declaro que os integrantes/ })).toBeNull();
     await user.click(form.getByRole('button', { name: 'Salvar alterações' }));
 
     expect(await screen.findByText('Tela do projeto')).toBeInTheDocument();
     expect(sent).toMatchObject(details);
+    expect(sent).not.toHaveProperty('accept_declaration');
+  });
+
+  it('projeto já cadastrado sem declaração pede a caixa na edição', async () => {
+    const user = userEvent.setup({ delay: null });
+    await signIn('lider.projeto@exemplo.com');
+    let sent: unknown;
+    server.use(
+      mockHttp.put('*/api/teams/:teamId/project/details', async ({ request }) => {
+        sent = await request.clone().json();
+      }),
+    );
+    renderPage('/academico/projeto/novo?editar=1');
+    const form = await findForm();
+    const declaration = form.getByRole('checkbox', { name: /Declaro que os integrantes/ });
+
+    await user.click(form.getByRole('button', { name: 'Salvar alterações' }));
+    expect(declaration).toHaveAccessibleDescription('Confirme a declaração para salvar o projeto.');
+    expect(declaration).toHaveFocus();
+    expect(sent).toBeUndefined();
+
+    await user.click(declaration);
+    await user.click(form.getByRole('button', { name: 'Salvar alterações' }));
+
+    expect(await screen.findByText('Tela do projeto')).toBeInTheDocument();
+    expect(sent).toMatchObject({ accept_declaration: true });
+  });
+
+  it('mostra na caixa o erro da API sobre a declaração', async () => {
+    const user = userEvent.setup({ delay: null });
+    server.use(
+      mockHttp.put('*/api/teams/12/project/details', () =>
+        HttpResponse.json(
+          {
+            error: {
+              code: 'validation_error',
+              message: 'Dados inválidos.',
+              details: { accept_declaration: ['Aceite a declaração para salvar.'] },
+            },
+          },
+          { status: 400 },
+        ),
+      ),
+    );
+    renderPage();
+    await findForm();
+
+    await fillRequired(user);
+    await user.click(screen.getByRole('button', { name: 'Cadastrar projeto' }));
+
+    const declaration = screen.getByRole('checkbox', { name: /Declaro que os integrantes/ });
+    expect(await screen.findByText('Aceite a declaração para salvar.')).toBeInTheDocument();
+    expect(declaration).toHaveAccessibleDescription('Aceite a declaração para salvar.');
+    expect(declaration).toHaveFocus();
   });
 
   it('mostra abaixo do campo o e-mail e o link que a API recusa', async () => {
@@ -322,6 +383,7 @@ describe('ProjectRegistrationPage — líder', () => {
       title: 'AgroConecta',
       summary: 'Resumo',
       objective: 'Objetivo',
+      accept_declaration: true,
     });
     await http.put('/api/teams/12/project/category', { category_id: 1 });
     renderPage();

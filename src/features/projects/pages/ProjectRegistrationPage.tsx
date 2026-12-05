@@ -229,6 +229,7 @@ function RegistrationContent({ team, formation, project }: RegistrationContentPr
                 options.data,
               )}
               hasProject={Boolean(project)}
+              declarationRegistered={Boolean(project?.declaration_accepted_at)}
               mode={project && !isProjectIncomplete(project) ? 'edit' : 'register'}
               disabled={closed || upcoming}
               onRegistered={() => navigate(TEAM_PROJECT_PATH)}

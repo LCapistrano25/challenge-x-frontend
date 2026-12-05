@@ -30,6 +30,8 @@ export interface ProjectFormProps {
   initialValues: ProjectFormValues;
   /** Indica se o projeto já existe no backend (passo 1 concluído). */
   hasProject?: boolean;
+  /** A declaração já está registrada: a caixa não aparece nem é pedida de novo. */
+  declarationRegistered?: boolean;
   /** Bloqueia o preenchimento (ex.: prazo de cadastro encerrado). */
   disabled?: boolean;
   onRegistered: (project: Project) => void;
@@ -185,6 +187,7 @@ export function ProjectForm({
   options,
   initialValues,
   hasProject = false,
+  declarationRegistered = false,
   disabled = false,
   onRegistered,
   onFormationClosed,
@@ -241,7 +244,7 @@ export function ProjectForm({
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (locked) return;
-    const found = validateProjectForm(values);
+    const found = validateProjectForm(values, declarationRegistered);
     if (Object.keys(found).length > 0) {
       showErrors(found);
       return;
@@ -424,14 +427,16 @@ ${selected.description}`
             divulgado.
           </p>
 
-          <Checkbox
-            id={fieldId('accepted')}
-            className={styles.declaration}
-            label="Declaro que os integrantes revisaram a proposta e estão de acordo com o regulamento e com o uso acadêmico dos dados do projeto."
-            checked={values.accepted}
-            onChange={(event) => update('accepted', event.target.checked)}
-            error={errors.accepted}
-          />
+          {!declarationRegistered && (
+            <Checkbox
+              id={fieldId('accepted')}
+              className={styles.declaration}
+              label="Declaro que os integrantes revisaram a proposta e estão de acordo com o regulamento e com o uso acadêmico dos dados do projeto."
+              checked={values.accepted}
+              onChange={(event) => update('accepted', event.target.checked)}
+              error={errors.accepted}
+            />
+          )}
 
           <div className={styles.actions}>
             <p className={styles.caption} aria-live="polite">

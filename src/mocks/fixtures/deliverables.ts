@@ -94,6 +94,8 @@ export function buildSeededProject(): Project {
     advisor_name: 'Profa. Carla Mendes',
     advisor_email: 'carla.mendes@universidade.edu.br',
     reference_url: '',
+    // Cadastrado antes da declaração ser gravada (#418): a edição pede a caixa.
+    declaration_accepted_at: null,
     created_at: brasilia(-40, 10, 0),
     updated_at: brasilia(-3, 15, 10),
     updated_by: { user_id: leader.user_id, name: leader.name },
