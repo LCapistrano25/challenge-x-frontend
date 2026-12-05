@@ -54,24 +54,58 @@
   font-size: var(--font-size-caption);
 }
 
-/* ---- Variante com foto de fundo (primeiro acesso) ----
-   public/images/auth-bg.webp, 1920 × 1280 (paisagem, como a original) e ~180 KB: a foto original (12 MB) atrasava o login.
-   Enquanto ela carrega, aparece o gradiente de baixo. */
-.photo .content {
-  /* O rodapé sobe 3,5rem sobre o conteúdo: sem essa folga, ele cobria o fim do cartão em janelas baixas. */
-  padding-bottom: calc(var(--spacing-6) + 3.5rem);
+/* ---- Variante de destaque (login e primeiro acesso) ----
+   Substitui a foto por uma composição só em CSS, nas cores da marca: luz azul
+   atrás do cartão (combina com o filete de luz do login), dois halos nas
+   pontas e uma grade de pontos que some nas bordas. Não baixa imagem. */
+.photo {
+  position: relative;
+  isolation: isolate;
   background:
-    linear-gradient(rgb(255 255 255 / 0.12), rgb(255 255 255 / 0.12)),
-    url('/images/auth-bg.webp') center / cover no-repeat,
-    linear-gradient(135deg, var(--color-primary-soft), var(--color-bg-primary));
+    radial-gradient(
+      40rem 24rem at 50% 30%,
+      color-mix(in srgb, var(--color-primary) 22%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      36rem 28rem at 0% 0%,
+      color-mix(in srgb, var(--color-primary) 16%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      40rem 30rem at 100% 100%,
+      color-mix(in srgb, var(--color-nav-active) 20%, transparent),
+      transparent 70%
+    ),
+    linear-gradient(180deg, var(--color-bg-primary), var(--color-primary-soft));
+}
+
+/* Grade de pontos: textura discreta, mais visível no centro. */
+.photo::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--color-primary) 32%, transparent) 1px,
+    transparent 1.5px
+  );
+  background-size: 1.5rem 1.5rem;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 45%, black 20%, transparent 80%);
+  pointer-events: none;
+}
+
+.photo .header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  border-bottom-color: color-mix(in srgb, var(--color-border) 70%, transparent);
+  background: color-mix(in srgb, var(--color-bg-secondary) 78%, transparent);
+  backdrop-filter: blur(12px);
 }
 
 .photo .footer {
-  background: linear-gradient(transparent, rgb(255 255 255 / 0.85));
-  color: var(--color-text-primary);
-  margin-top: -3.5rem;
-  padding-top: 2rem;
-  position: relative;
+  border-top: 1px solid color-mix(in srgb, var(--color-border) 60%, transparent);
 }
 
 @media (max-width: 48rem) {
