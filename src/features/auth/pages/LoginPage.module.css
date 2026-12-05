@@ -5,10 +5,11 @@
  */
 .shell {
   display: grid;
-  grid-template-columns: minmax(0, 27rem) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 30rem) minmax(0, 1fr);
   gap: 0.5rem;
-  width: min(100% - 2rem, 64rem);
-  min-height: min(40rem, 100%);
+  /* Sem barra superior, a moldura ocupa quase toda a área útil da janela. */
+  width: min(100%, 80rem);
+  min-height: min(48rem, calc(100dvh - 5rem));
   padding: 0.5rem;
   border: 1px solid color-mix(in srgb, var(--color-bg-secondary) 70%, var(--color-border));
   border-radius: calc(var(--radius-xl) + 0.5rem);
@@ -37,7 +38,7 @@
 @media (max-width: 56rem) {
   .shell {
     grid-template-columns: minmax(0, 1fr);
-    width: min(100% - 2rem, 30rem);
+    width: min(100%, 30rem);
     min-height: 0;
   }
 
@@ -50,7 +51,7 @@
 
 @media (max-width: 30rem) {
   .shell {
-    width: calc(100% - 1rem);
+    width: 100%;
     padding: 0.375rem;
   }
 
@@ -250,6 +251,46 @@
   color: var(--color-text-secondary);
   font-size: var(--font-size-small);
   text-align: left;
+}
+
+/* ---- Marca (abre o cartão) e ajuda (fecha o cartão), vindas da antiga barra superior ---- */
+.brand {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: var(--spacing-2);
+  /* Margens automáticas: a marca vai ao topo, a ajuda ao pé, e o formulário fica no meio. */
+  margin-bottom: auto;
+  padding-bottom: 2rem;
+  color: var(--color-text-primary);
+  font-family: var(--font-family-brand);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: -0.02em;
+}
+
+.help {
+  display: inline-flex;
+  align-self: center;
+  align-items: center;
+  gap: var(--spacing-2);
+  min-height: 2.75rem;
+  margin-top: auto;
+  padding-top: 1rem;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  transition: color var(--transition-fast);
+}
+
+.help:hover {
+  color: var(--color-primary);
+}
+
+.brand:focus-visible,
+.help:focus-visible {
+  border-radius: var(--radius-sm);
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
 }
 
 /* ---- Linha "Lembrar de mim" + troca de acesso (aluno/professor x avaliador) ---- */

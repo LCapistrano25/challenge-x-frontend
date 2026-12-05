@@ -1,8 +1,8 @@
 import { useId, useRef, useState, type SyntheticEvent } from 'react';
-import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { env } from '@/shared/config/env';
 import { redirectTo } from '@/shared/lib/redirect';
-import { Button, Input } from '@/shared/ui';
+import { Button, IconHelp, Input } from '@/shared/ui';
 import {
   getLoginErrorMessage,
   getMicrosoftLoginUrl,
@@ -167,6 +167,11 @@ export function LoginPage({ adminOnly = false }: LoginPageProps) {
       {/* Moldura dividida: cartão de login à esquerda, arte decorativa à direita. */}
       <div ref={shellRef} className={styles.shell}>
         <section className={styles.card}>
+          {/* Sem barra superior no login: a marca abre o cartão e leva ao início. */}
+          <Link to="/" className={styles.brand}>
+            <img src="/logo.svg" alt="" width={20} height={20} />
+            Desafio X
+          </Link>
           <div className={styles.header}>
             {adminOnly ? (
               <h1>Acesso administrativo</h1>
@@ -263,6 +268,10 @@ export function LoginPage({ adminOnly = false }: LoginPageProps) {
           {mode === 'academic' && (error ?? callbackError) && (
             <p role="alert">{error ?? callbackError}</p>
           )}
+          <a className={styles.help} href="mailto:suporte@desafiox.com">
+            <IconHelp size={16} aria-hidden="true" />
+            Precisa de ajuda?
+          </a>
         </section>
         <LoginArt />
       </div>

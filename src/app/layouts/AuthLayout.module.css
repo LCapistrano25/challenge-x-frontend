@@ -108,6 +108,17 @@
   border-top: 1px solid color-mix(in srgb, var(--color-border) 60%, transparent);
 }
 
+/* ---- Sem barra superior (login imersivo) ----
+   A moldura do login ocupa a altura útil da janela; o rodapé vira uma linha discreta. */
+.immersive .content {
+  padding: var(--spacing-4);
+}
+
+.immersive .footer {
+  padding-block: var(--spacing-3);
+  border-top: 0;
+}
+
 @media (max-width: 48rem) {
   .header,
   .footer {
