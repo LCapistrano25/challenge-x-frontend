@@ -172,6 +172,12 @@
   line-height: 1.4;
 }
 
+/* Curso e descrição do desafio escolhido, em linhas separadas. */
+.challenge p {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
 /* Rodapé do campo: orientação à esquerda, contador à direita. */
 .fieldFooter {
   display: flex;

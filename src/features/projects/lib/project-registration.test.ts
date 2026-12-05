@@ -215,10 +215,10 @@ describe('toProjectWrite', () => {
 });
 
 describe('toSdgOptions', () => {
-  it('lista os desafios pela ODS, em ordem numérica', () => {
+  it('lista os desafios pela ODS, em ordem numérica, com o curso', () => {
     expect(toSdgOptions([challenge(17, 11, 'Comércio'), challenge(15, 6, 'Água')])).toEqual([
-      { value: '15', label: 'ODS 6 · Título 6' },
-      { value: '17', label: 'ODS 11 · Título 11' },
+      { value: '15', label: 'ODS 6 · Título 6 (Engenharia de Software)' },
+      { value: '17', label: 'ODS 11 · Título 11 (Engenharia de Software)' },
     ]);
   });
 
@@ -226,7 +226,10 @@ describe('toSdgOptions', () => {
     const labels = toSdgOptions([challenge(1, 11, 'Mobilidade'), challenge(2, 11, 'Comércio')]).map(
       (option) => option.label,
     );
-    expect(labels).toEqual(['ODS 11 · Título 11 — Comércio', 'ODS 11 · Título 11 — Mobilidade']);
+    expect(labels).toEqual([
+      'ODS 11 · Título 11 (Engenharia de Software) — Comércio',
+      'ODS 11 · Título 11 (Engenharia de Software) — Mobilidade',
+    ]);
   });
 });
 

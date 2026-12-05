@@ -236,7 +236,7 @@ export function toSdgOptions(challenges: EligibleChallenge[]): SelectOption[] {
       (a, b) => a.sdg.number - b.sdg.number || a.description.localeCompare(b.description, 'pt-BR'),
     )
     .map((challenge) => {
-      const sdg = `ODS ${challenge.sdg.number} · ${challenge.sdg.title}`;
+      const sdg = `ODS ${challenge.sdg.number} · ${challenge.sdg.title} (${challenge.course.name})`;
       const shared = (perSdg.get(challenge.sdg.id) ?? 0) > 1;
       const summary = truncateDescription(challenge.description);
       return {

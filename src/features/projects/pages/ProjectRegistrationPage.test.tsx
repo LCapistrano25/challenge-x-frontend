@@ -57,7 +57,7 @@ async function findForm() {
 async function fillRequired(user: ReturnType<typeof userEvent.setup>, title = 'AgroConecta') {
   await user.selectOptions(
     screen.getByLabelText('Objetivo de Desenvolvimento Sustentável *'),
-    'ODS 11 · Cidades sustentáveis',
+    'ODS 11 · Cidades sustentáveis (Agronomia)',
   );
   await user.type(screen.getByLabelText('Título do projeto *'), title);
   await user.type(screen.getByLabelText('Resumo da proposta *'), 'Plataforma para produtores.');
@@ -99,7 +99,7 @@ describe('ProjectRegistrationPage — líder', () => {
 
     await user.selectOptions(
       screen.getByLabelText('Objetivo de Desenvolvimento Sustentável *'),
-      'ODS 11 · Cidades sustentáveis',
+      'ODS 11 · Cidades sustentáveis (Agronomia)',
     );
     expect(screen.getByLabelText('Título do projeto *')).toBeEnabled();
     expect(screen.getByLabelText('Eixo temático *')).toBeEnabled();
@@ -110,6 +110,20 @@ describe('ProjectRegistrationPage — líder', () => {
     await user.type(screen.getByLabelText('Resumo da proposta *'), 'Resumo');
     expect(screen.getByText('4/200')).toBeInTheDocument();
     expect(screen.getByText('6/1000')).toBeInTheDocument();
+  });
+
+  it('mostra o curso e a descrição completa do desafio escolhido', async () => {
+    const user = userEvent.setup({ delay: null });
+    renderPage();
+    const form = await findForm();
+    const select = form.getByLabelText('Objetivo de Desenvolvimento Sustentável *');
+    expect(form.queryByText(/Curso do desafio:/)).not.toBeInTheDocument();
+
+    await user.selectOptions(select, 'ODS 11 · Cidades sustentáveis (Agronomia)');
+
+    expect(select).toHaveAccessibleDescription(
+      /^Curso do desafio: Agronomia\s+Ampliar o acesso dos pequenos produtores aos consumidores da região\.$/,
+    );
   });
 
   it('valida os obrigatórios antes de cadastrar', async () => {
@@ -137,7 +151,7 @@ describe('ProjectRegistrationPage — líder', () => {
 
     await user.selectOptions(
       form.getByLabelText('Objetivo de Desenvolvimento Sustentável *'),
-      'ODS 11 · Cidades sustentáveis',
+      'ODS 11 · Cidades sustentáveis (Agronomia)',
     );
     await waitFor(async () => {
       const { data } = await http.get('/api/teams/12/project');
@@ -152,7 +166,7 @@ describe('ProjectRegistrationPage — líder', () => {
     ).toBeInTheDocument();
     expect(
       (await findForm()).getByLabelText('Objetivo de Desenvolvimento Sustentável *'),
-    ).toHaveDisplayValue('ODS 11 · Cidades sustentáveis');
+    ).toHaveDisplayValue('ODS 11 · Cidades sustentáveis (Agronomia)');
   });
 
   it('cadastra o projeto em 3 passos e leva a equipe para a tela do Projeto', async () => {

@@ -201,6 +201,7 @@ export function ProjectForm({
 
   const categoryOptions = useMemo(() => toCategoryOptions(options.categories), [options]);
   const sdgOptions = useMemo(() => toSdgOptions(options.challenges), [options]);
+  const selected = options.challenges.find((item) => String(item.id) === values.challengeId);
   const busy = register.isPending;
   const locked = disabled || busy;
   const hasChallenge = Boolean(values.challengeId);
@@ -276,13 +277,18 @@ export function ProjectForm({
           <div className={styles.row}>
             <Select
               id={fieldId('challengeId')}
-              className={styles.field}
+              className={cn(styles.field, styles.challenge)}
               label="Objetivo de Desenvolvimento Sustentável *"
               placeholder="Selecione a ODS"
               options={sdgOptions}
               value={values.challengeId}
               onChange={(event) => handleChallengeChange(event.target.value)}
               error={errors.challengeId}
+              hint={
+                selected &&
+                `Curso do desafio: ${selected.course.name}
+${selected.description}`
+              }
               aria-required="true"
             />
             <Select

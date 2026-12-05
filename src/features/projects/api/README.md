@@ -20,21 +20,21 @@ cadastro respeita o prazo da etapa `FORMATION` e, ao concluir, a equipe vai para
 
 ### Mapeamento Figma → contrato
 
-| Campo no Figma                            | Campo enviado            | Situação                                                                                                              |
-| ----------------------------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------- |
-| Título do projeto * (até 100)             | `title`                  | contrato aceita 200; Figma limita a 100                                                                               |
-| Eixo temático *                           | `category_id`            | categorias ativas da edição                                                                                           |
-| Objetivo de Desenvolvimento Sustentável * | `challenge_id`           | a ODS vem do desafio (RF29); a opção mostra "ODS n · título" e, se dois desafios têm a mesma ODS, o título do desafio |
-| Resumo da proposta * (até 1.000)          | `summary`                | confirmado (sem limite no contrato)                                                                                   |
-| Objetivo geral *                          | `objective`              | confirmado (opcional no contrato)                                                                                     |
-| Problema identificado *                   | `problem`                | confirmado (opcional, até 1.000)                                                                                      |
-| Metodologia e plano de desenvolvimento *  | `methodology`            | confirmado (opcional, até 1.000)                                                                                      |
-| Público beneficiado *                     | `target_audience`        | confirmado (opcional, até 200)                                                                                        |
-| Local de aplicação *                      | `location`               | confirmado (opcional, até 200)                                                                                        |
-| Docente orientadora (opcional)            | `advisor_name`           | confirmado (opcional, até 150)                                                                                        |
-| E-mail da orientadora                     | `advisor_email`          | confirmado (opcional, e-mail válido; não é público)                                                                   |
-| Link de referência (opcional)             | `reference_url`          | confirmado (opcional, até 1.000, `http`/`https`)                                                                      |
-| Declaração de aceite                      | — (validada só no front) | avaliar se o back-end deve registrar o aceite                                                                         |
+| Campo no Figma                            | Campo enviado            | Situação                                                                                                                        |
+| ----------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| Título do projeto * (até 100)             | `title`                  | contrato aceita 200; Figma limita a 100                                                                                         |
+| Eixo temático *                           | `category_id`            | categorias ativas da edição                                                                                                     |
+| Objetivo de Desenvolvimento Sustentável * | `challenge_id`           | a ODS vem do desafio (RF29); a opção mostra "ODS n · título (Curso)" e, se dois desafios têm a mesma ODS, o começo da descrição |
+| Resumo da proposta * (até 1.000)          | `summary`                | confirmado (sem limite no contrato)                                                                                             |
+| Objetivo geral *                          | `objective`              | confirmado (opcional no contrato)                                                                                               |
+| Problema identificado *                   | `problem`                | confirmado (opcional, até 1.000)                                                                                                |
+| Metodologia e plano de desenvolvimento *  | `methodology`            | confirmado (opcional, até 1.000)                                                                                                |
+| Público beneficiado *                     | `target_audience`        | confirmado (opcional, até 200)                                                                                                  |
+| Local de aplicação *                      | `location`               | confirmado (opcional, até 200)                                                                                                  |
+| Docente orientadora (opcional)            | `advisor_name`           | confirmado (opcional, até 150)                                                                                                  |
+| E-mail da orientadora                     | `advisor_email`          | confirmado (opcional, e-mail válido; não é público)                                                                             |
+| Link de referência (opcional)             | `reference_url`          | confirmado (opcional, até 1.000, `http`/`https`)                                                                                |
+| Declaração de aceite                      | — (validada só no front) | avaliar se o back-end deve registrar o aceite                                                                                   |
 
 Os sete campos descritivos vão em `PUT …/project/details` e voltam em `Project` (`""` em branco);
 campo omitido no envio apaga o salvo.
