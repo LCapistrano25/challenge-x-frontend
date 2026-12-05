@@ -1,10 +1,17 @@
-import { useId } from 'react';
+import { useId, type CSSProperties } from 'react';
 import styles from './LoginArt.module.css';
+
+const WORD = Array.from('Desafio');
+
+/** Desenho do símbolo em public/logo.svg (viewBox 0 0 32 32), usado só para o traço de luz. */
+const LOGO_PATH =
+  'M14.7402 27.4015H2.80315C4.81928 26.8017 7.04763 27.835 16.0945 14.8976L8.31496 5.22827H14.7402L19.7795 11.559L25.4173 5.22827H30.8976L22.6457 14.8976L30.8976 27.4015H25.4173L19.7795 18.2991L14.7402 27.4015Z';
 
 /**
  * Painel decorativo ao lado do cartão de login: faixas de luz azul fluindo sobre
- * o azul-marinho da marca. Só ilustração — sem texto, ações nem informação, por
- * isso fica fora da árvore de acessibilidade.
+ * o azul-marinho da marca e, ao abrir a tela, a assinatura "Desafio [símbolo]"
+ * revelada como uma vinheta curta. A marca repete o cabeçalho e não traz ações
+ * nem informação nova, por isso o painel fica fora da árvore de acessibilidade.
  */
 export function LoginArt() {
   const id = useId();
@@ -84,6 +91,31 @@ export function LoginArt() {
           <path d="M262 -30 C 342 90, 192 210, 272 320 S 432 450, 312 640" strokeWidth="2" />
         </g>
       </svg>
+
+      {/*
+       * Assinatura da marca ("traço de luz"): um feixe desenha o contorno do X,
+       * a placa clara acende atrás dele e o símbolo oficial preenche o contorno,
+       * enquanto "Desafio" é revelado letra a letra até encostar na placa.
+       */}
+      <div className={styles.lockup}>
+        <span className={styles.halo} />
+        <span className={styles.word}>
+          {WORD.map((letter, index) => (
+            <span key={index} className={styles.letter} style={{ '--i': index } as CSSProperties}>
+              {letter}
+            </span>
+          ))}
+        </span>
+        <span className={styles.tile}>
+          {/* Contorno de luz: mesmo desenho do public/logo.svg, só o traço. */}
+          <svg className={styles.trace} viewBox="0 0 32 32" focusable="false">
+            <path d={LOGO_PATH} pathLength={1} />
+          </svg>
+          {/* Símbolo oficial, nas cores originais do arquivo. */}
+          <img className={styles.symbol} src="/logo.svg" alt="" width={32} height={32} />
+          <span className={styles.glint} />
+        </span>
+      </div>
     </div>
   );
 }

@@ -45,9 +45,214 @@
   }
 }
 
+/*
+ * ---- Assinatura "Desafio [símbolo oficial]" — conceito "traço de luz" ----
+ * Vinheta única ao abrir a tela (~2,8s); depois fica parada.
+ *    300ms  halo acende (só opacidade, 1200ms)
+ *    300ms  feixe desenha o contorno do X (1100ms, ease-in-out: movimento na tela)
+ *    500ms  "Desafio" surge letra a letra, com intervalos que encurtam (600ms cada)
+ *   1100ms  placa clara acende atrás do traço (500ms)
+ *   1350ms  o símbolo oficial preenche o contorno de baixo para cima (550ms)
+ *   1500ms  o traço some, deixando só o asset oficial (400ms)
+ *   2000ms  um brilho cruza a placa uma vez (800ms)
+ */
+.art {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
+  container-type: inline-size;
+}
+
+.lockup {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.28em;
+  /* Escala com a largura do painel: grande no desktop, compacto na faixa do celular. */
+  font-size: clamp(1.75rem, 10cqi, 4.25rem);
+  pointer-events: none;
+}
+
+.halo {
+  position: absolute;
+  z-index: -1;
+  width: 9em;
+  height: 4.5em;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--art-primary) 50%, transparent),
+    transparent
+  );
+  filter: blur(14px);
+  animation: fade-in 1200ms ease-out 300ms both;
+}
+
+/* ---- Palavra ---- */
+.word {
+  display: inline-flex;
+  color: var(--color-text-on-dark);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: -0.025em;
+  line-height: 1;
+  text-shadow: 0 2px 24px color-mix(in srgb, var(--art-deep) 60%, transparent);
+}
+
+.letter {
+  display: inline-block;
+  /* Intervalos que encurtam (76, 68, 60… ms): lê como uma onda, não como metrônomo. */
+  animation: letter-in 600ms var(--ease-out) both;
+  animation-delay: calc(500ms + var(--i) * 80ms - var(--i) * var(--i) * 4ms);
+}
+
+@keyframes letter-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.35em);
+    filter: blur(6px);
+  }
+}
+
+/* ---- Placa com o símbolo oficial ---- */
+.tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 1.3em;
+  height: 1.3em;
+  overflow: hidden;
+  border-radius: 0.3em;
+  /* Base clara: o azul original do símbolo precisa dela para ter contraste no azul-marinho. */
+  background: var(--color-bg-secondary);
+  box-shadow:
+    0 0.15em 0.6em color-mix(in srgb, var(--art-deep) 55%, transparent),
+    0 0 1.2em color-mix(in srgb, var(--art-primary) 45%, transparent);
+  animation: tile-in 500ms var(--ease-out) 1100ms both;
+}
+
+@keyframes tile-in {
+  from {
+    background: transparent;
+    box-shadow: none;
+    transform: scale(0.94);
+  }
+}
+
+.trace,
+.symbol {
+  position: absolute;
+  width: 0.92em;
+  height: 0.92em;
+  /*
+   * Centralização óptica: o peso do X fica à direita do centro do logo.svg
+   * (centroide em x ≈ 18,7 de 32), então o símbolo é puxado para a esquerda.
+   */
+  translate: -7.5% 0;
+}
+
+.trace path {
+  fill: none;
+  stroke: var(--art-light);
+  stroke-width: 0.9;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  filter: drop-shadow(0 0 1.5px var(--art-light));
+}
+
+.trace {
+  overflow: visible;
+  animation: fade-out 400ms ease-out 1500ms both;
+}
+
+.trace path {
+  animation: draw 1100ms var(--ease-in-out) 300ms both;
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* O asset oficial "enche" o contorno de baixo para cima. */
+.symbol {
+  animation: fill-up 550ms var(--ease-out) 1350ms both;
+}
+
+@keyframes fill-up {
+  from {
+    opacity: 0;
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+.glint {
+  position: absolute;
+  inset: -20%;
+  background: linear-gradient(
+    105deg,
+    transparent 38%,
+    color-mix(in srgb, white 80%, transparent) 50%,
+    transparent 62%
+  );
+  transform: translateX(-120%);
+  animation: glint 800ms ease-in-out 2000ms both;
+}
+
+@keyframes glint {
+  to {
+    transform: translateX(120%);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Faixa estreita (tablet e celular): sem traço; palavra e placa aparecem juntas, num tempo só. */
+@media (max-width: 56rem) {
+  .trace,
+  .glint {
+    display: none;
+  }
+
+  .halo,
+  .letter,
+  .tile,
+  .symbol {
+    animation: fade-in 500ms ease-out 300ms both;
+  }
+}
+
+/* Movimento reduzido: versão estática, já com a marca completa. */
 @media (prefers-reduced-motion: reduce) {
   .flow,
-  .highlights {
+  .highlights,
+  .halo,
+  .letter,
+  .tile,
+  .symbol {
     animation: none;
+  }
+
+  .trace,
+  .glint {
+    display: none;
   }
 }
