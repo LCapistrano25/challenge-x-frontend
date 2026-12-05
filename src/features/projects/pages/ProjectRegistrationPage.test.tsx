@@ -28,13 +28,13 @@ function HeaderProbe({ children }: { children: ReactNode }) {
   );
 }
 
-function renderPage() {
+function renderPage(path = '/academico/projeto/novo') {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={['/academico/projeto/novo']}>
+      <MemoryRouter initialEntries={[path]}>
         <HeaderProbe>
           <Routes>
             <Route path="/academico/projeto/novo" element={<ProjectRegistrationPage />} />
@@ -206,6 +206,40 @@ describe('ProjectRegistrationPage — líder', () => {
       problem: 'Poucos canais.',
     });
     expect(sent).toMatchObject({ problem: 'Poucos canais.', reference_url: '' });
+  });
+
+  it('editar e salvar sem mexer nos campos descritivos reenvia os 7 salvos', async () => {
+    const user = userEvent.setup({ delay: null });
+    const details = {
+      problem: 'Falta de água.\nEm dois blocos.',
+      methodology: 'Protótipo e piloto.',
+      target_audience: 'Alunos',
+      location: 'Campus sede',
+      advisor_name: 'Carla Mendes',
+      advisor_email: 'carla@example.com',
+      reference_url: 'https://example.com/repo',
+    };
+    await http.put('/api/teams/12/project/challenge', { challenge_id: 17 });
+    await http.put('/api/teams/12/project/details', {
+      title: 'AgroConecta',
+      summary: 'Resumo',
+      ...details,
+    });
+    await http.put('/api/teams/12/project/category', { category_id: 1 });
+    let sent: unknown;
+    server.use(
+      mockHttp.put('*/api/teams/12/project/details', async ({ request }) => {
+        sent = await request.clone().json();
+      }),
+    );
+    renderPage('/academico/projeto/novo?editar=1');
+    const form = await findForm();
+
+    await user.click(form.getByRole('checkbox', { name: /Declaro que os integrantes/ }));
+    await user.click(form.getByRole('button', { name: 'Salvar alterações' }));
+
+    expect(await screen.findByText('Tela do projeto')).toBeInTheDocument();
+    expect(sent).toMatchObject(details);
   });
 
   it('mostra no campo o título já usado na edição', async () => {

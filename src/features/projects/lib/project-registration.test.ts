@@ -86,6 +86,37 @@ describe('validateProjectForm', () => {
     expect(errors.methodology).toBe('O texto deve ter até 1.000 caracteres.');
   });
 
+  it('limita público e local a 200 e o nome da orientação a 150, sem contar espaços', () => {
+    const at = (size: number) => `  ${'d'.repeat(size)}  `;
+    expect(
+      validateProjectForm({
+        ...filled,
+        targetAudience: at(200),
+        location: at(200),
+        advisorName: at(150),
+      }),
+    ).toEqual({});
+    expect(
+      Object.keys(
+        validateProjectForm({
+          ...filled,
+          targetAudience: at(201),
+          location: at(201),
+          advisorName: at(151),
+        }),
+      ),
+    ).toEqual(['targetAudience', 'location', 'advisorName']);
+  });
+
+  it.each([
+    'javascript:alert(1)',
+    'ftp://example.com/a',
+    'data:text/html,oi',
+    `https://example.com/${'x'.repeat(1000)}`,
+  ])('recusa o link %#', (referenceUrl) => {
+    expect(validateProjectForm({ ...filled, referenceUrl }).referenceUrl).toMatch(/link válido/);
+  });
+
   it('valida e-mail e link opcionais apenas quando preenchidos', () => {
     const errors = validateProjectForm({
       ...filled,
