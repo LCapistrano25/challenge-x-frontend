@@ -32,7 +32,7 @@ import {
   type Invitation,
 } from '@/features/teams';
 import { usePageHeader } from '@/app/layouts/page-header-context';
-import { isLastDay, nextStage } from '@/shared/lib/stage-timeline';
+import { currentStage, isLastDay, nextStage } from '@/shared/lib/stage-timeline';
 import type { StageSchedule } from '@/shared/types/api';
 import { Alert, Badge, Button, ButtonLink, EmptyState, Spinner, notify } from '@/shared/ui';
 import styles from './AcademicHomePage.module.css';
@@ -256,10 +256,10 @@ function CurrentStageCard({
   teamEndsAt: (stageId: number) => string | null | undefined;
   showProject: boolean;
 }) {
-  const current = timeline.find((stage) => stage.phase_status === 'OPEN');
+  const current = currentStage(timeline, teamEndsAt);
   const status = current && showProject ? delivery(current.id) : null;
   const deadline = (stage: StageSchedule) => teamEndsAt(stage.id) ?? stage.ends_at;
-  const next = nextStage(timeline);
+  const next = nextStage(timeline, teamEndsAt);
 
   return (
     <section className={styles.card} aria-label="Etapa atual">

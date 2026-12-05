@@ -226,12 +226,21 @@ describe('AcademicHomePage', () => {
   });
 
   describe('prazos da etapa atual', () => {
-    /** Só a etapa aberta e, se houver, a seguinte; `teamEndsAt` é a prorrogação da equipe. */
-    function useDeadlines(endsAt: string, teamEndsAt: string | null, withNext = true) {
+    /** Só a etapa atual e, se houver, a seguinte; `teamEndsAt` é a prorrogação da equipe. */
+    function useDeadlines(
+      endsAt: string,
+      teamEndsAt: string | null,
+      withNext = true,
+      phase: 'OPEN' | 'FINISHED' = 'OPEN',
+    ) {
       const dashboard = buildStudentDashboard();
       const [, open, next] = dashboard.stages;
       const stages = [
-        { ...open!, stage: { ...open!.stage, ends_at: endsAt }, team_ends_at: teamEndsAt },
+        {
+          ...open!,
+          stage: { ...open!.stage, ends_at: endsAt, phase_status: phase },
+          team_ends_at: teamEndsAt,
+        },
         ...(withNext
           ? [
               {
@@ -266,7 +275,8 @@ describe('AcademicHomePage', () => {
     });
 
     it('conta a prorrogação da equipe no selo e no prazo mostrado', async () => {
-      useDeadlines('2027-03-10T02:59:00Z', '2027-03-20T02:59:00Z');
+      // Passado o prazo geral, a API manda a etapa como FINISHED.
+      useDeadlines('2027-03-10T02:59:00Z', '2027-03-20T02:59:00Z', true, 'FINISHED');
       renderPage();
 
       expect(await within(await card()).findByText('Último dia')).toBeInTheDocument();
