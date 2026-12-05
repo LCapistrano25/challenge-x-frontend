@@ -16,7 +16,7 @@ export const trimStageVideos = (videos: StageVideo[]) =>
   videos.map((video) => ({ title: video.title.trim(), url: video.url.trim() }));
 
 // Mesmas regras do URLValidator do Django, que a API usa: o erro aparece na linha, antes do envio.
-const LETTERS = String.raw`a-z¡-￿`;
+const LETTERS = String.raw`a-z\u00a1-\uffff`;
 const IPV4 = String.raw`(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)`;
 const IPV6 = String.raw`\[[0-9a-f:.]+\]`;
 const HOSTNAME = `[${LETTERS}0-9](?:[${LETTERS}0-9-]{0,61}[${LETTERS}0-9])?`;
