@@ -1,11 +1,19 @@
-import { useId, type CSSProperties } from 'react';
+import { useId, useLayoutEffect, useRef, type CSSProperties } from 'react';
 import styles from './LoginArt.module.css';
 
 const WORD = Array.from('Desafio');
 
-/** Desenho do símbolo em public/logo.svg (viewBox 0 0 32 32), usado só para o traço de luz. */
-const LOGO_PATH =
-  'M14.7402 27.4015H2.80315C4.81928 26.8017 7.04763 27.835 16.0945 14.8976L8.31496 5.22827H14.7402L19.7795 11.559L25.4173 5.22827H30.8976L22.6457 14.8976L30.8976 27.4015H25.4173L19.7795 18.2991L14.7402 27.4015Z';
+/**
+ * Fagulhas da explosão: ângulo, alcance, atraso e formato fixos (sem aleatório
+ * no render). Ângulos com passo irregular, alcances e atrasos alternados evitam
+ * um "relógio" perfeito; um terço são pontos de luz em vez de traços.
+ */
+const SPARKS = Array.from({ length: 18 }, (_, i) => ({
+  angle: i * 20 + ((i * 37) % 11) - 5,
+  reach: 2.3 + ((i * 7) % 5) * 0.32,
+  delay: ((i * 5) % 4) * 25,
+  dot: i % 3 === 0,
+}));
 
 /**
  * Painel decorativo ao lado do cartão de login: faixas de luz azul fluindo sobre
@@ -19,12 +27,31 @@ export function LoginArt() {
   const ribbonSoft = `${id}-ribbon-soft`;
   const blur = `${id}-blur`;
   const glow = `${id}-glow`;
+  const lockupRef = useRef<HTMLDivElement>(null);
+  const tileRef = useRef<HTMLSpanElement>(null);
+
+  // Distância do lugar final da placa até o centro do painel: o X nasce no centro
+  // e "volta" para o lado da palavra. offsetLeft ignora transform, então medir
+  // durante a animação é seguro; mede de novo quando a fonte da marca carrega.
+  useLayoutEffect(() => {
+    const measure = () => {
+      const lockup = lockupRef.current;
+      const tile = tileRef.current;
+      if (!lockup || !tile) return;
+      const dx = lockup.clientWidth / 2 - (tile.offsetLeft + tile.offsetWidth / 2);
+      lockup.style.setProperty('--dx', `${dx}px`);
+    };
+    measure();
+    void document.fonts?.ready.then(measure);
+  }, []);
 
   return (
     <div className={styles.art} aria-hidden="true">
       {/* Fundo em camadas: duas luzes que derivam em velocidades diferentes dão profundidade. */}
       <span className={styles.lightBack} />
       <span className={styles.lightFront} />
+      {/* X grande ao fundo: o símbolo oficial, apagado, dando profundidade atrás das faixas. */}
+      <img className={styles.backdropMark} src="/logo.svg" alt="" width={32} height={32} />
       <svg
         className={styles.svg}
         viewBox="0 0 400 600"
@@ -99,12 +126,27 @@ export function LoginArt() {
       <span className={styles.vignette} />
 
       {/*
-       * Assinatura da marca ("traço de luz"): um feixe desenha o contorno do X,
-       * a placa clara acende atrás dele e o símbolo oficial preenche o contorno,
-       * enquanto "Desafio" é revelado letra a letra até encostar na placa.
+       * Introdução da marca: o símbolo oficial surge grande no centro, explode em
+       * fagulhas de luz azul e volta para o lado de "Desafio", que surge letra a letra.
        */}
-      <div className={styles.lockup}>
+      <div ref={lockupRef} className={styles.lockup}>
         <span className={styles.halo} />
+        <span className={styles.burst}>
+          <span className={styles.ring} />
+          {SPARKS.map((spark, index) => (
+            <span
+              key={index}
+              className={spark.dot ? `${styles.spark} ${styles.sparkDot}` : styles.spark}
+              style={
+                {
+                  '--a': `${spark.angle}deg`,
+                  '--d': `${spark.reach}em`,
+                  '--delay': `${spark.delay}ms`,
+                } as CSSProperties
+              }
+            />
+          ))}
+        </span>
         <span className={styles.word}>
           {WORD.map((letter, index) => (
             <span key={index} className={styles.letter} style={{ '--i': index } as CSSProperties}>
@@ -112,11 +154,7 @@ export function LoginArt() {
             </span>
           ))}
         </span>
-        <span className={styles.tile}>
-          {/* Contorno de luz: mesmo desenho do public/logo.svg, só o traço. */}
-          <svg className={styles.trace} viewBox="0 0 32 32" focusable="false">
-            <path d={LOGO_PATH} pathLength={1} />
-          </svg>
+        <span ref={tileRef} className={styles.tile}>
           {/* Símbolo oficial, nas cores originais do arquivo. */}
           <img className={styles.symbol} src="/logo.svg" alt="" width={32} height={32} />
           <span className={styles.glint} />

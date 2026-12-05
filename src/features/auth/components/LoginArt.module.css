@@ -126,15 +126,16 @@
 }
 
 /*
- * ---- Assinatura "Desafio [símbolo oficial]" — conceito "traço de luz" ----
- * Vinheta única ao abrir a tela (~2,8s); depois fica parada.
- *    300ms  halo acende (só opacidade, 1200ms)
- *    300ms  feixe desenha o contorno do X (1100ms, ease-in-out: movimento na tela)
- *    500ms  "Desafio" surge letra a letra, com intervalos que encurtam (600ms cada)
- *   1100ms  placa clara acende atrás do traço (500ms)
- *   1350ms  o símbolo oficial preenche o contorno de baixo para cima (550ms)
- *   1500ms  o traço some, deixando só o asset oficial (400ms)
- *   2000ms  um brilho cruza a placa uma vez (800ms)
+ * ---- Introdução da marca: "X que explode e vira assinatura" ----
+ * Toca uma vez ao abrir a tela (~2,9s) e termina parada. Só transform e opacity.
+ *      0ms  X oficial surge grande no centro (placa clara, 450ms ease-out)        Lead
+ *    700ms  explosão: anel + 18 fagulhas de luz azul (650–900ms ease-out)        Support
+ *    700ms  o X pulsa com o impacto (300ms)                                       Lead
+ *    650ms  X grande de fundo acende, apagado (1400ms, só opacidade e escala)    Decoração
+ *   1000ms  o X encolhe e desliza para o lado da palavra (800ms ease-in-out)     Lead
+ *   1250ms  "Desafio" surge letra a letra, intervalos que encurtam (600ms cada)  Support
+ *   1300ms  halo acende atrás da assinatura (900ms)                              Decoração
+ *   2100ms  um brilho cruza a placa uma vez (800ms)                               Decoração
  */
 .art {
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -143,7 +144,33 @@
   container-type: inline-size;
 }
 
+/* ---- X grande ao fundo ---- */
+.backdropMark {
+  position: absolute;
+  z-index: -1;
+  top: 54%;
+  left: 58%;
+  width: 92%;
+  height: auto;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  /* Cores originais do asset; "screen" só o deixa aparecer como luz sobre o marinho. */
+  mix-blend-mode: screen;
+  opacity: 0.32;
+  pointer-events: none;
+  animation: backdrop-in 1400ms var(--ease-out) 650ms both;
+}
+
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+    transform: scale(1.12);
+  }
+}
+
 .lockup {
+  --dx: 0px;
+
   position: absolute;
   inset: 0;
   display: flex;
@@ -166,7 +193,76 @@
     transparent
   );
   filter: blur(14px);
-  animation: fade-in 1200ms ease-out 300ms both;
+  animation: fade-in 900ms ease-out 1300ms both;
+}
+
+/* ---- Explosão: nasce no centro do painel, onde o X está nesse instante ---- */
+.burst {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+}
+
+.ring {
+  position: absolute;
+  width: 3em;
+  height: 3em;
+  translate: -50% -50%;
+  border: 2px solid var(--art-light);
+  border-radius: 50%;
+  box-shadow: 0 0 1em color-mix(in srgb, var(--art-light) 60%, transparent);
+  opacity: 0;
+  animation: ring 650ms var(--ease-out) 700ms both;
+}
+
+@keyframes ring {
+  from {
+    opacity: 0.75;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+
+/* Fagulha: traço de luz que sai do centro no ângulo --a até o alcance --d. */
+.spark {
+  position: absolute;
+  top: -0.04em;
+  left: 0;
+  width: 0.55em;
+  height: 0.08em;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, var(--art-light), white);
+  transform-origin: 0 50%;
+  opacity: 0;
+  animation: spark 900ms var(--ease-out) both;
+  animation-delay: calc(700ms + var(--delay));
+}
+
+.sparkDot {
+  top: -0.06em;
+  width: 0.12em;
+  height: 0.12em;
+  background: white;
+  box-shadow: 0 0 0.3em var(--art-light);
+}
+
+@keyframes spark {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateX(1.2em) scaleX(0.3);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateX(var(--d)) scaleX(1);
+  }
 }
 
 /* ---- Palavra ---- */
@@ -187,7 +283,7 @@
   display: inline-block;
   /* Intervalos que encurtam (76, 68, 60… ms): lê como uma onda, não como metrônomo. */
   animation: letter-in 600ms var(--ease-out) both;
-  animation-delay: calc(500ms + var(--i) * 80ms - var(--i) * var(--i) * 4ms);
+  animation-delay: calc(1250ms + var(--i) * 80ms - var(--i) * var(--i) * 4ms);
 }
 
 @keyframes letter-in {
@@ -201,6 +297,7 @@
 /* ---- Placa com o símbolo oficial ---- */
 .tile {
   position: relative;
+  z-index: 1;
   display: grid;
   place-items: center;
   width: 1.3em;
@@ -212,18 +309,38 @@
   box-shadow:
     0 0.15em 0.6em color-mix(in srgb, var(--art-deep) 55%, transparent),
     0 0 1.2em color-mix(in srgb, var(--art-primary) 45%, transparent);
-  animation: tile-in 500ms var(--ease-out) 1100ms both;
+  animation: tile-intro 1800ms both;
 }
 
-@keyframes tile-in {
-  from {
-    background: transparent;
-    box-shadow: none;
-    transform: scale(0.94);
+/* Um só keyframe para o transform da placa: surge no centro, pulsa, volta ao lugar. */
+@keyframes tile-intro {
+  0% {
+    opacity: 0;
+    transform: translateX(var(--dx)) scale(1.9);
+    animation-timing-function: var(--ease-out);
+  }
+  25% {
+    opacity: 1;
+    transform: translateX(var(--dx)) scale(2.2);
+  }
+  38.9% {
+    transform: translateX(var(--dx)) scale(2.2);
+    animation-timing-function: var(--ease-out);
+  }
+  44.4% {
+    transform: translateX(var(--dx)) scale(2.34);
+    animation-timing-function: ease-in-out;
+  }
+  55.6% {
+    transform: translateX(var(--dx)) scale(2.2);
+    animation-timing-function: var(--ease-in-out);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
   }
 }
 
-.trace,
 .symbol {
   position: absolute;
   width: 0.92em;
@@ -233,49 +350,6 @@
    * (centroide em x ≈ 18,7 de 32), então o símbolo é puxado para a esquerda.
    */
   translate: -7.5% 0;
-}
-
-.trace path {
-  fill: none;
-  stroke: var(--art-light);
-  stroke-width: 0.9;
-  stroke-linejoin: round;
-  stroke-dasharray: 1;
-  filter: drop-shadow(0 0 1.5px var(--art-light));
-}
-
-.trace {
-  overflow: visible;
-  animation: fade-out 400ms ease-out 1500ms both;
-}
-
-.trace path {
-  animation: draw 1100ms var(--ease-in-out) 300ms both;
-}
-
-@keyframes draw {
-  from {
-    stroke-dashoffset: 1;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-/* O asset oficial "enche" o contorno de baixo para cima. */
-.symbol {
-  animation: fill-up 550ms var(--ease-out) 1350ms both;
-}
-
-@keyframes fill-up {
-  from {
-    opacity: 0;
-    clip-path: inset(100% 0 0 0);
-  }
-  to {
-    opacity: 1;
-    clip-path: inset(0 0 0 0);
-  }
 }
 
 .glint {
@@ -288,7 +362,7 @@
     transparent 62%
   );
   transform: translateX(-120%);
-  animation: glint 800ms ease-in-out 2000ms both;
+  animation: glint 800ms ease-in-out 2100ms both;
 }
 
 @keyframes glint {
@@ -303,41 +377,42 @@
   }
 }
 
-@keyframes fade-out {
-  to {
-    opacity: 0;
-  }
-}
-
-/* Faixa estreita (tablet e celular): sem traço; palavra e placa aparecem juntas, num tempo só. */
+/*
+ * Faixa estreita (tablet e celular): sem explosão nem deslocamento; X de fundo
+ * menor e parado; palavra e placa aparecem juntas, num tempo só.
+ */
 @media (max-width: 56rem) {
-  .trace,
+  .burst,
   .glint {
     display: none;
   }
 
+  .backdropMark {
+    width: 55%;
+    animation: none;
+  }
+
   .halo,
   .letter,
-  .tile,
-  .symbol {
+  .tile {
     animation: fade-in 500ms ease-out 300ms both;
   }
 }
 
-/* Movimento reduzido: versão estática, já com a marca completa. */
+/* Movimento reduzido: composição final direto, sem explosão nem deslocamento. */
 @media (prefers-reduced-motion: reduce) {
   .lightBack,
   .lightFront,
   .flow,
   .highlights,
+  .backdropMark,
   .halo,
   .letter,
-  .tile,
-  .symbol {
+  .tile {
     animation: none;
   }
 
-  .trace,
+  .burst,
   .glint {
     display: none;
   }
