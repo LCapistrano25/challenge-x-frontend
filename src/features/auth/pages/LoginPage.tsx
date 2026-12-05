@@ -1,7 +1,6 @@
 import { useId, useState, type SyntheticEvent } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { env } from '@/shared/config/env';
-import { cn } from '@/shared/lib/cn';
 import { redirectTo } from '@/shared/lib/redirect';
 import { Button, Input } from '@/shared/ui';
 import {
@@ -59,6 +58,7 @@ export function LoginPage({ adminOnly = false }: LoginPageProps) {
   if (!user && passwordSubmitting && !submitting) setPasswordSubmitting(false);
 
   const showAcademic = mode === 'academic' && !adminOnly;
+  const showPasswordForm = !showAcademic || env.allowPasswordLoginForAllRoles;
 
   if (user && !passwordSubmitting) {
     return (
@@ -142,6 +142,20 @@ export function LoginPage({ adminOnly = false }: LoginPageProps) {
     }
   }
 
+  // Troca entre aluno/professor e avaliador externo; o admin não troca de modo.
+  const modeLink = !adminOnly && (
+    <button
+      type="button"
+      className={styles.modeLink}
+      onClick={() => {
+        setMode(mode === 'academic' ? 'external' : 'academic');
+        setError(null);
+      }}
+    >
+      {mode === 'academic' ? 'Avaliador externo' : 'Aluno ou professor'}
+    </button>
+  );
+
   return (
     <section className={styles.card}>
       <div className={styles.header}>
@@ -152,33 +166,6 @@ export function LoginPage({ adminOnly = false }: LoginPageProps) {
             : 'Entre para continuar na plataforma.'}
         </p>
       </div>
-
-      {!adminOnly && (
-        <div className={styles.switcher} role="group" aria-label="Tipo de acesso">
-          <button
-            type="button"
-            className={cn(styles.switcherOption, mode === 'academic' && styles.active)}
-            aria-pressed={mode === 'academic'}
-            onClick={() => {
-              setMode('academic');
-              setError(null);
-            }}
-          >
-            Aluno ou professor
-          </button>
-          <button
-            type="button"
-            className={cn(styles.switcherOption, mode === 'external' && styles.active)}
-            aria-pressed={mode === 'external'}
-            onClick={() => {
-              setMode('external');
-              setError(null);
-            }}
-          >
-            Avaliador externo
-          </button>
-        </div>
-      )}
 
       {showAcademic && (
         <div className={styles.academic}>
@@ -198,9 +185,11 @@ export function LoginPage({ adminOnly = false }: LoginPageProps) {
           {USE_MICROSOFT_MOCK && showMockPicker && (
             <MicrosoftMockPicker onPick={handleMockPick} disabled={submitting} />
           )}
+          {/* Sem formulário de senha, o acesso de avaliador fica logo abaixo do botão Microsoft. */}
+          {!showPasswordForm && <div className={styles.modeRow}>{modeLink}</div>}
         </div>
       )}
-      {(!showAcademic || env.allowPasswordLoginForAllRoles) && (
+      {showPasswordForm && (
         <form onSubmit={handleSubmit} noValidate>
           <label>
             E-mail
@@ -236,14 +225,17 @@ export function LoginPage({ adminOnly = false }: LoginPageProps) {
               </button>
             </span>
           </div>
-          <label className={styles.rememberMe}>
-            <input
-              type="checkbox"
-              checked={rememberMe}
-              onChange={(event) => setRememberMe(event.target.checked)}
-            />
-            <span>Lembrar de mim</span>
-          </label>
+          <div className={styles.formOptions}>
+            <label className={styles.rememberMe}>
+              <input
+                type="checkbox"
+                checked={rememberMe}
+                onChange={(event) => setRememberMe(event.target.checked)}
+              />
+              <span>Lembrar de mim</span>
+            </label>
+            {modeLink}
+          </div>
           {error && !showAcademic && <p role="alert">{error}</p>}
           <Button type="submit" size="large" fullWidth disabled={submitting}>
             {submitting ? 'Entrando…' : 'Entrar'}
