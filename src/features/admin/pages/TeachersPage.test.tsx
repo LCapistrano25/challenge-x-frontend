@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { http as mswHttp } from 'msw';
+import { http as mswHttp, HttpResponse } from 'msw';
 import { MemoryRouter } from 'react-router-dom';
 import { server } from '@/mocks/server';
 import { http } from '@/shared/lib/http';
@@ -79,6 +79,13 @@ describe('Professores: coordenador do curso', () => {
     });
   });
 
+  const HELENA = '00000000-0000-4000-8000-000000000002';
+  const CARLA = '00000000-0000-4000-8000-000000000001';
+  const makeCoordinator = (userId: string) =>
+    http.patch(`/api/admin/teachers/${userId}`, {
+      courses: [{ course_id: 1, active: true, is_coordinator: true }],
+    });
+
   async function openCarla() {
     const user = renderPage();
     const edit = await screen.findByRole('button', { name: 'Editar vínculos de Carla Mendes' });
@@ -99,15 +106,54 @@ describe('Professores: coordenador do curso', () => {
     return { user, dialog, coordinator, sent };
   }
 
-  it('marca o coordenador só em curso vinculado, avisando a substituição', async () => {
+  it('avisa quem será substituído', async () => {
+    await makeCoordinator(HELENA);
+    const { user, coordinator } = await openCarla();
+
+    await user.click(coordinator('Engenharia de Software'));
+
+    await waitFor(() =>
+      expect(coordinator('Engenharia de Software')).toHaveAccessibleDescription(
+        'Substitui Helena Costa como coordenador do curso.',
+      ),
+    );
+  });
+
+  it.each([
+    ['o curso não tem coordenador', null],
+    ['a própria pessoa já é a coordenadora', CARLA],
+  ])('não avisa quando %s', async (_, coordinatorId) => {
+    if (coordinatorId) await makeCoordinator(coordinatorId);
+    const { user, coordinator } = await openCarla();
+    const box = coordinator('Engenharia de Software');
+
+    // Com a marca já gravada, desmarca e marca de novo.
+    if (coordinatorId) await user.click(box);
+    await user.click(box);
+
+    expect(box).toBeChecked();
+    await waitFor(() => expect(screen.queryByText(/Conferindo o coordenador/)).toBeNull());
+    expect(screen.queryByText(/Substitui/)).not.toBeInTheDocument();
+  });
+
+  it('sem conseguir consultar o coordenador, avisa que pode haver substituição', async () => {
+    const { user, coordinator } = await openCarla();
+    server.use(mswHttp.get('*/api/admin/teachers', () => new HttpResponse(null, { status: 500 })));
+
+    await user.click(coordinator('Engenharia de Software'));
+
+    expect(
+      await screen.findByText(
+        'Não foi possível conferir o coordenador atual. Salvar substitui quem houver.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('marca o coordenador só em curso vinculado', async () => {
     const { user, dialog, coordinator, sent } = await openCarla();
 
     expect(coordinator('Design Digital')).toBeDisabled();
-    expect(dialog.queryByText('Substitui o coordenador atual do curso.')).not.toBeInTheDocument();
     await user.click(coordinator('Engenharia de Software'));
-    expect(coordinator('Engenharia de Software')).toHaveAccessibleDescription(
-      'Substitui o coordenador atual do curso.',
-    );
     await user.click(dialog.getByRole('button', { name: 'Salvar' }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());

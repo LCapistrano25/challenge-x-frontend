@@ -1,8 +1,9 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useId, useState, type FormEvent } from 'react';
 import type { CourseSummary } from '@/shared/types/api';
 import { Alert, Button, Checkbox, ConfirmDialog, Modal, TextField, notify } from '@/shared/ui';
 import {
+  fetchCourseCoordinator,
   setTeacherStatus,
   updateTeacher,
   type Teacher,
@@ -46,6 +47,36 @@ function toggled(set: Set<number>, id: number, checked: boolean) {
   if (checked) next.add(id);
   else next.delete(id);
   return next;
+}
+
+/** Quem perde a marca ao salvar; nada quando o curso não tem outro coordenador. */
+function ReplacedCoordinator({
+  id,
+  courseId,
+  teacherId,
+}: {
+  id: string;
+  courseId: number;
+  teacherId: string;
+}) {
+  const { data, isPending, isError } = useQuery({
+    queryKey: ['admin', 'teachers', 'coordinator', courseId],
+    queryFn: () => fetchCourseCoordinator(courseId),
+  });
+  const message = isPending
+    ? 'Conferindo o coordenador atual…'
+    : isError
+      ? 'Não foi possível conferir o coordenador atual. Salvar substitui quem houver.'
+      : data && data.user_id !== teacherId
+        ? `Substitui ${data.name} como coordenador do curso.`
+        : null;
+  return (
+    message && (
+      <p id={id} className={styles.muted} aria-live="polite">
+        {message}
+      </p>
+    )
+  );
 }
 
 /** Edição do cadastro, dos vínculos com cursos e da situação de um professor. */
@@ -152,9 +183,11 @@ export function TeacherDialog({
                       }
                     />
                     {replaces && (
-                      <p id={warningId} className={styles.muted}>
-                        Substitui o coordenador atual do curso.
-                      </p>
+                      <ReplacedCoordinator
+                        id={warningId}
+                        courseId={course.id}
+                        teacherId={teacher.user_id}
+                      />
                     )}
                   </div>
                 </div>

@@ -33,6 +33,17 @@ export async function fetchTeachers(params: TeachersQuery): Promise<Paginated<Te
   return data;
 }
 
+/** Coordenador atual do curso, pela lista de professores vinculados a ele (a API limita a 100). */
+export async function fetchCourseCoordinator(courseId: number): Promise<Teacher | null> {
+  for (let page = 1; ; page += 1) {
+    const data = await fetchTeachers({ course_id: courseId, page, page_size: 100 });
+    const found = data.results.find((teacher) =>
+      teacher.courses.some((l) => l.course.id === courseId && l.is_coordinator),
+    );
+    if (found || !data.next) return found ?? null;
+  }
+}
+
 /** PATCH /api/admin/teachers/{user_id} — o e-mail não é editável. */
 export async function updateTeacher(userId: string, input: TeacherUpdate): Promise<Teacher> {
   const { data } = await http.patch<Teacher>(`/api/admin/teachers/${userId}`, input);
