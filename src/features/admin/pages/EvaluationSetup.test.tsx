@@ -229,6 +229,21 @@ describe('Configuração da avaliação (administração)', () => {
     expect(screen.queryByLabelText('Etapa')).not.toBeInTheDocument();
   });
 
+  it('catálogo: o desempate fica logo abaixo e salva pela API', async () => {
+    const user = userEvent.setup({ delay: null });
+    renderAt('/admin/criterios-rubricas');
+
+    expect(await screen.findByText('Nenhum critério de desempate.')).toBeInTheDocument();
+    await user.selectOptions(
+      screen.getByLabelText('Adicionar critério'),
+      'Clareza da apresentação',
+    );
+    await user.click(screen.getByRole('button', { name: 'Adicionar' }));
+    await user.click(screen.getByRole('button', { name: 'Salvar desempate' }));
+
+    expect(await screen.findByText(/sem desempate → Clareza da apresentação/)).toBeInTheDocument();
+  });
+
   it('avaliação da etapa: pesos, conta da nota e rubrica inteira de uma vez', async () => {
     const user = userEvent.setup({ delay: null });
     let body: { items?: unknown[] } = {};
