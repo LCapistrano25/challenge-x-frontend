@@ -82,7 +82,15 @@ describe('home pública', () => {
     renderHome();
 
     const list = await screen.findByRole('list', { name: 'Projetos da edição' });
-    expect(list.children).toHaveLength(3);
+    // Carrossel: até 8 projetos e, no fim, o atalho para a vitrine.
+    const cards = within(list).getAllByRole('article');
+    expect(cards.length).toBeGreaterThan(0);
+    expect(cards.length).toBeLessThanOrEqual(8);
+    expect(list.children).toHaveLength(cards.length + 1);
+    expect(within(list).getByRole('link', { name: /Ver mais projetos/ })).toHaveAttribute(
+      'href',
+      '/projetos',
+    );
     expect(within(list).getAllByRole('link')[0]).toHaveAttribute(
       'href',
       expect.stringMatching(/^\/projetos\/\d+$/),

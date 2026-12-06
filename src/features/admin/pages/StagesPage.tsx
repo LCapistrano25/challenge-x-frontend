@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { Badge, ButtonLink, EmptyState, Pagination } from '@/shared/ui';
 import { DistributionCard } from '../components/setup/DistributionCard';
 import {
@@ -168,25 +167,26 @@ export function StagesPage() {
                             </td>
                             <td>{STAGE_STATUS_LABEL[stageStatus(days)]}</td>
                             <td>
-                              {stage.scored && (
-                                <>
-                                  <Link
-                                    className={styles.link}
+                              <div className={styles.rowActions}>
+                                {stage.scored && (
+                                  <ButtonLink
                                     to={`/admin/etapas/${stage.id}/avaliacao`}
+                                    variant="secondary"
+                                    size="small"
                                     aria-label={`${editable ? 'Configurar avaliação' : 'Ver avaliação'} de ${stage.name}`}
                                   >
                                     {editable ? 'Configurar avaliação' : 'Ver avaliação'}
-                                  </Link>
-                                  <br />
-                                </>
-                              )}
-                              <Link
-                                className={styles.link}
-                                to={`/admin/etapas/${stage.id}`}
-                                aria-label={`${editable ? 'Editar' : 'Consultar'} ${stage.name}`}
-                              >
-                                {editable ? 'Editar' : 'Consultar'}
-                              </Link>
+                                  </ButtonLink>
+                                )}
+                                <ButtonLink
+                                  to={`/admin/etapas/${stage.id}`}
+                                  variant="secondary"
+                                  size="small"
+                                  aria-label={`${editable ? 'Editar' : 'Consultar'} ${stage.name}`}
+                                >
+                                  {editable ? 'Editar' : 'Consultar'}
+                                </ButtonLink>
+                              </div>
                             </td>
                           </tr>
                         );

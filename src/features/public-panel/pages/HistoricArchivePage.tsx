@@ -5,7 +5,6 @@ import {
   Alert,
   Badge,
   Button,
-  ButtonLink,
   EmptyState,
   Select,
   Spinner,
@@ -27,7 +26,7 @@ import {
 import type { EditionSummary } from '@/shared/types/api';
 import type { Winner } from '../types';
 import { PublicPageHero } from '../landing/PublicPageHero';
-import { PublicProjectCard } from '../landing/PublicProjectCard';
+import { projectCardLayout } from '../components/project-card-layout';
 import { usePublicSite } from '@/shared/lib/public-site';
 import site from '../landing/Landing.module.css';
 import styles from './HistoricArchive.module.css';
@@ -40,12 +39,6 @@ const AWARD_LABEL: Record<1 | 2 | 3, string> = {
   1: 'Grande Vencedor',
   2: '2º lugar',
   3: '3º lugar',
-};
-
-const PLACE_CLASS: Record<1 | 2 | 3, string | undefined> = {
-  1: styles.place1,
-  2: styles.place2,
-  3: styles.place3,
 };
 
 const editionName = (edition: EditionSummary) =>
@@ -89,7 +82,7 @@ export function HistoricArchivePage() {
         <PublicPageHero
           eyebrow="Acervo do Desafio X"
           title="Acervo e vencedores"
-          lead="Reveja o pódio de cada categoria e os projetos das edições anteriores do Desafio X."
+          lead="Reveja os 3 vencedores de cada edição e os projetos das edições anteriores do Desafio X."
         >
           {editions.length > 0 && (
             <span className={site.heroChip}>
@@ -218,20 +211,26 @@ function ComingSoon({ edition }: { edition: EditionSummary }) {
   );
 }
 
-/** Há um pódio por categoria; a ordem de colocação vem da lista já ordenada. */
-function byCategory(winners: Winner[]) {
-  const groups = new Map<number, { category: Winner['category']; places: Winner[] }>();
-  for (const winner of winners) {
-    const group = groups.get(winner.category.id) ?? { category: winner.category, places: [] };
-    group.places.push(winner);
-    groups.set(winner.category.id, group);
+/**
+ * Os 3 vencedores de cada edição ficam lado a lado. Se a edição premiou por categoria
+ * (a mesma colocação se repete), há um pódio de 3 por categoria.
+ */
+function podiums(winners: Winner[]) {
+  const awards = winners.map((winner) => winner.award);
+  if (new Set(awards).size === awards.length) {
+    return [{ label: 'Pódio da edição', category: null, places: winners }];
   }
-  return [...groups.values()].sort((a, b) =>
-    a.category.name.localeCompare(b.category.name, 'pt-BR'),
-  );
+  const groups = new Map<number, { label: string; category: string; places: Winner[] }>();
+  for (const winner of winners) {
+    const { id, name } = winner.category;
+    const group = groups.get(id) ?? { label: name, category: name, places: [] };
+    group.places.push(winner);
+    groups.set(id, group);
+  }
+  return [...groups.values()].sort((a, b) => a.label.localeCompare(b.label, 'pt-BR'));
 }
 
-/** Pódio (1º/2º/3º) por categoria de uma edição encerrada. */
+/** Pódio da edição encerrada: os 3 vencedores lado a lado (a categoria aparece no card). */
 function EditionPodium({
   edition,
   query,
@@ -239,7 +238,6 @@ function EditionPodium({
   edition: EditionSummary;
   query: UseQueryResult<Winner[]> | undefined;
 }) {
-  const publicSite = usePublicSite();
   const winners = [...(query?.data ?? [])].sort((a, b) => a.award - b.award);
   const loading = query?.isLoading ?? true;
   return (
@@ -257,12 +255,12 @@ function EditionPodium({
           description="Os vencedores desta edição ainda não foram divulgados."
         />
       ) : (
-        byCategory(winners).map(({ category, places }) => (
-          <div key={category.id} className={styles.category}>
-            <p className={styles.categoryTitle}>{category.name}</p>
-            <ol className={publicSite ? site.publicGrid : styles.podium} aria-label={category.name}>
+        podiums(winners).map(({ label, category, places }) => (
+          <div key={label} className={styles.category}>
+            {category && <p className={styles.categoryTitle}>{category}</p>}
+            <ol className={projectCardLayout.podium} aria-label={label}>
               {places.map((winner) => (
-                <li key={winner.project.id} className={PLACE_CLASS[winner.award]}>
+                <li key={winner.project.id}>
                   <WinnerCard winner={winner} />
                 </li>
               ))}
@@ -275,41 +273,13 @@ function EditionPodium({
 }
 
 function WinnerCard({ winner }: { winner: Winner }) {
-  const { project, award: place, category } = winner;
-  const publicSite = usePublicSite();
-  if (publicSite) {
-    return (
-      <PublicProjectCard
-        project={project}
-        href={`/projetos/${project.id}?from=/acervo`}
-        badge={place === 1 ? `1º · ${AWARD_LABEL[1]}` : AWARD_LABEL[place]}
-      />
-    );
-  }
+  const { project, award: place } = winner;
   return (
-    <article className={styles.winner}>
-      <div className={styles.medalRow}>
-        <span className={styles.medal} aria-hidden="true">
-          {place}º
-        </span>
-        <span className={styles.award}>{AWARD_LABEL[place]}</span>
-      </div>
-      <h5 className={styles.winnerTitle}>{project.title}</h5>
-      <p className={styles.winnerMeta}>
-        {project.course.name} · {category.name}
-      </p>
-      <p className={styles.winnerSummary}>{project.summary}</p>
-      <div className={styles.winnerFooter}>
-        <ButtonLink
-          to={`/projetos/${project.id}?from=/acervo`}
-          variant="ghost"
-          size="small"
-          className={styles.winnerLink}
-        >
-          Ver projeto
-        </ButtonLink>
-      </div>
-    </article>
+    <ProjectCard
+      project={project}
+      href={`/projetos/${project.id}?from=/acervo`}
+      badge={place === 1 ? `1º · ${AWARD_LABEL[1]}` : AWARD_LABEL[place]}
+    />
   );
 }
 
@@ -319,7 +289,6 @@ function PastProjects({
 }: {
   editions: { edition: EditionSummary; closed_at: string | null }[];
 }) {
-  const publicSite = usePublicSite();
   const [selected, setSelected] = useState<number | null>(null);
   const editionId = selected ?? editions[0]?.edition.id ?? null;
   const currentEdition = editions.find((item) => item.edition.id === editionId)?.edition ?? null;
@@ -443,17 +412,10 @@ function PastProjects({
       {projectsQuery.isLoading ? (
         <Spinner label="Carregando os projetos…" />
       ) : visible.length > 0 ? (
-        <ul className={publicSite ? site.publicGrid : styles.grid}>
+        <ul className={projectCardLayout.grid}>
           {visible.map((project) => (
             <li key={project.id}>
-              {publicSite ? (
-                <PublicProjectCard
-                  project={project}
-                  href={`/projetos/${project.id}?from=/acervo`}
-                />
-              ) : (
-                <ProjectCard project={project} href={`/projetos/${project.id}?from=/acervo`} />
-              )}
+              <ProjectCard project={project} href={`/projetos/${project.id}?from=/acervo`} />
             </li>
           ))}
         </ul>

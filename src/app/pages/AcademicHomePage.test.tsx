@@ -89,7 +89,7 @@ describe('AcademicHomePage', () => {
   it('mostra 3 projetos recentes', async () => {
     renderPage();
     const carousel = await screen.findByRole('list', { name: 'Projetos da edição' });
-    expect(within(carousel).getAllByRole('listitem')).toHaveLength(3);
+    expect(within(carousel).getAllByRole('article')).toHaveLength(3);
   });
 
   it('sem equipe: indicadores, primeiros passos, convites e caminho (Figma 551:11696)', async () => {

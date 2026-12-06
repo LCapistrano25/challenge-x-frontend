@@ -95,6 +95,18 @@ function ParticleX({ count, reduce }: { count: number; reduce: boolean }) {
   const texture = useDotTexture();
   const ref = useRef<THREE.Points>(null);
   const pointer = useRef(new THREE.Vector2(99, 99));
+  // Reaproveitados a cada quadro para levar o cursor ao espaço local do X.
+  const probe = useMemo(
+    () => ({
+      raycaster: new THREE.Raycaster(),
+      ndc: new THREE.Vector2(),
+      inverse: new THREE.Matrix4(),
+      ray: new THREE.Ray(),
+      plane: new THREE.Plane(new THREE.Vector3(0, 0, 1), 0),
+      hit: new THREE.Vector3(),
+    }),
+    [],
+  );
   const start = useRef<number | null>(null);
   const mouse = useRef({ x: 0, y: 0, active: false });
   const canvas = useThree((state) => state.gl.domElement);
@@ -131,8 +143,19 @@ function ParticleX({ count, reduce }: { count: number; reduce: boolean }) {
     // Cursor no plano do X (z = 0) para dispersar as partículas próximas.
     const { viewport } = state;
     const m = mouse.current;
-    if (m.active) pointer.current.set((m.x * viewport.width) / 2, (m.y * viewport.height) / 2);
-    else pointer.current.set(99, 99);
+    // O X é deslocado, escalado e girado: o raio do cursor vai para o espaço local dele
+    // e cruza o plano z = 0 de lá, para o efeito cair exatamente sob o mouse.
+    pointer.current.set(99, 99);
+    if (m.active) {
+      probe.ndc.set(m.x, m.y);
+      probe.raycaster.setFromCamera(probe.ndc, state.camera);
+      points.updateMatrixWorld();
+      probe.inverse.copy(points.matrixWorld).invert();
+      probe.ray.copy(probe.raycaster.ray).applyMatrix4(probe.inverse);
+      if (probe.ray.intersectPlane(probe.plane, probe.hit)) {
+        pointer.current.set(probe.hit.x, probe.hit.y);
+      }
+    }
 
     const { target, origin, seeds } = data;
     const attr = points.geometry.getAttribute('position');
@@ -164,6 +187,9 @@ function ParticleX({ count, reduce }: { count: number; reduce: boolean }) {
     attr.needsUpdate = true;
     // Responsivo: o X (~3,8 un. de largura) cabe na área visível com folga.
     points.scale.setScalar(Math.min(1, viewport.width / 5.2, viewport.height / 4.8));
+    // Tela larga: o X fica à direita (o texto ocupa a esquerda); estreita: centralizado.
+    const wide = viewport.width / viewport.height > 1.15;
+    points.position.x = wide ? viewport.width * 0.24 : 0;
     const targetY = (m.active ? m.x : 0) * 0.35 + Math.sin(t * 0.3) * 0.25;
     points.rotation.y = THREE.MathUtils.damp(points.rotation.y, targetY, 3, delta);
     points.rotation.x = THREE.MathUtils.damp(

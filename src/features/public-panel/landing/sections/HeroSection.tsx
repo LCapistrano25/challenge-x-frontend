@@ -64,7 +64,7 @@ export function HeroSection({ edition, loading }: HeroProps) {
         </motion.p>
 
         <motion.h1 id="hero-title" className={styles.heroTitle} {...rise(0.15)}>
-          Ideias que viram soluções para o mundo real.
+          Ideias que viram soluções para <span className={styles.heroAccent}>o mundo real.</span>
         </motion.h1>
 
         <motion.p className={styles.heroLead} {...rise(0.3)}>
@@ -95,6 +95,21 @@ export function HeroSection({ edition, loading }: HeroProps) {
             </span>
           </motion.div>
         )}
+      </div>
+
+      {/* Marcações discretas nas laterais (só no desktop). */}
+      <div className={styles.heroMarks} aria-hidden="true">
+        <p className={styles.heroMark}>
+          Desafio X<br />
+          {edition ? editionLabel(edition.edition) : 'UniCatólica'}
+        </p>
+        <p className={styles.heroMark}>
+          Inovação
+          <br />
+          Colaboração
+          <br />
+          Impacto
+        </p>
       </div>
 
       <a href="#sobre" className={styles.scrollCue} aria-label="Rolar para Sobre o Desafio X">

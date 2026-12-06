@@ -7,7 +7,7 @@ import { ProjectCard } from '../components/ProjectCard';
 import { editionLabel } from '../lib/edition';
 import { useCurrentEdition, useCourses, usePublicProjects } from '../hooks/usePublicPanel';
 import { PublicPageHero } from '../landing/PublicPageHero';
-import { PublicProjectCard } from '../landing/PublicProjectCard';
+import { projectCardLayout } from '../components/project-card-layout';
 import { usePublicSite } from '@/shared/lib/public-site';
 import site from '../landing/Landing.module.css';
 import styles from './ProjectShowcase.module.css';
@@ -61,11 +61,12 @@ export function ProjectShowcasePage() {
     publicSite ? (
       <>
         <PublicPageHero
+          wide
           eyebrow={edition?.edition ? `Edição ${editionLabel(edition.edition)}` : 'Desafio X'}
           title="Vitrine de Projetos"
           lead="Conheça as soluções que as equipes de acadêmicos estão desenvolvendo a partir dos desafios ligados às ODS."
         />
-        <div className={`${styles.page} ${site.pageBody}`}>{content}</div>
+        <div className={`${styles.page} ${styles.wide} ${site.pageBody}`}>{content}</div>
       </>
     ) : (
       <div className={`page-flush ${styles.page}`}>{content}</div>
@@ -218,16 +219,12 @@ export function ProjectShowcasePage() {
 
       {projects.length > 0 ? (
         <>
-          <ul className={publicSite ? site.publicGrid : styles.grid} aria-busy={isPlaceholderData}>
+          <ul className={projectCardLayout.grid} aria-busy={isPlaceholderData}>
             {projects.map((project) => {
               const href = `/projetos/${project.id}?${searchParams.toString()}`;
               return (
                 <li key={project.id}>
-                  {publicSite ? (
-                    <PublicProjectCard project={project} href={href} />
-                  ) : (
-                    <ProjectCard project={project} href={href} />
-                  )}
+                  <ProjectCard project={project} href={href} />
                 </li>
               );
             })}

@@ -124,51 +124,29 @@ export function ProjectDetailPage() {
     .join(' · ');
   const aboutParagraphs = (data.about ?? data.summary).split('\n\n').filter(Boolean);
 
-  const ownHeader = (
-    <>
-      <ButtonLink to={backTo ?? '/projetos'} variant="ghost" size="small" className={styles.back}>
-        <IconChevronLeft size={16} aria-hidden="true" /> {backLabel}
-      </ButtonLink>
-
-      <header className={styles.hero}>
-        <div className={styles.heroMain}>
-          <span className={styles.kicker}>{kicker}</span>
-          <h2 className={styles.title}>{data.title}</h2>
-          {metaLine && <p className={styles.metaLine}>{metaLine}</p>}
-          <p className={styles.lead}>{data.summary}</p>
-        </div>
-        {data.status_label && (
-          <span className={`${styles.tag} ${styles.tagAttention}`}>{data.status_label}</span>
-        )}
-      </header>
-    </>
-  );
-
   return (
     <>
-      {publicSite && (
-        <PublicPageHero
-          accent={`var(--color-ods${data.sdg.number})`}
-          before={
-            <Link to={backTo ?? '/projetos'} className={site.backLink}>
-              <IconChevronLeft size={16} aria-hidden="true" /> {backLabel}
-            </Link>
-          }
-          eyebrow={kicker}
-          title={data.title}
-          lead={data.summary}
-        >
-          <span className={site.heroChip}>
-            <i aria-hidden="true" /> ODS {data.sdg.number} · {data.sdg.title}
-          </span>
-          <span className={site.heroChip}>{data.course.name}</span>
-          {data.category && <span className={site.heroChip}>{data.category.name}</span>}
-          {data.status_label && <span className={site.heroChip}>{data.status_label}</span>}
-          {metaLine && <span className={site.heroChip}>{metaLine}</span>}
-        </PublicPageHero>
-      )}
+      <PublicPageHero
+        variant={publicSite ? 'site' : 'app'}
+        accent={`var(--color-ods${data.sdg.number})`}
+        before={
+          <Link to={backTo ?? '/projetos'} className={site.backLink}>
+            <IconChevronLeft size={16} aria-hidden="true" /> {backLabel}
+          </Link>
+        }
+        eyebrow={kicker}
+        title={data.title}
+        lead={data.summary}
+      >
+        <span className={site.heroChip}>
+          <i aria-hidden="true" /> ODS {data.sdg.number} · {data.sdg.title}
+        </span>
+        <span className={site.heroChip}>{data.course.name}</span>
+        {data.category && <span className={site.heroChip}>{data.category.name}</span>}
+        {data.status_label && <span className={site.heroChip}>{data.status_label}</span>}
+        {metaLine && <span className={site.heroChip}>{metaLine}</span>}
+      </PublicPageHero>
       <div className={publicSite ? `${styles.page} ${site.pageBody}` : `page-flush ${styles.page}`}>
-        {!publicSite && ownHeader}
         <div className={styles.columns}>
           <div className={styles.mainCol}>
             <section className={styles.card} aria-label="Sobre o projeto">

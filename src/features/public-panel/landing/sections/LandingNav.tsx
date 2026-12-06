@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { IconClose, IconMenu } from '@/shared/ui';
 import { BrandMark } from '../BrandMark';
 import styles from '../Landing.module.css';
@@ -17,13 +17,22 @@ const LINKS = [
 const linkClass = ({ isActive }: { isActive: boolean }) => (isActive ? styles.navActive : '');
 
 function NavItems({ onNavigate }: { onNavigate?: () => void }) {
+  const { pathname, hash } = useLocation();
+  // "Início" fica marcado na home enquanto nenhuma outra seção foi escolhida.
+  const onHome = pathname === '/' && (hash === '' || hash === '#inicio');
   return LINKS.map((link) =>
     'route' in link ? (
       <NavLink key={link.to} to={link.to} className={linkClass} onClick={onNavigate}>
         {link.label}
       </NavLink>
     ) : (
-      <Link key={link.to} to={link.to} onClick={onNavigate}>
+      <Link
+        key={link.to}
+        to={link.to}
+        onClick={onNavigate}
+        className={link.to === '/#inicio' && onHome ? styles.navActive : undefined}
+        aria-current={link.to === '/#inicio' && onHome ? 'page' : undefined}
+      >
         {link.label}
       </Link>
     ),
