@@ -141,7 +141,23 @@ type MockUser = {
   email: string;
   role: string;
   profileComplete?: boolean;
+  termsPending?: boolean;
 };
+
+/** Versão atual dos Termos e da Privacidade (`TERMS_VERSION` da API). */
+const TERMS_VERSION = '1';
+
+/** SessionResponse: o usuário simulado mais os campos do aceite (#418). */
+const sessionBody = (user: MockUser) => ({
+  ...user,
+  terms_version: TERMS_VERSION,
+  terms_pending: user.termsPending === true,
+});
+
+const termsVersionError = () =>
+  validationError({
+    accepted_terms_version: ['Os termos mudaram. Recarregue a página e aceite a versão atual.'],
+  });
 
 const EVALUATOR_WITHOUT_PANEL = 'avaliador.sem-banca@exemplo.com';
 
@@ -224,6 +240,14 @@ const initialUsers: Record<string, MockUser> = {
     email: 'novo.professor@exemplo.com',
     role: 'TEACHER',
     profileComplete: false,
+  },
+  // Já fez o primeiro acesso, mas não aceitou a versão atual dos termos (#418).
+  'aceite.pendente@exemplo.com': {
+    id: '12',
+    name: 'Paula Pendente',
+    email: 'aceite.pendente@exemplo.com',
+    role: 'STUDENT',
+    termsPending: true,
   },
 };
 
@@ -516,7 +540,7 @@ export const handlers = [
     }
 
     session = user;
-    return HttpResponse.json(user);
+    return HttpResponse.json(sessionBody(user));
   }),
 
   http.post('*/auth/microsoft/mock', async ({ request }) => {
@@ -554,13 +578,15 @@ export const handlers = [
       email: user.email,
       role: user.role,
       profile_completed: user.profileComplete !== false,
+      terms_version: TERMS_VERSION,
+      terms_pending: user.termsPending === true,
     });
   }),
 
   // Consulta da sessão atual.
   http.get('*/api/auth/me', () =>
     session
-      ? HttpResponse.json(session)
+      ? HttpResponse.json(sessionBody(session))
       : HttpResponse.json({ message: 'Não autenticado' }, { status: 401 }),
   ),
 
@@ -581,7 +607,9 @@ export const handlers = [
       course_id?: number;
       registration_number?: string;
       term?: number;
+      accepted_terms_version?: string;
     };
+    if (body.accepted_terms_version !== TERMS_VERSION) return termsVersionError();
     const valid =
       courses.some((course) => course.id === body.course_id) &&
       /^[A-Z0-9]{6,11}$/.test(body.registration_number ?? '') &&
@@ -602,7 +630,11 @@ export const handlers = [
     if (session.profileComplete !== false) {
       return apiError(409, 'teacher_profile_exists', 'O cadastro já foi concluído.');
     }
-    const body = (await request.json()) as { course_ids?: number[] };
+    const body = (await request.json()) as {
+      course_ids?: number[];
+      accepted_terms_version?: string;
+    };
+    if (body.accepted_terms_version !== TERMS_VERSION) return termsVersionError();
     const valid =
       Array.isArray(body.course_ids) &&
       body.course_ids.length > 0 &&
@@ -614,6 +646,26 @@ export const handlers = [
     users[updated.email] = updated;
     session = updated;
     return HttpResponse.json({ teacher: { user_id: Number(updated.id) } }, { status: 201 });
+  }),
+
+  http.post('*/api/auth/terms-acceptance', async ({ request }) => {
+    if (!session) {
+      return apiError(401, 'not_authenticated', 'Não autenticado.');
+    }
+    if (
+      (session.role !== 'STUDENT' && session.role !== 'TEACHER') ||
+      session.profileComplete === false
+    ) {
+      return apiError(403, 'forbidden', 'Seu perfil não aceita os termos por aqui.');
+    }
+    const { accepted_terms_version } = (await request.json()) as {
+      accepted_terms_version?: string;
+    };
+    if (accepted_terms_version !== TERMS_VERSION) return termsVersionError();
+    const updated = { ...session, termsPending: false };
+    users[updated.email] = updated;
+    session = updated;
+    return new HttpResponse(null, { status: 204 });
   }),
 
   // Home do acadêmico (task #9) — formatos de docs/api/openapi.yaml.
@@ -1222,8 +1274,12 @@ export const handlers = [
     if (TAKEN_PROJECT_TITLES.some((taken) => normalize(taken) === normalizedTitle)) {
       return apiError(409, 'project_title_taken', 'Já existe projeto com título equivalente.');
     }
+    if (!existing.declaration_accepted_at && input.accept_declaration !== true) {
+      return validationError({ accept_declaration: ['Aceite a declaração para salvar.'] });
+    }
     const project: Project = {
       ...existing,
+      declaration_accepted_at: existing.declaration_accepted_at ?? new Date().toISOString(),
       title: input.title.trim(),
       summary: input.summary.trim(),
       objective: (input.objective ?? '').trim(),

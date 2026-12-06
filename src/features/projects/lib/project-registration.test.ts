@@ -38,6 +38,10 @@ const challenge = (id: number, sdg: number, description: string): EligibleChalle
 });
 
 describe('validateProjectForm', () => {
+  it('com a declaração já registrada, não exige a caixa', () => {
+    expect(validateProjectForm({ ...filled, accepted: false }, true)).toEqual({});
+  });
+
   it('aceita o formulário completo', () => {
     expect(validateProjectForm(filled)).toEqual({});
   });
@@ -181,6 +185,7 @@ describe('preenchimento e incompletude', () => {
       advisor_name: '',
       advisor_email: '',
       reference_url: '',
+      declaration_accepted_at: null,
       status: 'IN_PROGRESS',
       courses: [],
       created_at: '2026-11-01T00:00:00Z',
@@ -209,7 +214,26 @@ describe('toProjectWrite', () => {
       advisor_name: '',
       advisor_email: '',
       reference_url: '',
+      accept_declaration: true,
     });
+  });
+
+  it('não leva a declaração quando a caixa não foi marcada', () => {
+    expect(toProjectWrite({ ...filled, accepted: false })).not.toHaveProperty('accept_declaration');
+  });
+
+  it('liga à caixa o erro da API sobre a declaração', () => {
+    const error = new AxiosError('400', undefined, undefined, undefined, {
+      status: 400,
+      data: {
+        error: {
+          code: 'validation_error',
+          message: 'Dados inválidos.',
+          details: { accept_declaration: ['Aceite a declaração.'] },
+        },
+      },
+    } as AxiosResponse);
+    expect(projectDetailErrors(error)).toEqual({ accepted: 'Aceite a declaração.' });
   });
 
   it('envia vazio o campo preenchido só com espaços', () => {

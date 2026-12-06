@@ -49,6 +49,8 @@ export interface Project extends ProjectDetails {
   summary: string;
   objective: string;
   status: ProjectStatus;
+  /** Quando a liderança aceitou a declaração do projeto (#418); nulo enquanto não houver. */
+  declaration_accepted_at: string | null;
   courses: CourseSummary[];
   created_at: string;
   updated_at: string;
@@ -65,6 +67,8 @@ export interface ProjectDetailsInput extends ProjectDetails {
   title: string;
   summary: string;
   objective?: string;
+  /** Obrigatório (`true`) enquanto o projeto não tiver a declaração registrada. */
+  accept_declaration?: boolean;
 }
 
 /** Passo 3: PUT /api/teams/{team_id}/project/category (RF30, RF49). */
@@ -74,6 +78,7 @@ export interface ProjectCategoryInput {
 
 /** Dados combinados do formulário para salvar os passos em ordem. */
 export interface ProjectWrite extends ProjectDetails {
+  accept_declaration?: boolean;
   challenge_id: number;
   category_id: number;
   title: string;

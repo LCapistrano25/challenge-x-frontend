@@ -32,7 +32,7 @@ export interface ProjectFormValues {
   advisorName: string;
   advisorEmail: string;
   referenceUrl: string;
-  /** Declaração de aceite (obrigatória só para cadastrar). */
+  /** Declaração de aceite (pedida enquanto o projeto não tiver o registro). */
   accepted: boolean;
 }
 
@@ -101,13 +101,17 @@ function validateFormat(values: ProjectFormValues): ProjectFormErrors {
   return errors;
 }
 
-/** Validação de "Cadastrar projeto": obrigatórios, formatos e declaração de aceite. */
-export function validateProjectForm(values: ProjectFormValues): ProjectFormErrors {
+/** Validação do envio: obrigatórios, formatos e a declaração, se ainda não registrada. */
+export function validateProjectForm(
+  values: ProjectFormValues,
+  declarationRegistered = false,
+): ProjectFormErrors {
   const errors = validateFormat(values);
   for (const [field, message] of REQUIRED) {
     if (!values[field].trim()) errors[field] = message;
   }
-  if (!values.accepted) errors.accepted = 'Confirme a declaração para cadastrar o projeto.';
+  if (!declarationRegistered && !values.accepted)
+    errors.accepted = 'Confirme a declaração para salvar o projeto.';
   return errors;
 }
 
@@ -150,6 +154,7 @@ export function toProjectWrite(values: ProjectFormValues): ProjectWrite {
     advisor_name: text(values.advisorName),
     advisor_email: text(values.advisorEmail),
     reference_url: text(values.referenceUrl),
+    ...(values.accepted && { accept_declaration: true }),
   };
 }
 
@@ -303,6 +308,7 @@ const API_FIELD: Record<string, keyof ProjectFormValues> = {
   advisor_name: 'advisorName',
   advisor_email: 'advisorEmail',
   reference_url: 'referenceUrl',
+  accept_declaration: 'accepted',
 };
 
 /** Erros de validação da API, para aparecerem abaixo de cada campo. */

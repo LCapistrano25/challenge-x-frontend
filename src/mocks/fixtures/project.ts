@@ -72,7 +72,7 @@ export const TAKEN_PROJECT_TITLES = ['Monitoramento inteligente do consumo de á
 
 /** Projeto que a API devolveria ao cadastrar pelos 3 passos. */
 export function buildProject(team: Team, input: ProjectWrite, id: number): Project {
-  const { challenge_id, category_id, ...data } = input;
+  const { challenge_id, category_id, accept_declaration, ...data } = input;
   const options = buildProjectOptions();
   const challenge = options.challenges.find((item) => item.id === challenge_id) ?? null;
   const category = options.categories.find((item) => item.id === category_id) ?? null;
@@ -88,6 +88,7 @@ export function buildProject(team: Team, input: ProjectWrite, id: number): Proje
     category: category ? { id: category.id, name: category.name } : null,
     ...data,
     status: 'IN_PROGRESS',
+    declaration_accepted_at: accept_declaration ? now : null,
     courses,
     created_at: now,
     updated_at: now,

@@ -23,9 +23,17 @@ Corpo do professor: `{ role: 'TEACHER', courseIds: string[], acceptedTerms: true
 Respostas esperadas: `401` sem sessão, `409` cadastro já concluído, `422` dados inválidos
 (ex.: matrícula já usada). Se vier `message` no corpo do erro, o front a exibe ao usuário.
 
-Pontos a confirmar: formato da matrícula (hoje 6 a 15 dígitos, em `profile-validation.ts`),
-quantidade de períodos (hoje 1º a 10º) e onde registrar data/versão do aceite dos termos
-(sugestão: o back-end grava no momento do `POST`).
+Pontos a confirmar: formato da matrícula (hoje 6 a 15 dígitos, em `profile-validation.ts`) e
+quantidade de períodos (hoje 1º a 10º).
+
+### Aceite dos Termos e da Privacidade (#418, contrato)
+
+- Login e `GET /api/auth/me` trazem `terms_version` e `terms_pending`.
+- `POST /api/auth/students` e `/teachers` enviam `accepted_terms_version` (a `terms_version` da sessão).
+- Com `terms_pending` verdadeiro, a área do perfil leva a `/aceite`, que envia
+  `POST /api/auth/terms-acceptance` (204) e relê a sessão. Avaliador externo e admin ficam fora.
+- Versão errada: `400 validation_error` em `accepted_terms_version`; a tela mostra a mensagem.
+- **Não publicar sem os textos de `/termos` e `/privacidade`**, que dependem do dono.
 
 ### Regras de acesso
 
@@ -48,6 +56,7 @@ Em vez da tela da Microsoft, aparece um seletor de contas simuladas:
 | Professor — primeiro acesso | vai para `/cadastro` (seleção de cursos)         |
 | Aluno — já cadastrado       | vai direto para `/academico`                     |
 | Professor — já cadastrado   | vai direto para `/professor`                     |
+| Aluno — aceite pendente     | vai para `/aceite`                               |
 
 A sessão e os cadastros do mock ficam em memória: recarregar a página zera tudo. O seletor só
 existe em desenvolvimento com mocks ligados; em produção o botão redireciona para o back-end.
