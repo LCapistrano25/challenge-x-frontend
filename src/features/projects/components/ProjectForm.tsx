@@ -239,6 +239,13 @@ export function ProjectForm({
   function handleApiError(error: unknown, fallback: string) {
     const closing = projectClosingCode(error);
     if (closing) onClosed?.(closing);
+    // Prazo vencido: desafio e eixo travam e não podem mostrar uma escolha que não foi salva.
+    if (closing === 'formation_closed')
+      setValues((current) => ({
+        ...current,
+        challengeId: initialValues.challengeId,
+        categoryId: initialValues.categoryId,
+      }));
     const field = projectErrorField(error);
     const message = describeProjectError(error, fallback);
     const found = field ? { [field]: message } : projectDetailErrors(error);

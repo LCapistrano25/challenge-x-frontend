@@ -176,6 +176,13 @@ export function isProjectIncomplete(project: Project | null | undefined): boolea
   );
 }
 
+/** Só o eixo falta: com a escolha travada, a liderança ainda consegue editar os textos. */
+export const isMissingOnlyCategory = (project: Project) =>
+  project.challenge !== null &&
+  project.title !== '' &&
+  project.summary !== '' &&
+  project.category === null;
+
 /** Dados do projeto cadastrado no formato do rascunho, para preencher a edição. */
 export function projectToDraft(project: Project): ProjectDraft {
   return {

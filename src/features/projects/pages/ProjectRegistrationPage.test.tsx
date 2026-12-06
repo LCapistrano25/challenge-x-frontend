@@ -458,6 +458,26 @@ describe('ProjectRegistrationPage — depois da formação', () => {
     ).toBeInTheDocument();
   });
 
+  it('se a API recusar o eixo por prazo, o campo volta ao valor salvo', async () => {
+    const { form, user } = await setup({ extendedUntil: '2099-01-10T15:00:00Z' });
+    server.use(
+      mockHttp.put('*/api/teams/:teamId/project/category', () =>
+        HttpResponse.json(
+          { error: { code: 'formation_closed', message: 'x', details: null } },
+          { status: 409 },
+        ),
+      ),
+    );
+
+    const axis = form.getByLabelText('Eixo temático *');
+    await user.selectOptions(axis, 'Inovação social');
+    await user.click(form.getByRole('checkbox', { name: declaration }));
+    await user.click(form.getByRole('button', { name: 'Salvar alterações' }));
+
+    await waitFor(() => expect(axis).toBeDisabled());
+    expect(axis).toHaveDisplayValue('Tecnologia e sustentabilidade');
+  });
+
   it('sem prazo de edição, trava tudo', async () => {
     const { form } = await setup({ until: null });
 
