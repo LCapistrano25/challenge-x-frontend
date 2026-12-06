@@ -1,5 +1,5 @@
 import type { SelectOption } from '@/shared/ui';
-import { getApiError } from '@/shared/lib/api-error';
+import { getApiError, getFieldErrors } from '@/shared/lib/api-error';
 import type {
   EligibleChallenge,
   Project,
@@ -14,6 +14,8 @@ export const PROJECT_TITLE_MAX = 200;
 export const PROJECT_SUMMARY_MAX = 1000;
 export const PROJECT_TEXT_MAX = 1000;
 export const PROJECT_URL_MAX = 1000;
+export const PROJECT_SHORT_MAX = 200;
+export const PROJECT_ADVISOR_MAX = 150;
 
 /* --- Formulário --- */
 
@@ -86,6 +88,12 @@ function validateFormat(values: ProjectFormValues): ProjectFormErrors {
     if (values[field].trim().length > PROJECT_TEXT_MAX)
       errors[field] = 'O texto deve ter até 1.000 caracteres.';
   }
+  for (const field of ['targetAudience', 'location'] as const) {
+    if (values[field].trim().length > PROJECT_SHORT_MAX)
+      errors[field] = `O texto deve ter até ${PROJECT_SHORT_MAX} caracteres.`;
+  }
+  if (values.advisorName.trim().length > PROJECT_ADVISOR_MAX)
+    errors.advisorName = `O nome deve ter até ${PROJECT_ADVISOR_MAX} caracteres.`;
   if (email && !EMAIL.test(email)) errors.advisorEmail = 'Informe um e-mail válido.';
   if (url && (!isValidUrl(url) || url.length > PROJECT_URL_MAX))
     errors.referenceUrl = 'Informe um link válido, começando com http:// ou https://.';
@@ -135,6 +143,13 @@ export function toProjectWrite(values: ProjectFormValues): ProjectWrite {
     title: text(values.title),
     summary: text(values.summary),
     objective: text(values.objective),
+    problem: text(values.problem),
+    methodology: text(values.methodology),
+    target_audience: text(values.targetAudience),
+    location: text(values.location),
+    advisor_name: text(values.advisorName),
+    advisor_email: text(values.advisorEmail),
+    reference_url: text(values.referenceUrl),
   };
 }
 
@@ -221,7 +236,7 @@ export function toSdgOptions(challenges: EligibleChallenge[]): SelectOption[] {
       (a, b) => a.sdg.number - b.sdg.number || a.description.localeCompare(b.description, 'pt-BR'),
     )
     .map((challenge) => {
-      const sdg = `ODS ${challenge.sdg.number} · ${challenge.sdg.title}`;
+      const sdg = `ODS ${challenge.sdg.number} · ${challenge.sdg.title} (${challenge.course.name})`;
       const shared = (perSdg.get(challenge.sdg.id) ?? 0) > 1;
       const summary = truncateDescription(challenge.description);
       return {
@@ -274,6 +289,29 @@ export function describeProjectError(error: unknown, fallback: string) {
 export function projectErrorField(error: unknown): keyof ProjectFormValues | null {
   const code = getApiError(error)?.code;
   return (code && FIELD_ERROR[code]) || null;
+}
+
+/** Nome do campo na API (`error.details`) -> campo do formulário. */
+const API_FIELD: Record<string, keyof ProjectFormValues> = {
+  title: 'title',
+  summary: 'summary',
+  objective: 'objective',
+  problem: 'problem',
+  methodology: 'methodology',
+  target_audience: 'targetAudience',
+  location: 'location',
+  advisor_name: 'advisorName',
+  advisor_email: 'advisorEmail',
+  reference_url: 'referenceUrl',
+};
+
+/** Erros de validação da API, para aparecerem abaixo de cada campo. */
+export function projectDetailErrors(error: unknown): ProjectFormErrors {
+  return Object.fromEntries(
+    Object.entries(getFieldErrors(error)).flatMap(([name, message]) =>
+      API_FIELD[name] ? [[API_FIELD[name], message]] : [],
+    ),
+  );
 }
 
 export const isFormationClosedError = (error: unknown) =>

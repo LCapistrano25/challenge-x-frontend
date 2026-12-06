@@ -1,9 +1,12 @@
+import { AxiosError, type AxiosResponse } from 'axios';
 import {
   EMPTY_PROJECT_FORM,
   describeTeamComposition,
   firstInvalidField,
   fromProjectDraft,
   isProjectIncomplete,
+  projectDetailErrors,
+  projectToDraft,
   toProjectWrite,
   toSdgOptions,
   validateProjectForm,
@@ -85,6 +88,37 @@ describe('validateProjectForm', () => {
     expect(errors.methodology).toBe('O texto deve ter até 1.000 caracteres.');
   });
 
+  it('limita público e local a 200 e o nome da orientação a 150, sem contar espaços', () => {
+    const at = (size: number) => `  ${'d'.repeat(size)}  `;
+    expect(
+      validateProjectForm({
+        ...filled,
+        targetAudience: at(200),
+        location: at(200),
+        advisorName: at(150),
+      }),
+    ).toEqual({});
+    expect(
+      Object.keys(
+        validateProjectForm({
+          ...filled,
+          targetAudience: at(201),
+          location: at(201),
+          advisorName: at(151),
+        }),
+      ),
+    ).toEqual(['targetAudience', 'location', 'advisorName']);
+  });
+
+  it.each([
+    'javascript:alert(1)',
+    'ftp://example.com/a',
+    'data:text/html,oi',
+    `https://example.com/${'x'.repeat(1000)}`,
+  ])('recusa o link %#', (referenceUrl) => {
+    expect(validateProjectForm({ ...filled, referenceUrl }).referenceUrl).toMatch(/link válido/);
+  });
+
   it('valida e-mail e link opcionais apenas quando preenchidos', () => {
     const errors = validateProjectForm({
       ...filled,
@@ -140,6 +174,13 @@ describe('preenchimento e incompletude', () => {
       title: 'Título',
       summary: 'Resumo',
       objective: '',
+      problem: '',
+      methodology: '',
+      target_audience: '',
+      location: '',
+      advisor_name: '',
+      advisor_email: '',
+      reference_url: '',
       status: 'IN_PROGRESS',
       courses: [],
       created_at: '2026-11-01T00:00:00Z',
@@ -161,15 +202,56 @@ describe('toProjectWrite', () => {
       title: 'AgroConecta — da horta à comunidade',
       summary: 'Plataforma digital para conectar agricultores familiares.',
       objective: 'Ampliar o acesso ao comércio local.',
+      problem: 'Poucos canais digitais.',
+      methodology: 'Entrevistas, protótipo e piloto.',
+      target_audience: 'Agricultores familiares',
+      location: 'Campus sede',
+      advisor_name: '',
+      advisor_email: '',
+      reference_url: '',
+    });
+  });
+
+  it('envia vazio o campo preenchido só com espaços', () => {
+    expect(toProjectWrite({ ...filled, location: '   ' }).location).toBe('');
+  });
+
+  it('recarrega na edição os 7 campos descritivos salvos', () => {
+    const details = {
+      problem: 'Problema',
+      methodology: 'Metodologia',
+      target_audience: 'Público',
+      location: 'Local',
+      advisor_name: 'Carla',
+      advisor_email: 'carla@example.com',
+      reference_url: 'https://example.com/repo',
+    };
+    const project = {
+      challenge: null,
+      category: null,
+      title: 'T',
+      summary: 'R',
+      objective: '',
+      ...details,
+    } as unknown as Project;
+
+    expect(fromProjectDraft(projectToDraft(project))).toMatchObject({
+      problem: 'Problema',
+      methodology: 'Metodologia',
+      targetAudience: 'Público',
+      location: 'Local',
+      advisorName: 'Carla',
+      advisorEmail: 'carla@example.com',
+      referenceUrl: 'https://example.com/repo',
     });
   });
 });
 
 describe('toSdgOptions', () => {
-  it('lista os desafios pela ODS, em ordem numérica', () => {
+  it('lista os desafios pela ODS, em ordem numérica, com o curso', () => {
     expect(toSdgOptions([challenge(17, 11, 'Comércio'), challenge(15, 6, 'Água')])).toEqual([
-      { value: '15', label: 'ODS 6 · Título 6' },
-      { value: '17', label: 'ODS 11 · Título 11' },
+      { value: '15', label: 'ODS 6 · Título 6 (Engenharia de Software)' },
+      { value: '17', label: 'ODS 11 · Título 11 (Engenharia de Software)' },
     ]);
   });
 
@@ -177,7 +259,10 @@ describe('toSdgOptions', () => {
     const labels = toSdgOptions([challenge(1, 11, 'Mobilidade'), challenge(2, 11, 'Comércio')]).map(
       (option) => option.label,
     );
-    expect(labels).toEqual(['ODS 11 · Título 11 — Comércio', 'ODS 11 · Título 11 — Mobilidade']);
+    expect(labels).toEqual([
+      'ODS 11 · Título 11 (Engenharia de Software) — Comércio',
+      'ODS 11 · Título 11 (Engenharia de Software) — Mobilidade',
+    ]);
   });
 });
 
@@ -190,5 +275,25 @@ describe('textos', () => {
       ),
     ).toBe('4 integrantes · Engenharia de Software e Agronomia');
     expect(describeTeamComposition(['Direito'], 1)).toBe('1 integrante · Direito');
+  });
+});
+
+describe('projectDetailErrors', () => {
+  const apiError = (details: object) =>
+    new AxiosError('400', undefined, undefined, undefined, {
+      status: 400,
+      data: { error: { code: 'validation_error', message: 'Dados inválidos.', details } },
+    } as AxiosResponse);
+
+  it('leva cada campo da API ao campo do formulário e ignora o que não está na tela', () => {
+    expect(
+      projectDetailErrors(
+        apiError({ target_audience: ['Longo.'], advisor_name: ['Inválido.'], outro: ['x'] }),
+      ),
+    ).toEqual({ targetAudience: 'Longo.', advisorName: 'Inválido.' });
+  });
+
+  it('sem erro de campo, não devolve nada', () => {
+    expect(projectDetailErrors(new Error('rede'))).toEqual({});
   });
 });

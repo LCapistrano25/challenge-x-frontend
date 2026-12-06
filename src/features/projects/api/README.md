@@ -20,32 +20,35 @@ cadastro respeita o prazo da etapa `FORMATION` e, ao concluir, a equipe vai para
 
 ### Mapeamento Figma → contrato
 
-| Campo no Figma                            | Campo enviado            | Situação                                                                                                              |
-| ----------------------------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------- |
-| Título do projeto * (até 100)             | `title`                  | contrato aceita 200; Figma limita a 100                                                                               |
-| Eixo temático *                           | `category_id`            | categorias ativas da edição                                                                                           |
-| Objetivo de Desenvolvimento Sustentável * | `challenge_id`           | a ODS vem do desafio (RF29); a opção mostra "ODS n · título" e, se dois desafios têm a mesma ODS, o título do desafio |
-| Resumo da proposta * (até 1.000)          | `summary`                | confirmado (sem limite no contrato)                                                                                   |
-| Objetivo geral *                          | `objective`              | confirmado (opcional no contrato)                                                                                     |
-| Problema identificado *                   | `problem`                | **proposta**                                                                                                          |
-| Metodologia e plano de desenvolvimento *  | `methodology`            | **proposta**                                                                                                          |
-| Público beneficiado *                     | `target_audience`        | **proposta**                                                                                                          |
-| Local de aplicação *                      | `location`               | **proposta**                                                                                                          |
-| Docente orientadora (opcional)            | `advisor_name`           | **proposta**                                                                                                          |
-| E-mail da orientadora                     | `advisor_email`          | **proposta**                                                                                                          |
-| Link de referência (opcional)             | `reference_url`          | **proposta**                                                                                                          |
-| Declaração de aceite                      | — (validada só no front) | avaliar se o back-end deve registrar o aceite                                                                         |
+| Campo no Figma                            | Campo enviado            | Situação                                                                                                                        |
+| ----------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| Título do projeto * (até 100)             | `title`                  | contrato aceita 200; Figma limita a 100                                                                                         |
+| Eixo temático *                           | `category_id`            | categorias ativas da edição                                                                                                     |
+| Objetivo de Desenvolvimento Sustentável * | `challenge_id`           | a ODS vem do desafio (RF29); a opção mostra "ODS n · título (Curso)" e, se dois desafios têm a mesma ODS, o começo da descrição |
+| Resumo da proposta * (até 1.000)          | `summary`                | confirmado (sem limite no contrato)                                                                                             |
+| Objetivo geral *                          | `objective`              | confirmado (opcional no contrato)                                                                                               |
+| Problema identificado *                   | `problem`                | confirmado (opcional, até 1.000)                                                                                                |
+| Metodologia e plano de desenvolvimento *  | `methodology`            | confirmado (opcional, até 1.000)                                                                                                |
+| Público beneficiado *                     | `target_audience`        | confirmado (opcional, até 200)                                                                                                  |
+| Local de aplicação *                      | `location`               | confirmado (opcional, até 200)                                                                                                  |
+| Docente orientadora (opcional)            | `advisor_name`           | confirmado (opcional, até 150)                                                                                                  |
+| E-mail da orientadora                     | `advisor_email`          | confirmado (opcional, e-mail válido; não é público)                                                                             |
+| Link de referência (opcional)             | `reference_url`          | confirmado (opcional, até 1.000, `http`/`https`)                                                                                |
+| Declaração de aceite                      | — (validada só no front) | avaliar se o back-end deve registrar o aceite                                                                                   |
+
+Os sete campos descritivos vão em `PUT …/project/details` e voltam em `Project` (`""` em branco);
+campo omitido no envio apaga o salvo.
 
 ### Propostas para o back-end (pendentes de aprovação)
 
-1. **Campos descritivos em `ProjectWrite` e `Project`** — os sete campos marcados como proposta acima. Hoje `ProjectWrite` tem `additionalProperties: false`; o front já envia os campos.
-2. **Rascunho** — `PUT /api/teams/{team_id}/project/draft` (somente o LEADER, durante a formação) guarda o preenchimento sem validar obrigatórios e devolve `saved_at`; `GET` devolve o rascunho ou 404. Ao cadastrar (`PUT …/project`), o rascunho é descartado. Atende ao critério "o rascunho não conclui a inscrição". Alternativa: a P-25 resolvida (título/resumo em branco até o RF30) permitiria gravar o rascunho no próprio `project` com um campo `registered_at`.
-3. **Limites** — confirmar 100 caracteres para `title` e 1.000 para `summary` (fixados no Figma). O front também limita `problem`, `objective` e `methodology` a 1.000 caracteres (sem definição no Figma; mesmo limite do resumo).
-4. **`GET /api/teams/{team_id}/project` antes do cadastro** — confirmar que responde 404 enquanto não houver projeto (o front trata 404 como "ainda não cadastrado").
+1. **Rascunho** — `PUT /api/teams/{team_id}/project/draft` (somente o LEADER, durante a formação) guarda o preenchimento sem validar obrigatórios e devolve `saved_at`; `GET` devolve o rascunho ou 404. Ao cadastrar (`PUT …/project`), o rascunho é descartado. Atende ao critério "o rascunho não conclui a inscrição". Alternativa: a P-25 resolvida (título/resumo em branco até o RF30) permitiria gravar o rascunho no próprio `project` com um campo `registered_at`.
+2. **Limites** — confirmar 100 caracteres para `title` e 1.000 para `summary` (fixados no Figma). O front também limita `objective` a 1.000 caracteres (a API não limita).
+3. **`GET /api/teams/{team_id}/project` antes do cadastro** — confirmar que responde 404 enquanto não houver projeto (o front trata 404 como "ainda não cadastrado").
 
 ### Erros tratados
 
-`formation_closed` (409, bloqueia o formulário), `project_title_taken` (409, no campo título), `challenge_not_eligible` (400, no campo ODS), `category_not_available` (400, no campo eixo) e 403. Mensagens em `describeProjectError` (`lib/project-registration.ts`).
+`formation_closed` (409, bloqueia o formulário), `project_title_taken` (409, no campo título), `challenge_not_eligible` (400, no campo ODS), `category_not_available` (400, no campo eixo), `validation_error` (400, `error.details` abaixo de cada
+campo) e 403. Mensagens em `describeProjectError` (`lib/project-registration.ts`).
 
 ## Projeto da equipe (task #13)
 

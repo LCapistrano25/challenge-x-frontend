@@ -65,8 +65,7 @@ function LoadError({ what, onRetry }: { what: string; onRetry: () => void }) {
  * - GET /api/teams/{id}/project              → projeto já cadastrado (404 = ainda não)
  * - GET /api/teams/{id}/project/options      → desafios (com a ODS) e categorias elegíveis
  * - PUT /api/teams/{id}/project              → cadastrar (PROPOSTO, P-25)
- * O contrato não tem rascunho do projeto; os campos descritivos do Figma em ProjectWrite seguem
- * pendentes no back-end (ver api/README.md).
+ * O contrato não tem rascunho do projeto (ver api/README.md).
  */
 export function ProjectRegistrationPage() {
   // "Editar projeto" (task #13): mesmo formulário, preenchido com o projeto cadastrado.

@@ -3,12 +3,15 @@ import { Button, Checkbox, Input, Select, notify } from '@/shared/ui';
 import { cn } from '@/shared/lib/cn';
 import { useRegisterProject, useSelectProjectChallenge } from '../hooks/useProjectRegistration';
 import {
+  PROJECT_ADVISOR_MAX,
+  PROJECT_SHORT_MAX,
   PROJECT_SUMMARY_MAX,
   PROJECT_TEXT_MAX,
   PROJECT_TITLE_MAX,
   describeProjectError,
   firstInvalidField,
   isFormationClosedError,
+  projectDetailErrors,
   projectErrorField,
   toCategoryOptions,
   toProjectWrite,
@@ -199,6 +202,7 @@ export function ProjectForm({
 
   const categoryOptions = useMemo(() => toCategoryOptions(options.categories), [options]);
   const sdgOptions = useMemo(() => toSdgOptions(options.challenges), [options]);
+  const selected = options.challenges.find((item) => String(item.id) === values.challengeId);
   const busy = register.isPending;
   const locked = disabled || busy;
   const hasChallenge = Boolean(values.challengeId);
@@ -229,7 +233,8 @@ export function ProjectForm({
     if (isFormationClosedError(error)) onFormationClosed?.();
     const field = projectErrorField(error);
     const message = describeProjectError(error, fallback);
-    if (field) showErrors({ [field]: message });
+    const found = field ? { [field]: message } : projectDetailErrors(error);
+    if (Object.keys(found).length > 0) showErrors(found);
     else notify.error(message);
   }
 
@@ -274,13 +279,18 @@ export function ProjectForm({
           <div className={styles.row}>
             <Select
               id={fieldId('challengeId')}
-              className={styles.field}
+              className={cn(styles.field, styles.challenge)}
               label="Objetivo de Desenvolvimento Sustentável *"
               placeholder="Selecione a ODS"
               options={sdgOptions}
               value={values.challengeId}
               onChange={(event) => handleChallengeChange(event.target.value)}
               error={errors.challengeId}
+              hint={
+                selected &&
+                `Curso do desafio: ${selected.course.name}
+${selected.description}`
+              }
               aria-required="true"
             />
             <Select
@@ -359,6 +369,7 @@ export function ProjectForm({
               label="Público beneficiado"
               value={values.targetAudience}
               onChange={(value) => update('targetAudience', value)}
+              maxLength={PROJECT_SHORT_MAX}
               error={errors.targetAudience}
               disabled={detailsDisabled}
             />
@@ -367,6 +378,7 @@ export function ProjectForm({
               label="Local de aplicação"
               value={values.location}
               onChange={(value) => update('location', value)}
+              maxLength={PROJECT_SHORT_MAX}
               error={errors.location}
               disabled={detailsDisabled}
             />
@@ -378,6 +390,7 @@ export function ProjectForm({
               label="Docente orientadora (opcional)"
               value={values.advisorName}
               onChange={(value) => update('advisorName', value)}
+              maxLength={PROJECT_ADVISOR_MAX}
               error={errors.advisorName}
               disabled={detailsDisabled}
             />
@@ -406,6 +419,11 @@ export function ProjectForm({
 
           <div className={styles.divider} />
 
+          <p className={styles.text}>
+            Estas informações aparecem na vitrine pública do projeto. O e-mail da orientação não é
+            divulgado.
+          </p>
+
           <Checkbox
             id={fieldId('accepted')}
             className={styles.declaration}
@@ -418,7 +436,7 @@ export function ProjectForm({
           <div className={styles.actions}>
             <p className={styles.caption} aria-live="polite">
               {editing
-                ? 'As alterações ficam visíveis para a equipe e a orientação.'
+                ? 'As alterações ficam visíveis na vitrine pública.'
                 : 'Preenchimento em andamento · Ainda não cadastrado'}
             </p>
             <div className={styles.buttons}>

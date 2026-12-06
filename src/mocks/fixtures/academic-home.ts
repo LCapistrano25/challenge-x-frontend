@@ -227,8 +227,8 @@ export function buildProjectCanvas() {
 }
 
 /**
- * Detalhe público do projeto (GET /api/public/projects/{id}). O contrato devolve o PublicProject;
- * descrição, objetivo, orientação, tecnologias, integrantes e arquivos são PROPOSTA (Figma).
+ * Detalhe público do projeto (GET /api/public/projects/{id}). O contrato devolve o PublicProject,
+ * o objetivo e os dados descritivos; descrição, tecnologias e arquivos são PROPOSTA (Figma).
  */
 export function buildPublicProjectDetail(id: number): PublicProjectDetail | null {
   const base = publicProjects.find((project) => project.id === id);
@@ -240,7 +240,12 @@ export function buildPublicProjectDetail(id: number): PublicProjectDetail | null
     objective: OBJECTIVE,
     code: `DX-${base.edition.year}-${String(base.id).padStart(3, '0')}`,
     stage_label: 'Etapa final',
-    advisor: 'Prof.ª Juliana Ribeiro',
+    problem: 'Famílias do campo têm pouco acesso a serviços digitais.',
+    methodology: 'Oficinas na comunidade, protótipo e piloto.',
+    target_audience: 'Famílias de pequenos produtores',
+    location: 'Zona rural do município',
+    advisor_name: 'Prof.ª Juliana Ribeiro',
+    reference_url: 'https://exemplo.com/projeto',
     technologies: ['React', 'Node.js', 'PostgreSQL', 'Figma'],
     submitted_at: '2026-10-20T14:32:00',
     canvas: buildProjectCanvas(),

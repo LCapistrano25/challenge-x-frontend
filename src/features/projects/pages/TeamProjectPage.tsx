@@ -11,6 +11,7 @@ import {
 import { usePageHeader } from '@/shared/lib/page-header';
 import { toTimelineSteps } from '@/shared/lib/stage-timeline';
 import { Alert, Button, ButtonLink, EmptyState, Spinner, Stepper } from '@/shared/ui';
+import { ProjectDetailFields } from '../components/ProjectDetailFields';
 import { ProjectInfoCard } from '../components/ProjectInfoCard';
 import { ProjectSummaryCard } from '../components/ProjectSummaryCard';
 import { StageDeliveryList } from '../components/StageDeliveryList';
@@ -176,6 +177,8 @@ function TeamProjectContent({ dashboard, team, project, isLeader }: TeamProjectC
           metrics={getProjectMetrics(items, undefined, graded)}
         />
       </div>
+
+      <ProjectDetailFields details={project} />
 
       {deliverables.isPending ? (
         <Spinner label="Carregando as entregas…" />

@@ -28,13 +28,13 @@ function HeaderProbe({ children }: { children: ReactNode }) {
   );
 }
 
-function renderPage() {
+function renderPage(path = '/academico/projeto/novo') {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={['/academico/projeto/novo']}>
+      <MemoryRouter initialEntries={[path]}>
         <HeaderProbe>
           <Routes>
             <Route path="/academico/projeto/novo" element={<ProjectRegistrationPage />} />
@@ -57,7 +57,7 @@ async function findForm() {
 async function fillRequired(user: ReturnType<typeof userEvent.setup>, title = 'AgroConecta') {
   await user.selectOptions(
     screen.getByLabelText('Objetivo de Desenvolvimento Sustentável *'),
-    'ODS 11 · Cidades sustentáveis',
+    'ODS 11 · Cidades sustentáveis (Agronomia)',
   );
   await user.type(screen.getByLabelText('Título do projeto *'), title);
   await user.type(screen.getByLabelText('Resumo da proposta *'), 'Plataforma para produtores.');
@@ -99,17 +99,31 @@ describe('ProjectRegistrationPage — líder', () => {
 
     await user.selectOptions(
       screen.getByLabelText('Objetivo de Desenvolvimento Sustentável *'),
-      'ODS 11 · Cidades sustentáveis',
+      'ODS 11 · Cidades sustentáveis (Agronomia)',
     );
     expect(screen.getByLabelText('Título do projeto *')).toBeEnabled();
     expect(screen.getByLabelText('Eixo temático *')).toBeEnabled();
 
-    expect(screen.getByText('0/200')).toBeInTheDocument();
+    expect(screen.getAllByText('0/200')).toHaveLength(3); // título, público e local
     expect(screen.getAllByText('0/1000')).toHaveLength(4);
     await user.type(screen.getByLabelText('Título do projeto *'), 'Agro');
     await user.type(screen.getByLabelText('Resumo da proposta *'), 'Resumo');
     expect(screen.getByText('4/200')).toBeInTheDocument();
     expect(screen.getByText('6/1000')).toBeInTheDocument();
+  });
+
+  it('mostra o curso e a descrição completa do desafio escolhido', async () => {
+    const user = userEvent.setup({ delay: null });
+    renderPage();
+    const form = await findForm();
+    const select = form.getByLabelText('Objetivo de Desenvolvimento Sustentável *');
+    expect(form.queryByText(/Curso do desafio:/)).not.toBeInTheDocument();
+
+    await user.selectOptions(select, 'ODS 11 · Cidades sustentáveis (Agronomia)');
+
+    expect(select).toHaveAccessibleDescription(
+      /^Curso do desafio: Agronomia\s+Ampliar o acesso dos pequenos produtores aos consumidores da região\.$/,
+    );
   });
 
   it('valida os obrigatórios antes de cadastrar', async () => {
@@ -137,7 +151,7 @@ describe('ProjectRegistrationPage — líder', () => {
 
     await user.selectOptions(
       form.getByLabelText('Objetivo de Desenvolvimento Sustentável *'),
-      'ODS 11 · Cidades sustentáveis',
+      'ODS 11 · Cidades sustentáveis (Agronomia)',
     );
     await waitFor(async () => {
       const { data } = await http.get('/api/teams/12/project');
@@ -152,15 +166,34 @@ describe('ProjectRegistrationPage — líder', () => {
     ).toBeInTheDocument();
     expect(
       (await findForm()).getByLabelText('Objetivo de Desenvolvimento Sustentável *'),
-    ).toHaveDisplayValue('ODS 11 · Cidades sustentáveis');
+    ).toHaveDisplayValue('ODS 11 · Cidades sustentáveis (Agronomia)');
   });
 
   it('cadastra o projeto em 3 passos e leva a equipe para a tela do Projeto', async () => {
     const user = userEvent.setup({ delay: null });
+    let sent: unknown;
+    server.use(
+      // Só observa o corpo: sem resposta, o pedido segue para o mock padrão.
+      mockHttp.put('*/api/teams/12/project/details', async ({ request }) => {
+        sent = await request.clone().json();
+      }),
+    );
     renderPage();
     await findForm();
 
     await fillRequired(user);
+    await user.type(screen.getByLabelText('Problema identificado'), 'Poucos canais.');
+    expect(screen.getByLabelText('Público beneficiado')).toHaveAttribute('maxlength', '200');
+    expect(screen.getByLabelText('Local de aplicação')).toHaveAttribute('maxlength', '200');
+    expect(screen.getByLabelText('Docente orientadora (opcional)')).toHaveAttribute(
+      'maxlength',
+      '150',
+    );
+    expect(
+      screen.getByText(
+        'Estas informações aparecem na vitrine pública do projeto. O e-mail da orientação não é divulgado.',
+      ),
+    ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Cadastrar projeto' }));
 
     expect(await screen.findByText('Tela do projeto')).toBeInTheDocument();
@@ -170,7 +203,81 @@ describe('ProjectRegistrationPage — líder', () => {
       challenge: { id: 17, sdg: { number: 11 } },
       category: { id: 1, name: 'Tecnologia e sustentabilidade' },
       objective: 'Ampliar o comércio local.',
+      problem: 'Poucos canais.',
     });
+    expect(sent).toMatchObject({ problem: 'Poucos canais.', reference_url: '' });
+  });
+
+  it('editar e salvar sem mexer nos campos descritivos reenvia os 7 salvos', async () => {
+    const user = userEvent.setup({ delay: null });
+    const details = {
+      problem: 'Falta de água.\nEm dois blocos.',
+      methodology: 'Protótipo e piloto.',
+      target_audience: 'Alunos',
+      location: 'Campus sede',
+      advisor_name: 'Carla Mendes',
+      advisor_email: 'carla@example.com',
+      reference_url: 'https://example.com/repo',
+    };
+    await http.put('/api/teams/12/project/challenge', { challenge_id: 17 });
+    await http.put('/api/teams/12/project/details', {
+      title: 'AgroConecta',
+      summary: 'Resumo',
+      ...details,
+    });
+    await http.put('/api/teams/12/project/category', { category_id: 1 });
+    let sent: unknown;
+    server.use(
+      mockHttp.put('*/api/teams/12/project/details', async ({ request }) => {
+        sent = await request.clone().json();
+      }),
+    );
+    renderPage('/academico/projeto/novo?editar=1');
+    const form = await findForm();
+
+    await user.click(form.getByRole('checkbox', { name: /Declaro que os integrantes/ }));
+    await user.click(form.getByRole('button', { name: 'Salvar alterações' }));
+
+    expect(await screen.findByText('Tela do projeto')).toBeInTheDocument();
+    expect(sent).toMatchObject(details);
+  });
+
+  it('mostra abaixo do campo o e-mail e o link que a API recusa', async () => {
+    const user = userEvent.setup({ delay: null });
+    server.use(
+      mockHttp.put('*/api/teams/12/project/details', () =>
+        HttpResponse.json(
+          {
+            error: {
+              code: 'validation_error',
+              message: 'Dados inválidos.',
+              details: {
+                advisor_email: ['Insira um endereço de email válido.'],
+                reference_url: ['Insira uma URL válida.'],
+              },
+            },
+          },
+          { status: 400 },
+        ),
+      ),
+    );
+    renderPage();
+    await findForm();
+
+    await fillRequired(user);
+    const email = screen.getByLabelText('E-mail da orientadora');
+    const link = screen.getByLabelText('Link de referência (opcional)');
+    await user.type(email, 'a@b.c');
+    await user.type(link, 'http://intranet');
+    await user.click(screen.getByRole('button', { name: 'Cadastrar projeto' }));
+
+    expect(await screen.findByText('Insira um endereço de email válido.')).toBeInTheDocument();
+    expect(email).toHaveAttribute('aria-invalid', 'true');
+    expect(email).toHaveAccessibleDescription('Insira um endereço de email válido.');
+    expect(email).toHaveFocus();
+    expect(link).toHaveAttribute('aria-invalid', 'true');
+    expect(link).toHaveAccessibleDescription('Insira uma URL válida.');
+    expect(screen.queryByText('Tela do projeto')).not.toBeInTheDocument();
   });
 
   it('mostra no campo o título já usado na edição', async () => {

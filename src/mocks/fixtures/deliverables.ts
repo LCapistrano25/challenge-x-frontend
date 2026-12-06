@@ -93,7 +93,7 @@ export function buildSeededProject(): Project {
     location: 'Campus sede',
     advisor_name: 'Profa. Carla Mendes',
     advisor_email: 'carla.mendes@universidade.edu.br',
-    reference_url: null,
+    reference_url: '',
     created_at: brasilia(-40, 10, 0),
     updated_at: brasilia(-3, 15, 10),
     updated_by: { user_id: leader.user_id, name: leader.name },

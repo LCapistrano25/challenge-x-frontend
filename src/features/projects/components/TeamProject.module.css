@@ -217,6 +217,8 @@
   flex-direction: column;
   gap: var(--spacing-2);
   min-width: 0;
+  /* Nome da orientação e local podem vir sem espaços. */
+  overflow-wrap: anywhere;
 }
 
 .metrics {

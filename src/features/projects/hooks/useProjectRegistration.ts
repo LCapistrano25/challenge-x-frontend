@@ -72,16 +72,13 @@ export function useRegisterProject(teamId: number) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (input: ProjectWrite) => {
+      const { challenge_id, category_id, ...details } = input;
       const current = queryClient.getQueryData<Project | null>(teamProjectKey(teamId));
-      if (!current || current.challenge?.id !== input.challenge_id) {
-        await selectProjectChallenge(teamId, { challenge_id: input.challenge_id });
+      if (!current || current.challenge?.id !== challenge_id) {
+        await selectProjectChallenge(teamId, { challenge_id });
       }
-      await saveProjectDetails(teamId, {
-        title: input.title,
-        summary: input.summary,
-        objective: input.objective,
-      });
-      return selectProjectCategory(teamId, { category_id: input.category_id });
+      await saveProjectDetails(teamId, details);
+      return selectProjectCategory(teamId, { category_id });
     },
     onSuccess: (project) => {
       syncProjectCache(queryClient, teamId, project);
