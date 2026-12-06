@@ -72,11 +72,11 @@ function stage(
   };
 }
 
-/** Linhas dos níveis (Insuficiente → Excelente), no formato lido por lib/rubric.ts. */
+/** Linhas dos níveis (Insatisfatório → Excelente), no formato lido por lib/rubric.ts. */
 const levels = (lines: string[]) =>
-  ['Insuficiente', 'Em desenvolvimento', 'Adequado', 'Excelente']
+  ['Insatisfatório (0 a 2,5)', 'Regular (2,6 a 5,0)', 'Bom (5,1 a 7,4)', 'Excelente (7,5 a 10)']
     .slice(0, lines.length)
-    .map((label, index) => `${label} ${lines[index]}`)
+    .map((title, index) => `${title}: ${lines[index]}`)
     .join('\n');
 
 function criterion(id: number, editionId: number, name: string, rubric: string): Criterion {
@@ -123,10 +123,10 @@ export function buildEvaluationSetup(): EvaluationSetupState {
         e,
         'Problema e relevância',
         `Delimita o problema e mostra por que ele importa.\n\n${levels([
-          '(0,0): Problema vago ou sem relação com o desafio.',
-          '(0,8): Problema identificado sem evidências.',
-          '(1,4): Problema claro com evidências parciais.',
-          '(2,0): Problema delimitado, relevante e fundamentado.',
+          'Problema vago ou sem relação com o desafio.',
+          'Problema identificado sem evidências.',
+          'Problema claro com evidências parciais.',
+          'Problema delimitado, relevante e fundamentado.',
         ])}`,
       ),
       criterion(
@@ -134,10 +134,10 @@ export function buildEvaluationSetup(): EvaluationSetupState {
         e,
         'Solução e viabilidade',
         `Avalia a proposta de solução e a capacidade de executá-la.\n\n${levels([
-          '(0,0): Solução ausente ou inviável.',
-          '(1,0): Solução descrita sem plano de execução.',
-          '(2,0): Solução viável com riscos mapeados.',
-          '(3,0): Solução viável, testada e com plano consistente.',
+          'Solução ausente ou inviável.',
+          'Solução descrita sem plano de execução.',
+          'Solução viável com riscos mapeados.',
+          'Solução viável, testada e com plano consistente.',
         ])}`,
       ),
       criterion(
@@ -145,31 +145,30 @@ export function buildEvaluationSetup(): EvaluationSetupState {
         e,
         'Resultado e evidências',
         `Resultados alcançados e evidências do impacto.\n\n${levels([
-          '(0,0): Sem resultados apresentados.',
-          '(1,5): Resultados parciais.',
+          'Sem resultados apresentados.',
+          'Resultados parciais.',
         ])}`,
       ),
       criterion(
         704,
         e,
         'Clareza da apresentação',
-        `Apresenta problema, solução e resultados com sequência clara e linguagem acessível.\n\n${levels(
-          [
-            '(0,0): Sem sequência compreensível.',
-            '(0,3): Ideias dispersas; conexão parcial.',
-            '(0,6): Sequência clara com pequenas lacunas.',
-            '(0,8): Síntese clara do problema, solução e impacto.',
-          ],
-        )}`,
+        // Formato anterior ao Quadro 1: continua legível.
+        `Apresenta problema, solução e resultados com sequência clara e linguagem acessível.
+
+Insuficiente (0,0): Sem sequência compreensível.
+Em desenvolvimento (0,3): Ideias dispersas; conexão parcial.
+Adequado (0,6): Sequência clara com pequenas lacunas.
+Excelente (0,8): Síntese clara do problema, solução e impacto.`,
       ),
       criterion(
         705,
         e,
         'Domínio da proposta',
         `Segurança ao explicar as escolhas do projeto.\n\n${levels([
-          '(0,0): Não explica as escolhas.',
-          '(0,3): Explica parte da proposta.',
-          '(0,6): Justifica decisões com evidências.',
+          'Não explica as escolhas.',
+          'Explica parte da proposta.',
+          'Justifica decisões com evidências.',
         ])}`,
       ),
       criterion(
@@ -177,10 +176,10 @@ export function buildEvaluationSetup(): EvaluationSetupState {
         e,
         'Respostas à banca',
         `Qualidade das respostas às perguntas da banca.\n\n${levels([
-          '(0,0): Não responde às perguntas.',
-          '(0,1): Respostas parciais ou vagas.',
-          '(0,3): Responde de modo pertinente.',
-          '(0,4): Respostas consistentes e fundamentadas.',
+          'Não responde às perguntas.',
+          'Respostas parciais ou vagas.',
+          'Responde de modo pertinente.',
+          'Respostas consistentes e fundamentadas.',
         ])}`,
       ),
       criterion(
