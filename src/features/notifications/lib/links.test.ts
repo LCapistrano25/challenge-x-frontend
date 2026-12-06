@@ -80,3 +80,15 @@ describe('notificationPath — links perigosos ou de outro perfil', () => {
     expect(notificationPath(link, role)).toBeNull(),
   );
 });
+
+describe('notificationPath: prefixo /academico', () => {
+  it.each(['/academicoxyz', '/academico/../admin', '/academico/%2e%2e/admin'])(
+    'não aceita %s',
+    (link) => expect(notificationPath(link, 'STUDENT')).toBeNull(),
+  );
+
+  it.each(['/academico', '/academico/projeto', '/academico/projeto/entrega?etapa=2'])(
+    'aceita %s',
+    (link) => expect(notificationPath(link, 'STUDENT')).toBe(link),
+  );
+});

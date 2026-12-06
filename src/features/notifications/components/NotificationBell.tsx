@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/features/auth';
-import { Button, IconBell, Spinner } from '@/shared/ui';
+import { Button, IconBell, Spinner, notify } from '@/shared/ui';
 import { useMarkNotificationRead, useNotifications } from '../hooks/useNotifications';
 import { notificationPath } from '../lib/links';
 import { formatRelativeTime } from '../lib/relative-time';
@@ -103,7 +103,11 @@ export function NotificationBell() {
                           className={styles.read}
                           aria-label={`Marcar como lida: ${item.title}`}
                           disabled={markRead.isPending}
-                          onClick={() => markRead.mutate(item.id)}
+                          onClick={() =>
+                            markRead.mutate(item.id, {
+                              onError: () => notify.error('Não foi possível marcar como lida.'),
+                            })
+                          }
                         >
                           Marcar como lida
                         </button>

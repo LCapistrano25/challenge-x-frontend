@@ -29,7 +29,8 @@ const PATHS: Record<Role, [RegExp, string][]> = {
 /** Destino da notificação para o perfil; `null` quando não há tela para o link. */
 export function notificationPath(link: string | null | undefined, role: Role): string | null {
   if (!link) return null;
-  if (role === 'STUDENT' && link.startsWith('/academico')) return link;
+  // Só "/academico" exato ou "/academico/" com segmentos simples: sem "..", "%" nem "//".
+  if (role === 'STUDENT' && /^\/academico(\/[\w-]+)*(\?[\w=&-]*)?$/.test(link)) return link;
   for (const [pattern, path] of PATHS[role]) {
     if (pattern.test(link)) return link.replace(pattern, path);
   }
