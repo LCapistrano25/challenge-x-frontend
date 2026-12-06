@@ -195,6 +195,11 @@ describe('Painel de acompanhamento do professor', () => {
     expect(
       await screen.findByRole('heading', { name: 'Nenhum projeto nos seus cursos' }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Seus projetos aparecem aqui depois do sorteio, ao fim da formação das equipes\./,
+      ),
+    ).toBeInTheDocument();
     expect(screen.queryByRole('article')).not.toBeInTheDocument();
   });
 

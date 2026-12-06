@@ -259,6 +259,52 @@ describe('Avaliação da entrega: preencher e publicar', () => {
   });
 });
 
+describe('Avaliação da entrega: professor não sorteado', () => {
+  const refused = () =>
+    HttpResponse.json(
+      {
+        error: { code: 'teacher_not_assigned', message: 'Projeto não atribuído.', details: null },
+      },
+      { status: 403 },
+    );
+
+  it('mostra que o projeto não está atribuído ao abrir a entrega', async () => {
+    server.use(mswHttp.get('*/api/projects/:projectId/stages/:stageId/evaluation', refused));
+    await renderTeacher('/professor/projetos/41/etapas/22');
+
+    expect(await screen.findByText('Este projeto não está atribuído a você.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Voltar ao painel' })).toBeInTheDocument();
+  });
+
+  it('mostra a mesma mensagem quando o salvamento é recusado', async () => {
+    server.use(mswHttp.put('*/api/projects/:projectId/stages/:stageId/evaluation', refused));
+    await renderTeacher('/professor/projetos/41/etapas/22');
+    await screen.findByText('Rascunho');
+    fillScores(['1', '1', '1', '1']);
+
+    await publish();
+
+    expect(await screen.findByText('Este projeto não está atribuído a você.')).toBeInTheDocument();
+  });
+});
+
+describe('Avaliação da entrega: professor fora do curso', () => {
+  it('teacher_not_in_course segue como "Entrega não encontrada", sem a mensagem do sorteio', async () => {
+    server.use(
+      mswHttp.get('*/api/projects/:projectId/stages/:stageId/evaluation', () =>
+        HttpResponse.json(
+          { error: { code: 'teacher_not_in_course', message: 'Sem vínculo.', details: null } },
+          { status: 403 },
+        ),
+      ),
+    );
+    await renderTeacher('/professor/projetos/41/etapas/22');
+
+    expect(await screen.findByText('Entrega não encontrada')).toBeInTheDocument();
+    expect(screen.queryByText('Este projeto não está atribuído a você.')).not.toBeInTheDocument();
+  });
+});
+
 describe('Avaliação da entrega: consulta', () => {
   it('entrega já avaliada abre somente leitura, com notas e feedback', async () => {
     await renderTeacher('/professor/projetos/45/etapas/22');

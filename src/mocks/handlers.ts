@@ -106,6 +106,7 @@ import { adminCatalogHandlers, resetCatalogMock } from './fixtures/admin-catalog
 import { adminFinalPhaseHandlers, resetFinalPhaseMock } from './fixtures/admin-final-phase';
 import type { MemberNoteCreate } from '@/features/evaluations';
 import { adminOpsHandlers, resetAdminOpsMock } from './admin-ops';
+import { adminAssignmentHandlers, resetAdminAssignmentsMock } from './admin-assignments';
 import type { SupportTicket, SupportTicketCreate } from '@/features/support';
 import type {
   Invitation,
@@ -2083,6 +2084,7 @@ export const handlers = [
 
   ...adminEditionHandlers({ setup: () => evaluationSetup, courses, deny: adminOnly }),
   ...adminTeacherHandlers({ courses, deny: adminOnly }),
+  ...adminAssignmentHandlers(adminOnly),
   ...adminFinalPhaseHandlers(adminOnly),
   // Por último: as rotas genéricas /api/admin/{kind} não podem cobrir as específicas.
   ...adminOpsHandlers,
@@ -2109,6 +2111,7 @@ export function resetMockSession() {
   resetRegistry();
   resetAdminEditionsMock();
   resetAdminTeachersMock();
+  resetAdminAssignmentsMock();
   resetAdminOpsMock();
   resetMyTeams();
   resetProjects();

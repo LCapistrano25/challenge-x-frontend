@@ -10,6 +10,8 @@ export { EditionDetailPage } from './pages/EditionDetailPage';
 export { TeachersPage } from './pages/TeachersPage';
 export type { Teacher, TeacherUpdate } from './api/teachers.api';
 export { StageFormPage } from './pages/StageFormPage';
+export { ProjectEvaluatorsPage } from './pages/ProjectEvaluatorsPage';
+export type { EvaluatorAssignments, ProjectEvaluators } from './api/assignments.api';
 export { EvaluatorsPage } from './pages/EvaluatorsPage';
 export { EvaluatorInvitePage } from './pages/EvaluatorInvitePage';
 export { EvaluatorManagePage } from './pages/EvaluatorManagePage';

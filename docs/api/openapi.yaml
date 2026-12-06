@@ -1506,6 +1506,79 @@ paths:
                       code: edition_closed
                       message: A edição está encerrada e não pode ser alterada.
                       details: null
+  /api/admin/editions/{edition_id}/evaluator-assignments:
+    get:
+      tags:
+        - evaluations
+      operationId: evaluationsListEvaluatorAssignments
+      summary: Avaliadores dos projetos da edição
+      description: |-
+        Lista os projetos com seus avaliadores sorteados e a carga de cada professor.
+
+        **Requisitos:** RF37
+
+        **Autenticação:** obrigatória (sessão por cookie; POST, PUT, PATCH e DELETE exigem o cabeçalho X-CSRFToken).
+
+        **Perfis permitidos:** ADMIN
+
+        **Regras de negócio:**
+        - Entram os projetos de equipe ativa, com desafio, com a formação encerrada para a equipe ou já com avaliador; edição em configuração devolve projects vazio.
+        - teachers traz os professores disponíveis nos cursos dos desafios ativos e quem já tem projeto; sem paginação.
+      x-status: confirmed
+      x-requirements:
+        - RF37
+      x-roles:
+        - ADMIN
+      parameters:
+        - $ref: '#/components/parameters/EditionId'
+      responses:
+        '200':
+          description: Operação concluída.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EvaluatorAssignments'
+              example:
+                needed: 2
+                projects:
+                  - project_id: 40
+                    title: Monitoramento inteligente do consumo de água
+                    team:
+                      id: 12
+                      name: Equipe Aurora
+                      code: DXA7K2
+                    course:
+                      id: 1
+                      name: Engenharia de Software
+                    evaluators:
+                      - user_id: 42
+                        name: Maria Souza
+                        available: true
+                    missing: 0
+                teachers:
+                  - user_id: 42
+                    name: Maria Souza
+                    project_count: 3
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Conflito com uma regra de negócio.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                edition_closed:
+                  summary: A edição está encerrada e não pode ser alterada.
+                  value:
+                    error:
+                      code: edition_closed
+                      message: A edição está encerrada e não pode ser alterada.
+                      details: null
   /api/admin/editions/{edition_id}/evaluators:
     get:
       tags:
@@ -2795,6 +2868,147 @@ paths:
                       code: edition_closed
                       message: A edição está encerrada e não pode ser alterada.
                       details: null
+  /api/admin/editions/{edition_id}/tiebreak:
+    get:
+      tags:
+        - editions
+      operationId: editionsGetTiebreak
+      summary: Consultar o desempate
+      description: |-
+        Critérios da edição com a ordem de desempate e o histórico das mudanças.
+
+        **Requisitos:** RF06, RF15
+
+        **Autenticação:** obrigatória (sessão por cookie; POST, PUT, PATCH e DELETE exigem o cabeçalho X-CSRFToken).
+
+        **Perfis permitidos:** ADMIN
+      x-status: confirmed
+      x-requirements:
+        - RF06
+        - RF15
+      x-roles:
+        - ADMIN
+      parameters:
+        - $ref: '#/components/parameters/EditionId'
+      responses:
+        '200':
+          description: Operação concluída.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tiebreak'
+              example:
+                criteria:
+                  - id: 21
+                    name: Inovação
+                    tiebreak_order: 1
+                history:
+                  - changed_by:
+                      user_id: 42
+                      name: Maria Souza
+                    created_at: '2026-10-22T16:00:00Z'
+                    previous:
+                      - id: 21
+                        name: Inovação
+                    current:
+                      - id: 21
+                        name: Inovação
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags:
+        - editions
+      operationId: editionsSetTiebreak
+      summary: Definir o desempate
+      description: |-
+        Substitui a ordem inteira do desempate.
+
+        **Requisitos:** RF06, RF15
+
+        **Autenticação:** obrigatória (sessão por cookie; POST, PUT, PATCH e DELETE exigem o cabeçalho X-CSRFToken).
+
+        **Perfis permitidos:** ADMIN
+
+        **Regras de negócio:**
+        - Vale com a edição publicada e com avaliações existentes, até a homologação do resultado.
+        - Critério fora da lista fica sem ordem. Id repetido ou de outra edição: 400 validation_error em criterion_ids.
+        - Ranking já calculado (e o pódio, se calculado) é refeito; os finalistas escolhidos não mudam.
+        - Cada mudança grava quem, quando, a ordem anterior e a nova; salvar a mesma ordem não grava nada.
+        - O regulamento (Art. 24) define o Critério 1 e depois o Critério 4.
+      x-status: confirmed
+      x-requirements:
+        - RF06
+        - RF15
+      x-roles:
+        - ADMIN
+      parameters:
+        - $ref: '#/components/parameters/EditionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TiebreakWrite'
+            example:
+              criterion_ids:
+                - 21
+      responses:
+        '200':
+          description: Operação concluída.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TiebreakResult'
+              example:
+                criteria:
+                  - id: 21
+                    name: Inovação
+                    tiebreak_order: 1
+                history:
+                  - changed_by:
+                      user_id: 42
+                      name: Maria Souza
+                    created_at: '2026-10-22T16:00:00Z'
+                    previous:
+                      - id: 21
+                        name: Inovação
+                    current:
+                      - id: 21
+                        name: Inovação
+                ranking_recalculated: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Conflito com uma regra de negócio.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                results_already_approved:
+                  summary: O resultado da edição já foi homologado.
+                  value:
+                    error:
+                      code: results_already_approved
+                      message: O resultado da edição já foi homologado.
+                      details: null
+                edition_closed:
+                  summary: A edição está encerrada e não pode ser alterada.
+                  value:
+                    error:
+                      code: edition_closed
+                      message: A edição está encerrada e não pode ser alterada.
+                      details: null
   /api/admin/email-domains:
     get:
       tags:
@@ -3376,6 +3590,156 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /api/admin/projects/{project_id}/evaluators/draw:
+    post:
+      tags:
+        - evaluations
+      operationId: evaluationsDrawProjectEvaluators
+      summary: Sortear as vagas de um projeto
+      description: |-
+        Encerra as atribuições indisponíveis e sorteia professores para as vagas do projeto. Sem corpo.
+
+        **Requisitos:** RF37
+
+        **Autenticação:** obrigatória (sessão por cookie; POST, PUT, PATCH e DELETE exigem o cabeçalho X-CSRFToken).
+
+        **Perfis permitidos:** ADMIN
+
+        **Regras de negócio:**
+        - Escolhe quem tem menos projetos na edição; empate é sorteado. Quem já avaliou o projeto e nunca foi atribuído entra antes.
+        - Sem professor disponível suficiente: 200 com missing maior que zero.
+        - Projeto sem desafio, de equipe inativa, de edição não publicada ou ainda em formação: 400 em project.
+      x-status: confirmed
+      x-requirements:
+        - RF37
+      x-roles:
+        - ADMIN
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: Operação concluída.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectEvaluators'
+              example:
+                project_id: 40
+                title: Monitoramento inteligente do consumo de água
+                team:
+                  id: 12
+                  name: Equipe Aurora
+                  code: DXA7K2
+                course:
+                  id: 1
+                  name: Engenharia de Software
+                evaluators:
+                  - user_id: 42
+                    name: Maria Souza
+                    available: true
+                missing: 0
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Conflito com uma regra de negócio.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                edition_closed:
+                  summary: A edição está encerrada e não pode ser alterada.
+                  value:
+                    error:
+                      code: edition_closed
+                      message: A edição está encerrada e não pode ser alterada.
+                      details: null
+  /api/admin/projects/{project_id}/evaluators/{user_id}/replace:
+    post:
+      tags:
+        - evaluations
+      operationId: evaluationsReplaceEvaluator
+      summary: Trocar um avaliador do projeto
+      description: |-
+        Encerra a atribuição do professor user_id e atribui o substituto.
+
+        **Requisitos:** RF37
+
+        **Autenticação:** obrigatória (sessão por cookie; POST, PUT, PATCH e DELETE exigem o cabeçalho X-CSRFToken).
+
+        **Perfis permitidos:** ADMIN
+
+        **Regras de negócio:**
+        - O substituto precisa ser professor disponível do curso do desafio e ainda não atribuído ao projeto (400 em teacher_id).
+        - Professor user_id sem atribuição ativa no projeto: 404.
+        - Projeto sem desafio, de equipe inativa ou de edição não publicada: 400 em project.
+        - Quem sai deixa de ver e avaliar o projeto, mesmo com rascunho; as avaliações finalizadas continuam na nota.
+      x-status: confirmed
+      x-requirements:
+        - RF37
+      x-roles:
+        - ADMIN
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EvaluatorReplace'
+            example:
+              teacher_id: 43
+      responses:
+        '200':
+          description: Operação concluída.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectEvaluators'
+              example:
+                project_id: 40
+                title: Monitoramento inteligente do consumo de água
+                team:
+                  id: 12
+                  name: Equipe Aurora
+                  code: DXA7K2
+                course:
+                  id: 1
+                  name: Engenharia de Software
+                evaluators:
+                  - user_id: 42
+                    name: Maria Souza
+                    available: true
+                missing: 0
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Conflito com uma regra de negócio.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                edition_closed:
+                  summary: A edição está encerrada e não pode ser alterada.
+                  value:
+                    error:
+                      code: edition_closed
+                      message: A edição está encerrada e não pode ser alterada.
+                      details: null
   /api/admin/sdgs:
     get:
       tags:
@@ -5976,7 +6340,7 @@ paths:
 
         **Regras de negócio:**
         - SCORE exige value entre 0 e max_score; CONCEPT e TEXT exigem text.
-        - EVALUATED exige resposta para todas as perguntas e torna a avaliação imutável.
+        - EVALUATED exige resposta para todas as perguntas e o parecer (comment) preenchido, e torna a avaliação imutável.
         - Notas alimentam apenas a premiação; não alteram a nota acadêmica.
 
         **Pendências relacionadas (api-pendencias.md):** P-30
@@ -6883,20 +7247,66 @@ paths:
                           file_name: relatorio.pdf
                           size_bytes: 1048576
                           content:
-                            customer_segments: Texto do bloco.
                             value_propositions: Texto do bloco.
-                            channels: Texto do bloco.
-                            customer_relationships: Texto do bloco.
-                            revenue_streams: Texto do bloco.
-                            key_resources: Texto do bloco.
-                            key_activities: Texto do bloco.
+                            target_audience: Texto do bloco.
+                            channels_relationships: Texto do bloco.
+                            key_activities_resources: Texto do bloco.
                             key_partnerships: Texto do bloco.
-                            cost_structure: Texto do bloco.
+                            costs_sustainability: Texto do bloco.
                           text: null
                       receipt:
                         verification_code: 3f2b8c1e9a7d4f60b5c2e1d0a9f8b7c6
                         file_url: null
                         generated_at: '2026-10-22T16:00:00Z'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/projects/{project_id}/final-feedback:
+    get:
+      tags:
+        - evaluations
+      operationId: evaluationsListFinalFeedback
+      summary: Pareceres finais do projeto
+      description: |-
+        Pareceres das avaliações finais já finalizadas, da mais antiga para a mais nova.
+
+        **Requisitos:** RF32, RF43
+
+        **Autenticação:** obrigatória (sessão por cookie; POST, PUT, PATCH e DELETE exigem o cabeçalho X-CSRFToken).
+
+        **Perfis permitidos:** STUDENT, ADMIN
+
+        **Autorização adicional:** STUDENT: integrante ativo da equipe. ADMIN: qualquer.
+
+        **Regras de negócio:**
+        - A equipe recebe a lista vazia até o resultado ser homologado; depois, os pareceres com reviewer_name nulo.
+        - O ADMIN lê a qualquer momento depois de finalizada, com o nome do avaliador.
+        - Rascunho e avaliação antiga sem parecer não aparecem. Nunca é público.
+      x-status: confirmed
+      x-requirements:
+        - RF32
+        - RF43
+      x-roles:
+        - STUDENT
+        - ADMIN
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: Operação concluída.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FinalFeedback'
+              example:
+                - comment: Projeto consistente e bem apresentado.
+                  finalized_at: '2026-10-22T16:00:00Z'
+                  reviewer_name: Ana Ribeiro
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -7049,9 +7459,10 @@ paths:
 
         **Perfis permitidos:** TEACHER
 
-        **Autorização adicional:** Vínculo ativo com o curso do desafio do projeto.
+        **Autorização adicional:** Vínculo ativo com o curso do desafio e atribuição ativa no projeto.
 
         **Regras de negócio:**
+        - Professor sem vínculo com o curso volta 403 teacher_not_in_course; do curso, mas não sorteado para o projeto, 403 teacher_not_assigned.
         - Etapa sem avaliação do professor (não pontuada ou que não é SUBMISSION) responde 404: não há formulário.
       x-status: confirmed
       x-requirements:
@@ -7116,7 +7527,7 @@ paths:
 
         **Perfis permitidos:** TEACHER
 
-        **Autorização adicional:** Vínculo ativo com o curso do desafio do projeto.
+        **Autorização adicional:** Vínculo ativo com o curso do desafio e atribuição ativa no projeto.
 
         **Regras de negócio:**
         - Somente etapas pontuadas do tipo SUBMISSION.
@@ -7129,7 +7540,7 @@ paths:
         - Ao finalizar, recalcula stage_score (média simples; DEFINITIVE quando evaluation_count ≥ min_evaluations). A retificação do admin (RF14) também recalcula.
         - Quando a nota da etapa passa a DEFINITIVE, notifica os integrantes ativos (EVALUATION), uma vez por etapa (#399).
         - Respeita o prazo de avaliação (P-19).
-        - Violações de regra (avaliação finalizada, prazo, entrega inválida, equipe não ativa, critério repetido) voltam como 400 validation_error; professor sem vínculo com o curso volta 403 teacher_not_in_course.
+        - Violações de regra (avaliação finalizada, prazo, entrega inválida, equipe não ativa, critério repetido) voltam como 400 validation_error; professor sem vínculo com o curso volta 403 teacher_not_in_course e o não sorteado para o projeto, 403 teacher_not_assigned.
 
         **Pendências relacionadas (api-pendencias.md):** P-19, P-21, P-33
       x-status: confirmed
@@ -7220,7 +7631,7 @@ paths:
         - Somente dentro do prazo da etapa, incluindo a prorrogação da equipe (409 stage_deadline_closed); antes do início, 409 stage_not_open.
         - Todos os campos obrigatórios (LINK, FILE, CANVAS, SWOT e TEXT) respondidos, sem repetir, cada item com o tipo do seu campo (400 validation_error).
         - Texto (campo TEXT, #399): não vazio e de até 5000 caracteres (400 validation_error).
-        - Canvas: um texto não vazio, de até 5000 caracteres, nos nove blocos. SWOT: de 1 a 20 textos não vazios, de até 5000 caracteres, em cada quadrante. Chave desconhecida ou bloco vazio é 400 validation_error (P-47).
+        - Canvas: um texto não vazio, de até 5000 caracteres, nos seis blocos (o formato antigo, de nove, é recusado). SWOT: de 1 a 20 textos não vazios, de até 5000 caracteres, em cada quadrante. Chave desconhecida ou bloco vazio é 400 validation_error (P-47).
         - Arquivo: extensão permitida pelos formatos do campo (400 file_format_not_allowed), até o tamanho máximo do campo e do servidor (400 file_too_large), não vazio e com conteúdo que combine com a extensão. Executáveis e scripts nunca entram.
         - JSON aceita links, canvas, SWOT e texto. Arquivos exigem multipart/form-data: `items` em string JSON, com `file_index` apontando para `files[]`; arquivo sobrando ou índice inexistente é 400.
         - Os arquivos ficam em armazenamento privado, sem URL pública; o download é por GET /api/deliverable-items/{item_id}/file.
@@ -7279,15 +7690,12 @@ paths:
                     file_name: relatorio.pdf
                     size_bytes: 1048576
                     content:
-                      customer_segments: Texto do bloco.
                       value_propositions: Texto do bloco.
-                      channels: Texto do bloco.
-                      customer_relationships: Texto do bloco.
-                      revenue_streams: Texto do bloco.
-                      key_resources: Texto do bloco.
-                      key_activities: Texto do bloco.
+                      target_audience: Texto do bloco.
+                      channels_relationships: Texto do bloco.
+                      key_activities_resources: Texto do bloco.
                       key_partnerships: Texto do bloco.
-                      cost_structure: Texto do bloco.
+                      costs_sustainability: Texto do bloco.
                     text: null
                 receipt:
                   verification_code: 3f2b8c1e9a7d4f60b5c2e1d0a9f8b7c6
@@ -8011,9 +8419,10 @@ paths:
 
         **Perfis permitidos:** TEACHER
 
-        **Autorização adicional:** Somente projetos cujo desafio pertence a curso com vínculo ativo do professor. Não há atribuição individual de projetos.
+        **Autorização adicional:** Somente os projetos atribuídos ao professor no sorteio, cujo desafio pertence a curso com vínculo ativo dele.
 
         **Regras de negócio:**
+        - Antes do sorteio, que acontece depois do fim da formação, a lista vem vazia.
         - Uma linha por projeto e etapa pontuada de entrega, só de edição publicada.
         - deliverable_status é derivado (P-27): versão no prazo da equipe = SUBMITTED; sem versão e prazo aberto = NOT_SUBMITTED; sem versão e prazo encerrado = NOT_DELIVERED.
         - pending_only devolve só entregas SUBMITTED, de equipe ativa, que o professor autenticado ainda não finalizou.
@@ -11919,6 +12328,107 @@ components:
             - null
       additionalProperties: false
       minProperties: 1
+    TiebreakCriterion:
+      type: object
+      properties:
+        id:
+          type: integer
+          examples:
+            - 21
+        name:
+          type: string
+          examples:
+            - Inovação
+        tiebreak_order:
+          type:
+            - integer
+            - 'null'
+          description: Posição no desempate; nulo quando não desempata.
+          minimum: 1
+          examples:
+            - 1
+      required:
+        - id
+        - name
+        - tiebreak_order
+    TiebreakChange:
+      type: object
+      properties:
+        changed_by:
+          $ref: '#/components/schemas/UserSummary'
+        created_at:
+          type: string
+          format: date-time
+          examples:
+            - '2026-10-22T16:00:00Z'
+        previous:
+          type: array
+          items:
+            $ref: '#/components/schemas/CriterionRef'
+          description: Ordem anterior, com os nomes da época.
+        current:
+          type: array
+          items:
+            $ref: '#/components/schemas/CriterionRef'
+          description: Ordem nova.
+      required:
+        - changed_by
+        - created_at
+        - previous
+        - current
+    Tiebreak:
+      type: object
+      properties:
+        criteria:
+          type: array
+          items:
+            $ref: '#/components/schemas/TiebreakCriterion'
+          description: Todos os critérios da edição; os que desempatam vêm primeiro, na ordem.
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/TiebreakChange'
+          description: Da mudança mais recente para a mais antiga.
+      required:
+        - criteria
+        - history
+    TiebreakResult:
+      type: object
+      properties:
+        criteria:
+          type: array
+          items:
+            $ref: '#/components/schemas/TiebreakCriterion'
+          description: Todos os critérios da edição; os que desempatam vêm primeiro, na ordem.
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/TiebreakChange'
+          description: Da mudança mais recente para a mais antiga.
+        ranking_recalculated:
+          type: boolean
+          description: true quando havia ranking gravado e ele foi recalculado; os finalistas não mudam.
+          examples:
+            - true
+      required:
+        - criteria
+        - history
+        - ranking_recalculated
+    TiebreakWrite:
+      type: object
+      properties:
+        criterion_ids:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+            examples:
+              - 21
+          uniqueItems: true
+          description: Critérios na ordem do desempate; lista vazia limpa.
+      required:
+        - criterion_ids
+      additionalProperties: false
     DeliverableField:
       type: object
       properties:
@@ -13913,6 +14423,7 @@ components:
           oneOf:
             - oneOf:
                 - $ref: '#/components/schemas/CanvasContent'
+                - $ref: '#/components/schemas/LegacyCanvasContent'
                 - $ref: '#/components/schemas/SwotContent'
               description: Conteúdo preenchido no sistema (campo CANVAS ou SWOT). Nulo para link, arquivo e texto (P-47).
             - type: 'null'
@@ -14039,8 +14550,58 @@ components:
     CanvasContent:
       type: object
       description:
-        'Business Model Canvas (campo CANVAS): um texto não vazio por bloco, de até 5000 caracteres, todos obrigatórios
-        (P-47).'
+        'Business Model Canvas (campo CANVAS), formato de envio: um texto não vazio por bloco, de até 5000 caracteres,
+        os seis obrigatórios (P-47).'
+      properties:
+        value_propositions:
+          type: string
+          minLength: 1
+          maxLength: 5000
+          examples:
+            - Texto do bloco.
+        target_audience:
+          type: string
+          minLength: 1
+          maxLength: 5000
+          examples:
+            - Texto do bloco.
+        channels_relationships:
+          type: string
+          minLength: 1
+          maxLength: 5000
+          examples:
+            - Texto do bloco.
+        key_activities_resources:
+          type: string
+          minLength: 1
+          maxLength: 5000
+          examples:
+            - Texto do bloco.
+        key_partnerships:
+          type: string
+          minLength: 1
+          maxLength: 5000
+          examples:
+            - Texto do bloco.
+        costs_sustainability:
+          type: string
+          minLength: 1
+          maxLength: 5000
+          examples:
+            - Texto do bloco.
+      required:
+        - value_propositions
+        - target_audience
+        - channels_relationships
+        - key_activities_resources
+        - key_partnerships
+        - costs_sustainability
+      additionalProperties: false
+    LegacyCanvasContent:
+      type: object
+      description:
+        'Canvas de nove blocos das entregas enviadas antes da troca. Só leitura: envio novo com este formato é
+        recusado.'
       properties:
         customer_segments:
           type: string
@@ -15105,6 +15666,31 @@ components:
         - project
         - form
         - evaluation
+    FinalFeedback:
+      type: object
+      description: Parecer final de um avaliador externo (RF43).
+      properties:
+        comment:
+          type: string
+          minLength: 1
+          examples:
+            - Projeto consistente e bem apresentado.
+        finalized_at:
+          type: string
+          format: date-time
+          examples:
+            - '2026-10-22T16:00:00Z'
+        reviewer_name:
+          type:
+            - string
+            - 'null'
+          description: 'Nome do avaliador externo: só para o ADMIN; sempre nulo para a equipe.'
+          examples:
+            - Ana Ribeiro
+      required:
+        - comment
+        - finalized_at
+        - reviewer_name
     FinalAnswerWrite:
       type: object
       properties:
@@ -15145,6 +15731,7 @@ components:
           type:
             - string
             - 'null'
+          description: 'Parecer final: obrigatório para EVALUATED; o rascunho pode ficar sem.'
           examples:
             - Apresentação objetiva.
         answers:
@@ -15462,6 +16049,111 @@ components:
         - link
         - read_at
         - created_at
+    ProjectEvaluators:
+      type: object
+      description: Projeto e seus avaliadores atribuídos.
+      properties:
+        project_id:
+          type: integer
+          examples:
+            - 40
+        title:
+          type: string
+          description: Vazio quando a equipe ainda não deu título ao projeto.
+          examples:
+            - Monitoramento inteligente do consumo de água
+        team:
+          $ref: '#/components/schemas/TeamRef'
+        course:
+          $ref: '#/components/schemas/CourseSummary'
+        evaluators:
+          type: array
+          items:
+            type: object
+            properties:
+              user_id:
+                type: integer
+                minimum: 1
+                examples:
+                  - 42
+              name:
+                type: string
+                examples:
+                  - Maria Souza
+              available:
+                type: boolean
+                description: false com a conta ou o vínculo com o curso inativo.
+                examples:
+                  - true
+            required:
+              - user_id
+              - name
+              - available
+        missing:
+          type: integer
+          description: Vagas sem avaliador disponível.
+          minimum: 0
+          examples:
+            - 0
+      required:
+        - project_id
+        - title
+        - team
+        - course
+        - evaluators
+        - missing
+    EvaluatorAssignments:
+      type: object
+      properties:
+        needed:
+          type: integer
+          description: 'Avaliadores por projeto: o maior min_evaluations das etapas pontuadas.'
+          minimum: 0
+          examples:
+            - 2
+        projects:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectEvaluators'
+        teachers:
+          type: array
+          items:
+            type: object
+            properties:
+              user_id:
+                type: integer
+                minimum: 1
+                examples:
+                  - 42
+              name:
+                type: string
+                examples:
+                  - Maria Souza
+              project_count:
+                type: integer
+                description: Projetos da lista atribuídos ao professor.
+                minimum: 0
+                examples:
+                  - 3
+            required:
+              - user_id
+              - name
+              - project_count
+      required:
+        - needed
+        - projects
+        - teachers
+    EvaluatorReplace:
+      type: object
+      properties:
+        teacher_id:
+          type: integer
+          description: user_id do professor substituto.
+          minimum: 1
+          examples:
+            - 43
+      required:
+        - teacher_id
     PaginatedStudentAdmin:
       type: object
       description: Página de resultados de StudentAdmin.
