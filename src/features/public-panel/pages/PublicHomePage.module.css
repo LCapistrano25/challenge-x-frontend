@@ -13,6 +13,11 @@
   line-height: 1.4;
 }
 
+/* Os blocos "Orientações: <etapa>" ficam abaixo do título da seção. */
+.stages h3 {
+  font-size: var(--font-size-small);
+}
+
 .stages {
   display: flex;
   flex-direction: column;

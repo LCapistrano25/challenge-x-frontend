@@ -111,6 +111,7 @@ const stage = (
   startDays: number,
   endDays: number,
   description = '',
+  videos: StageSchedule['videos'] = [],
 ): StageSchedule => {
   const starts_at = brasilia(startDays, 0, 0);
   const ends_at = brasilia(endDays, 23, 59);
@@ -120,6 +121,7 @@ const stage = (
     order,
     name,
     description,
+    videos,
     kind: 'SUBMISSION',
     starts_at,
     ends_at,
@@ -214,6 +216,12 @@ export function buildDeliverables({ seeded = false } = {}): StageDeliverable[] {
     -1,
     25,
     'Apresente o protótipo navegável e os resultados dos testes com usuários. Inclua o link do protótipo e mantenha o acesso liberado para avaliação.',
+    [
+      {
+        title: 'Como testar o protótipo com usuários',
+        url: 'https://www.youtube.com/watch?v=exemplo',
+      },
+    ],
   );
   const final = stage(
     24,

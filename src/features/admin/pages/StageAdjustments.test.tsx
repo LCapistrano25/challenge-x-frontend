@@ -45,6 +45,7 @@ const STAGE = {
   max_score: '10.00',
   min_evaluations: 1,
   submission_fields: [],
+  videos: [],
 };
 
 const fill = (label: string, value: string) =>

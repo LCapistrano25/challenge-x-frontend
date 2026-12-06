@@ -1,4 +1,5 @@
 import { http } from '@/shared/lib/http';
+import type { StageVideo } from '@/shared/types/api';
 import type {
   AdminEdition,
   Criterion,
@@ -46,6 +47,12 @@ export async function createStage(editionId: number, input: StageCreate): Promis
  */
 export async function updateStage(stageId: number, input: StageUpdate): Promise<Stage> {
   const { data } = await http.patch<Stage>(`/api/admin/stages/${stageId}`, input);
+  return data;
+}
+
+/** PUT /api/admin/stages/{stage_id}/videos — substitui a lista; [] limpa. */
+export async function setStageVideos(stageId: number, videos: StageVideo[]): Promise<Stage> {
+  const { data } = await http.put<Stage>(`/api/admin/stages/${stageId}/videos`, { videos });
   return data;
 }
 

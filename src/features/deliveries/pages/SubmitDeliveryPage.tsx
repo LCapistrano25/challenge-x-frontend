@@ -25,7 +25,7 @@ import {
   type Team,
 } from '@/features/teams';
 import { usePageHeader } from '@/shared/lib/page-header';
-import { Alert, Button, ButtonLink, EmptyState, Spinner, notify } from '@/shared/ui';
+import { Alert, Button, ButtonLink, EmptyState, Spinner, StageVideos, notify } from '@/shared/ui';
 import { cn } from '@/shared/lib/cn';
 import {
   DeliveryBreadcrumb,
@@ -322,6 +322,7 @@ function SubmitDeliveryContent({
         item={item}
         context={`Etapa ${position.index} de ${position.total} · ${project.title} · ${team.name}`}
         status={{ label: STAGE_STATUS_LABEL[view.status], tone: STAGE_STATUS_TONE[view.status] }}
+        showDescription={false}
       />
 
       <div className={styles.columns}>
@@ -334,6 +335,7 @@ function SubmitDeliveryContent({
               <p className={styles.noticeTitle}>O que entregar nesta etapa</p>
               <p>{item.stage.description || 'Consulte o edital para as orientações.'}</p>
             </div>
+            <StageVideos videos={item.stage.videos} />
 
             {blockedInfo ? (
               <>

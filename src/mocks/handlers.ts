@@ -75,6 +75,7 @@ import type {
   ProjectDetailsInput,
   StageDeliverable,
 } from '@/features/projects';
+import type { StageVideo } from '@/shared/types/api';
 import type { DeliverableSubmissionItem, EvaluationWrite } from '@/features/deliveries';
 import { buildMemberNotes, type MockMemberNote } from './fixtures/member-notes';
 import { buildProjectScores } from './fixtures/scores';
@@ -1733,6 +1734,7 @@ export const handlers = [
       id: nextSetupId++,
       edition_id: editionId,
       min_evaluations: 1,
+      videos: [],
       submission_fields: withFieldIds(submission_fields),
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
@@ -1765,6 +1767,22 @@ export const handlers = [
     };
     const invalid = checkStage(updated);
     if (invalid) return invalid;
+    evaluationSetup.stages = evaluationSetup.stages.map((s) => (s.id === updated.id ? updated : s));
+    return HttpResponse.json(updated);
+  }),
+  http.put('*/api/admin/stages/:stageId/videos', async ({ params, request }) => {
+    const denied = adminOnly();
+    if (denied) return denied;
+    const existing = evaluationSetup.stages.find((s) => s.id === Number(params.stageId));
+    if (!existing) return apiError(404, 'not_found', 'Etapa não encontrada.');
+    if (evaluationSetup.editions.find((e) => e.id === existing.edition_id)?.status === 'CLOSED') {
+      return apiError(409, 'edition_closed', 'A edição está encerrada e não pode ser alterada.');
+    }
+    const { videos } = (await request.json()) as { videos: StageVideo[] };
+    if (videos.length > 10 || videos.some((v) => !v.title || !/^https?:\/\//i.test(v.url))) {
+      return setupValidationError('videos', 'Vídeos inválidos.');
+    }
+    const updated = { ...existing, videos, updated_at: new Date().toISOString() };
     evaluationSetup.stages = evaluationSetup.stages.map((s) => (s.id === updated.id ? updated : s));
     return HttpResponse.json(updated);
   }),

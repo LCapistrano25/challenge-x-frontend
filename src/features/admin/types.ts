@@ -3,6 +3,8 @@
  * Decimais chegam como string ("3.00"); a conversão para número fica em lib/score.ts.
  */
 
+import type { StageVideo } from '@/shared/types/api';
+
 /** EditionStatus (área administrativa). */
 export type AdminEditionStatus = 'SETUP' | 'PUBLISHED' | 'CLOSED';
 
@@ -55,6 +57,8 @@ export interface Stage {
   max_score: string | null;
   min_evaluations: number;
   submission_fields: DeliverableField[];
+  /** Só muda pelo PUT /videos: POST e PATCH da etapa recusam o campo. */
+  videos: StageVideo[];
   created_at: string;
   updated_at: string;
 }

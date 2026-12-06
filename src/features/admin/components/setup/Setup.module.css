@@ -8,6 +8,12 @@
   padding: var(--spacing-2);
 }
 
+/* Formulário dentro de uma .page, quando há blocos fora dele. */
+.stack {
+  display: grid;
+  gap: var(--spacing-6);
+}
+
 /* --- Contexto e ação: trilha, orientação e ação principal --- */
 .context {
   display: flex;
@@ -176,6 +182,11 @@
 .fields {
   display: grid;
   gap: var(--spacing-5);
+}
+
+/* Sem isto o fieldset assume a largura do conteúdo e passa da tela estreita. */
+fieldset.fields {
+  min-inline-size: 0;
 }
 
 .row {

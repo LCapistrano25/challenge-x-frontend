@@ -224,4 +224,96 @@ describe('AcademicHomePage', () => {
     expect(screen.getByRole('list', { name: 'Projetos da edição' })).toBeInTheDocument();
     expect(screen.queryByText('Não foi possível carregar os projetos.')).not.toBeInTheDocument();
   });
+
+  describe('prazos da etapa atual', () => {
+    /** Só a etapa atual e, se houver, a seguinte; `teamEndsAt` é a prorrogação da equipe. */
+    function useDeadlines(
+      endsAt: string,
+      teamEndsAt: string | null,
+      withNext = true,
+      phase: 'OPEN' | 'FINISHED' = 'OPEN',
+    ) {
+      const dashboard = buildStudentDashboard();
+      const [, open, next] = dashboard.stages;
+      const stages = [
+        {
+          ...open!,
+          stage: { ...open!.stage, ends_at: endsAt, phase_status: phase },
+          team_ends_at: teamEndsAt,
+        },
+        ...(withNext
+          ? [
+              {
+                ...next!,
+                stage: { ...next!.stage, ends_at: '2099-05-11T02:59:00Z' },
+                team_ends_at: null,
+              },
+            ]
+          : []),
+      ];
+      server.use(http.get('*/api/me/dashboard', () => HttpResponse.json({ ...dashboard, stages })));
+    }
+
+    // Relógio fixo às 12h de 19/03 em Brasília; só o Date é falso para o MSW seguir normal.
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-03-19T15:00:00Z') });
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    const card = () => screen.findByRole('region', { name: 'Etapa atual' });
+
+    it('mostra "Último dia" e o próximo prazo', async () => {
+      useDeadlines('2027-03-20T02:59:00Z', null);
+      renderPage();
+
+      expect(await within(await card()).findByText('Último dia')).toBeInTheDocument();
+      expect(
+        within(await card()).getByText('Próximo prazo: Entrega preliminar até 10/05/2099'),
+      ).toBeInTheDocument();
+    });
+
+    it('conta a prorrogação da equipe no selo e no prazo mostrado', async () => {
+      // Passado o prazo geral, a API manda a etapa como FINISHED.
+      useDeadlines('2027-03-10T02:59:00Z', '2027-03-20T02:59:00Z', true, 'FINISHED');
+      renderPage();
+
+      expect(await within(await card()).findByText('Último dia')).toBeInTheDocument();
+      expect(within(await card()).getByText(/até 19\/03\/2027, 23:59/)).toBeInTheDocument();
+    });
+
+    it('com a prorrogação para outro dia, não é o último; sem próxima, sem a linha', async () => {
+      useDeadlines('2027-03-20T02:59:00Z', '2027-03-25T02:59:00Z', false);
+      renderPage();
+
+      expect(await within(await card()).findByText(/até 24\/03\/2027/)).toBeInTheDocument();
+      expect(within(await card()).queryByText('Último dia')).not.toBeInTheDocument();
+      expect(within(await card()).queryByText(/Próximo prazo/)).not.toBeInTheDocument();
+    });
+
+    // Estado real da API: passado o prazo geral a etapa vem FINISHED, mesmo com a equipe prorrogada.
+    it('mostra "Último dia" no dia da prorrogação, com o prazo geral já vencido', async () => {
+      const dashboard = buildStudentDashboard();
+      const [, open, next] = dashboard.stages;
+      const stages = [
+        {
+          ...open!,
+          stage: { ...open!.stage, ends_at: '2027-03-10T02:59:00Z', phase_status: 'FINISHED' },
+          team_ends_at: '2027-03-20T02:59:00Z',
+        },
+        {
+          ...next!,
+          stage: { ...next!.stage, ends_at: '2099-05-11T02:59:00Z', phase_status: 'UPCOMING' },
+          team_ends_at: null,
+        },
+      ];
+      server.use(http.get('*/api/me/dashboard', () => HttpResponse.json({ ...dashboard, stages })));
+      renderPage();
+
+      // A linha do próximo prazo confirma que o painel já carregou.
+      expect(await within(await card()).findByText(/Próximo prazo/)).toBeInTheDocument();
+      expect(within(await card()).getByText('Último dia')).toBeInTheDocument();
+    });
+  });
 });

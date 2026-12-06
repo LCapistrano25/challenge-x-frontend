@@ -5,6 +5,7 @@ import {
   Button,
   ButtonLink,
   Checkbox,
+  ConfirmDialog,
   Select,
   TextField,
   Textarea,
@@ -18,6 +19,7 @@ import {
   type Crumb,
 } from '../components/setup/SetupParts';
 import { ExtensionDialog } from '../components/ExtensionDialog';
+import { StageVideosSection } from '../components/StageVideosSection';
 import { StageExtensionHistory } from '../components/ExtensionHistory';
 import styles from '../components/setup/Setup.module.css';
 import { setupStateView } from '../components/setup/SetupState';
@@ -72,6 +74,7 @@ const DATE_FIELDS: StageFormField[] = ['startDay', 'endDay', 'evaluationDay'];
  * O status não é gravado: decorre das datas da etapa.
  */
 export function StageFormPage() {
+  const [unsavedVideos, setUnsavedVideos] = useState(false);
   const { stageId } = useParams();
   const editing = stageId !== undefined;
   useSetupHeader(editing ? 'Editar etapa e prazos' : 'Cadastrar etapa', 'ETAPAS');
@@ -130,16 +133,29 @@ export function StageFormPage() {
       );
 
   return (
-    <StageForm
-      // Um formulário novo por etapa (e por edição): o rascunho não passa de uma para outra.
-      key={`${edition.id}-${stage?.id ?? 'nova'}-${stage?.ends_at ?? ''}-${stage?.evaluation_ends_at ?? ''}`}
-      edition={edition}
-      setup={setup}
-      stage={stage}
-      initial={initial}
-      crumbs={crumbs}
-      description={description}
-    />
+    <div className={styles.page}>
+      <StageForm
+        // Um formulário novo por etapa (e por edição): o rascunho não passa de uma para outra.
+        key={`${edition.id}-${stage?.id ?? 'nova'}-${stage?.ends_at ?? ''}-${stage?.evaluation_ends_at ?? ''}`}
+        edition={edition}
+        setup={setup}
+        stage={stage}
+        initial={initial}
+        crumbs={crumbs}
+        description={description}
+        unsavedVideos={unsavedVideos}
+      />
+      {/* Fora do formulário da etapa: salva à parte e não perde o rascunho num adiamento. */}
+      {stage && (
+        <StageVideosSection
+          key={`videos-${stage.id}`}
+          stage={stage}
+          closed={edition.status === 'CLOSED'}
+          onUnsavedChange={setUnsavedVideos}
+        />
+      )}
+      <SetupFooter edition={edition} />
+    </div>
   );
 }
 
@@ -150,9 +166,19 @@ interface StageFormProps {
   initial: StageFormValues;
   crumbs: Crumb[];
   description: string;
+  unsavedVideos?: boolean;
 }
 
-function StageForm({ edition, setup, stage, initial, crumbs, description }: StageFormProps) {
+function StageForm({
+  edition,
+  setup,
+  stage,
+  initial,
+  crumbs,
+  description,
+  unsavedVideos = false,
+}: StageFormProps) {
+  const [confirmingDiscard, setConfirmingDiscard] = useState(false);
   const editing = stage !== undefined;
   const navigate = useNavigate();
   const createStage = useCreateStage(edition.id);
@@ -200,7 +226,15 @@ function StageForm({ edition, setup, stage, initial, crumbs, description }: Stag
     setSubmitted(true);
     setSubmitError(null);
     if (!valid || saving) return;
+    // Salvar volta para a lista e os vídeos têm salvamento próprio: não descartar sem avisar.
+    if (unsavedVideos) {
+      setConfirmingDiscard(true);
+      return;
+    }
+    await saveStage();
+  }
 
+  async function saveStage() {
     const payload = formToStagePayload(values);
     let savedStage: Stage;
     try {
@@ -476,7 +510,7 @@ function StageForm({ edition, setup, stage, initial, crumbs, description }: Stag
   );
 
   return (
-    <form className={styles.page} onSubmit={handleSubmit} noValidate>
+    <form className={styles.stack} onSubmit={handleSubmit} noValidate>
       <SetupContext crumbs={crumbs} description={description} />
 
       {readOnly && edition && (
@@ -605,8 +639,18 @@ function StageForm({ edition, setup, stage, initial, crumbs, description }: Stag
           {actions}
         </>
       )}
-
-      <SetupFooter edition={edition} />
+      <ConfirmDialog
+        open={confirmingDiscard}
+        onOpenChange={setConfirmingDiscard}
+        title="Vídeos não salvos"
+        description="Salvar a etapa volta para a lista. Para não perder os vídeos, salve-os antes."
+        cancelLabel="Voltar aos vídeos"
+        confirmLabel="Salvar etapa e descartar"
+        onConfirm={() => {
+          setConfirmingDiscard(false);
+          void saveStage();
+        }}
+      />
     </form>
   );
 }
