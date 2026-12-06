@@ -129,6 +129,9 @@ export function buildFinalistsMock(allowed: () => boolean) {
         if (invalidScore || (body.status === 'EVALUATED' && incomplete)) {
           return error(400, 'validation_error', 'Responda todas as perguntas dentro dos limites.');
         }
+        if (body.status === 'EVALUATED' && !body.comment?.trim()) {
+          return error(400, 'validation_error', 'Escreva o parecer final.');
+        }
         const now = new Date().toISOString();
         const saved: FinalEvaluation = {
           id: current?.id ?? 300 + id,

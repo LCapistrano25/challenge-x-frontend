@@ -105,6 +105,26 @@ describe('Retificação de nota e histórico de ajustes', () => {
     ).toBeInTheDocument();
   });
 
+  it('mostra o parecer final da banca com o nome do avaliador', async () => {
+    useTeam();
+    server.use(
+      mswHttp.get('*/api/projects/55/final-feedback', () =>
+        HttpResponse.json([
+          {
+            comment: 'Projeto consistente.',
+            finalized_at: '2026-10-22T16:00:00Z',
+            reviewer_name: 'Ana Ribeiro',
+          },
+        ]),
+      ),
+    );
+    renderAt('/admin/equipes/9');
+
+    const section = await screen.findByRole('region', { name: 'Parecer final da banca' });
+    expect(within(section).getByText('Projeto consistente.')).toBeInTheDocument();
+    expect(within(section).getByText('Ana Ribeiro')).toBeInTheDocument();
+  });
+
   it('retifica a nota de um critério, só com valor novo dentro do máximo', async () => {
     useTeam();
     let body: unknown;

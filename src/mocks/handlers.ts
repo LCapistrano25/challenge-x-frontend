@@ -1392,6 +1392,22 @@ export const handlers = [
       found.project.id === SEEDED_PROJECT_ID ? scores : { ...scores, stages: [] },
     );
   }),
+  // Parecer final (RF43): a equipe só lê depois da homologação, sem nome; o admin lê com o nome.
+  http.get('*/api/projects/:projectId/final-feedback', ({ params }) => {
+    const admin = session?.role === 'ADMIN';
+    if (!admin) {
+      const found = viewerProject(params.projectId);
+      if ('error' in found) return found.error;
+      if (found.project.id !== SEEDED_PROJECT_ID) return HttpResponse.json([]);
+    }
+    return HttpResponse.json([
+      {
+        comment: 'Projeto consistente e bem validado com a comunidade.',
+        finalized_at: '2026-10-22T16:00:00Z',
+        reviewer_name: admin ? 'Ana Ribeiro' : null,
+      },
+    ]);
+  }),
   // PROPOSTA: qualquer integrante ativo envia (o contrato hoje exige o LEADER).
   http.post('*/api/projects/:projectId/stages/:stageId/versions', async ({ params, request }) => {
     const found = viewerProject(params.projectId);
