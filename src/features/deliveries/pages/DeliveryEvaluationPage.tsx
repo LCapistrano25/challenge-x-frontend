@@ -37,6 +37,7 @@ import type { EvaluationForm } from '../types';
 import styles from './DeliveryEvaluationPage.module.css';
 
 const DASHBOARD_PATH = '/professor';
+const NOT_ASSIGNED = 'Este projeto não está atribuído a você.';
 const FEEDBACK_LIMIT = 2000;
 
 type View = 'auto' | 'published' | 'details';
@@ -88,12 +89,19 @@ export function DeliveryEvaluationPage() {
   if (isLoading) return <Spinner label="Carregando a entrega…" />;
   if (isError || !data) {
     // 403 teacher_not_in_course: para o professor, é uma etapa que não é dos cursos dele.
-    const status = getApiError(error)?.status;
-    const notFound = status === 404 || status === 403;
+    const apiError = getApiError(error);
+    const notAssigned = apiError?.code === 'teacher_not_assigned';
+    const notFound = apiError?.status === 404 || apiError?.status === 403;
     return (
       <Alert
         tone="danger"
-        title={notFound ? 'Entrega não encontrada' : 'Não foi possível carregar a entrega'}
+        title={
+          notAssigned
+            ? 'Projeto não atribuído'
+            : notFound
+              ? 'Entrega não encontrada'
+              : 'Não foi possível carregar a entrega'
+        }
         action={
           notFound ? (
             <ButtonLink to={DASHBOARD_PATH} size="small" variant="secondary">
@@ -106,9 +114,11 @@ export function DeliveryEvaluationPage() {
           )
         }
       >
-        {notFound
-          ? 'Ela pode ter sido removida ou não pertence aos seus cursos.'
-          : 'Verifique sua conexão e tente novamente.'}
+        {notAssigned
+          ? NOT_ASSIGNED
+          : notFound
+            ? 'Ela pode ter sido removida ou não pertence aos seus cursos.'
+            : 'Verifique sua conexão e tente novamente.'}
       </Alert>
     );
   }
@@ -147,9 +157,11 @@ export function DeliveryEvaluationPage() {
       const apiError = getApiError(err);
       const details = apiError?.details as { team?: unknown; stage?: string[] } | null | undefined;
       setSubmitError(
-        details?.team
-          ? 'A equipe está desclassificada ou desfeita e não pode ser avaliada.'
-          : (details?.stage?.[0] ??
+        apiError?.code === 'teacher_not_assigned'
+          ? NOT_ASSIGNED
+          : details?.team
+            ? 'A equipe está desclassificada ou desfeita e não pode ser avaliada.'
+            : (details?.stage?.[0] ??
               apiError?.message ??
               'Não foi possível salvar a avaliação. Tente novamente.'),
       );
