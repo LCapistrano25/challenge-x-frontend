@@ -7,6 +7,7 @@ export { NewsList } from './components/NewsList';
 export { HelpResources } from './components/HelpResources';
 export { StageTimeline } from './components/StageTimeline';
 export { ProjectCard, ProjectHighlights } from './components/ProjectCard';
+export { ProjectCarousel } from './components/ProjectCarousel';
 
 export {
   useCurrentEdition,

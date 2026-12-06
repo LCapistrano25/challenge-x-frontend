@@ -988,11 +988,18 @@
   margin: 0 calc(var(--gutter) * -1);
   padding: 8px var(--gutter) 28px;
   overflow-x: auto;
+  overflow-y: hidden;
   list-style: none;
   scroll-padding-inline: var(--gutter);
   scroll-snap-type: x mandatory;
-  scrollbar-width: thin;
+  scrollbar-width: none;
   overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y;
+}
+
+/* Rolagem só na horizontal e sem barra visível. */
+.carousel::-webkit-scrollbar {
+  display: none;
 }
 
 .carousel > li {
