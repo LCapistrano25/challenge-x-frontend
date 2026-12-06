@@ -4,10 +4,14 @@ import type { NotificationsQuery } from '../types';
 
 export const notificationsKey = ['notifications'] as const;
 
-export function useNotifications(params: NotificationsQuery = {}) {
+export function useNotifications(
+  params: NotificationsQuery = {},
+  options: { enabled?: boolean; refetchInterval?: number } = {},
+) {
   return useQuery({
     queryKey: [...notificationsKey, params],
     queryFn: () => fetchNotifications(params),
+    ...options,
   });
 }
 

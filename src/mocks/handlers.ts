@@ -1,4 +1,5 @@
 import { http, HttpResponse } from 'msw';
+import { roleNotifications } from './fixtures/notifications';
 import {
   buildCurrentEdition,
   buildEditionNotifications,
@@ -1682,7 +1683,9 @@ export const handlers = [
   }),
   http.get('*/api/notifications', ({ request }) => {
     const url = new URL(request.url);
-    const source = currentViewer() ? buildNotifications() : buildEditionNotifications();
+    const source = currentViewer()
+      ? buildNotifications()
+      : (roleNotifications[session?.role ?? ''] ?? buildEditionNotifications());
     const all = source.map((n) =>
       readNotifications.has(n.id) ? { ...n, read_at: n.read_at ?? new Date().toISOString() } : n,
     );
@@ -1691,7 +1694,9 @@ export const handlers = [
   }),
   http.post('*/api/notifications/:notificationId/read', ({ params }) => {
     const id = String(params.notificationId);
-    const notification = buildNotifications().find((n) => n.id === id);
+    const notification = [...buildNotifications(), ...Object.values(roleNotifications).flat()].find(
+      (n) => n.id === id,
+    );
     if (!notification) {
       return HttpResponse.json(
         { error: { code: 'not_found', message: 'Notificação não encontrada.', details: null } },
