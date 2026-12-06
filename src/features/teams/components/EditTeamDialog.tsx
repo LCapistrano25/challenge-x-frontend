@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent } from 'react';
-import { Button, Input, Modal, notify } from '@/shared/ui';
+import { useCourses } from '@/features/public-panel';
+import { Button, Checkbox, Input, LoadError, Modal, notify } from '@/shared/ui';
 import { getApiError } from '@/shared/lib/api-error';
 import { useUpdateTeam } from '../hooks/useMyTeam';
 import {
@@ -22,12 +23,19 @@ export interface EditTeamDialogProps {
 export function EditTeamDialog({ team, open, onOpenChange }: EditTeamDialogProps) {
   const formId = useId();
   const nameId = useId();
+  const wantedIds = team.wanted_courses.map((course) => course.id);
   const [values, setValues] = useState<EditTeamValues>({ name: team.name });
+  // A API recebe sempre a lista completa de cursos procurados (omitida, manteria os atuais).
+  const [wanted, setWanted] = useState(wantedIds);
   const [errors, setErrors] = useState<EditTeamErrors>({});
   const update = useUpdateTeam(team.id);
+  const courses = useCourses();
 
   function handleOpenChange(next: boolean) {
-    if (next) setValues({ name: team.name });
+    if (next) {
+      setValues({ name: team.name });
+      setWanted(wantedIds);
+    }
     setErrors({});
     onOpenChange(next);
   }
@@ -39,7 +47,7 @@ export function EditTeamDialog({ team, open, onOpenChange }: EditTeamDialogProps
     if (Object.keys(found).length > 0) return;
 
     update.mutate(
-      { name: values.name.trim() },
+      { name: values.name.trim(), wanted_course_ids: wanted },
       {
         onSuccess: () => {
           notify.success('Informações da equipe atualizadas.');
@@ -61,7 +69,7 @@ export function EditTeamDialog({ team, open, onOpenChange }: EditTeamDialogProps
       open={open}
       onOpenChange={handleOpenChange}
       title="Editar informações"
-      description="O nome aparece para outros estudantes."
+      description="O nome e os cursos procurados aparecem para outros estudantes."
       footer={
         <>
           <Button
@@ -98,6 +106,25 @@ export function EditTeamDialog({ team, open, onOpenChange }: EditTeamDialogProps
             </p>
           )}
         </div>
+
+        <fieldset className={styles.courses}>
+          <legend className={styles.label}>Cursos que a equipe procura</legend>
+          {courses.isLoading && <p className={styles.text}>Carregando cursos…</p>}
+          {courses.isError && <LoadError what="os cursos" onRetry={() => void courses.refetch()} />}
+          {courses.data?.length === 0 && <p className={styles.text}>Nenhum curso cadastrado.</p>}
+          {courses.data?.map((course) => (
+            <Checkbox
+              key={course.id}
+              label={course.name}
+              checked={wanted.includes(course.id)}
+              onChange={(event) =>
+                setWanted((ids) =>
+                  event.target.checked ? [...ids, course.id] : ids.filter((id) => id !== course.id),
+                )
+              }
+            />
+          ))}
+        </fieldset>
       </form>
     </Modal>
   );

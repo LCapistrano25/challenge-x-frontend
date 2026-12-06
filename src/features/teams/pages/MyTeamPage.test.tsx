@@ -127,6 +127,42 @@ describe('MyTeamPage — líder', () => {
     expect(screen.getByText('DXA7K2')).toBeInTheDocument();
   });
 
+  it('mostra a apresentação do aluno no pedido e nos integrantes, e nada quando vazia', async () => {
+    renderPage();
+
+    const luiza = await screen.findByRole('listitem', { name: 'Luiza Costa' });
+    expect(within(luiza).getByText('Quero aprender a prototipar.')).toBeInTheDocument();
+    expect(memberRow('Ana Maria').getByText('Lidero projetos de dados.')).toBeInTheDocument();
+    expect(memberRow('José Ferreira').getByText(/Gosto de mapas\./)).toBeInTheDocument();
+    expect(memberRow('João Silva').getByText('Engenharia de Software')).toBeInTheDocument();
+    expect(screen.getByRole('listitem', { name: 'João Silva' })).toHaveTextContent(
+      /^JSJoão SilvaEngenharia de SoftwareParticipante$/,
+    );
+  });
+
+  it('"Editar informações" marca os cursos atuais e envia wanted_course_ids com o nome', async () => {
+    let body: unknown;
+    server.use(
+      mswHttp.patch('*/api/teams/:teamId', async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({});
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole('button', { name: 'Editar informações' }));
+    const dialog = within(await screen.findByRole('dialog'));
+    const group = within(dialog.getByRole('group', { name: 'Cursos que a equipe procura' }));
+    expect(await group.findByRole('checkbox', { name: 'Sistemas de Informação' })).toBeChecked();
+    expect(group.getByRole('checkbox', { name: 'Design Digital' })).not.toBeChecked();
+
+    await user.click(group.getByRole('checkbox', { name: 'Design Digital' }));
+    await user.click(dialog.getByRole('button', { name: 'Salvar alterações' }));
+
+    await waitFor(() => expect(body).toEqual({ name: 'Equipe Aurora', wanted_course_ids: [3, 4] }));
+  });
+
   it('aprova a solicitação e atualiza integrantes, vagas e pendências', async () => {
     const user = userEvent.setup();
     renderPage();

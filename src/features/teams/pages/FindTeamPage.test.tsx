@@ -83,13 +83,43 @@ describe('FindTeamPage', () => {
     const raizes = await teamCard('Raízes do Futuro');
     expect(raizes.getByText('4 de 6 integrantes · 2 vagas')).toBeInTheDocument();
     expect(raizes.getByText('Marina Rocha')).toBeInTheDocument();
-    expect(raizes.getByText('Liderança · Agronomia · Engenharia de Software')).toBeInTheDocument();
+    expect(raizes.getByText('Liderança · Agronomia')).toBeInTheDocument();
+    expect(raizes.getByText('Cursos na equipe')).toBeInTheDocument();
+    expect(raizes.getByText('Agronomia · Engenharia de Software')).toBeInTheDocument();
+    expect(raizes.getByText('Procurando')).toBeInTheDocument();
+    expect(raizes.getByText('Arquitetura · Sistemas de Informação')).toBeInTheDocument();
     expect(raizes.getByRole('button', { name: /Solicitar entrada/ })).toBeEnabled();
 
     // Solicitação pendente fica indicada.
     const ecolab = await teamCard('EcoLab');
     expect(await ecolab.findByRole('button', { name: /Solicitação enviada/ })).toBeInTheDocument();
     expect(ecolab.getByText(/Aguardando aprovação desde/)).toBeInTheDocument();
+  });
+
+  it('não mostra "Procurando" quando a equipe não procura curso nenhum', async () => {
+    renderPage();
+
+    const cidade = await teamCard('Cidade em Rede');
+    expect(cidade.getByText('Cursos na equipe')).toBeInTheDocument();
+    expect(cidade.queryByText('Procurando')).not.toBeInTheDocument();
+  });
+
+  it('"Ver projeto" abre o resumo; sem desafio, avisa', async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    const raizes = await teamCard('Raízes do Futuro');
+    await user.click(raizes.getByRole('button', { name: 'Ver projeto' }));
+    let dialog = within(await screen.findByRole('dialog'));
+    expect(dialog.getByText('Monitoramento inteligente do consumo de água')).toBeInTheDocument();
+    expect(dialog.getByText('ODS 6 · Água potável e saneamento')).toBeInTheDocument();
+    expect(dialog.getByText('Protótipos e Artefatos')).toBeInTheDocument();
+    await user.click(dialog.getByRole('button', { name: 'Fechar' }));
+
+    const cidade = await teamCard('Cidade em Rede');
+    await user.click(cidade.getByRole('button', { name: 'Ver projeto' }));
+    dialog = within(await screen.findByRole('dialog'));
+    expect(dialog.getByText('A equipe ainda não escolheu um desafio.')).toBeInTheDocument();
   });
 
   it('valida o formulário de criação', async () => {

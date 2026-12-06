@@ -43,7 +43,7 @@ A tela tem três visões, decididas por `StudentDashboard.is_leader` e pela pres
 | Sair da equipe           | `POST /api/teams/{team_id}/leave`                             | proposta (P-25)           |
 | Solicitar liderança      | `POST /api/teams/{team_id}/leadership-requests`               | confirmada                |
 | Solicitação de liderança | `GET /api/teams/{team_id}/leadership-requests`                | confirmada                |
-| Editar informações       | `PATCH /api/teams/{team_id}` (`name`)                         | **proposta — não existe** |
+| Editar informações       | `PATCH /api/teams/{team_id}` (`name`, `wanted_course_ids`)    | confirmada                |
 | Remover integrante       | `DELETE /api/teams/{team_id}/members/{member_id}`             | **proposta — não existe** |
 | Cancelar convite         | `POST /api/invitations/{invitation_id}/cancel`                | **proposta — não existe** |
 
@@ -54,6 +54,13 @@ A tela tem três visões, decididas por `StudentDashboard.is_leader` e pela pres
 3. **Cancelar convite** — `InvitationStatus` já tem `CANCELLED`, mas não há rota. Sugestão: `POST /api/invitations/{id}/cancel`, 409 `invitation_not_pending`.
 4. `Team.description`, `Team.previous_leader` e `JoinRequest.message`: o back-end respondeu que não entram
    (issue challenge-x-api#338); a tela deixou de usá-los.
+
+### Perfil e equipes (planos 8, 3 e 4)
+
+- `TeamListing` e `Team` trazem `wanted_courses`; a busca mostra "Cursos na equipe" e, se houver, "Procurando".
+- `PATCH /api/teams/{team_id}` exige `name`: o diálogo envia sempre `wanted_course_ids` junto, com os atuais marcados (omitido mantém, `[]` limpa).
+- `TeamListing.project` e `JoinRequest.team.project` (`TeamProjectSummary`, nulo sem desafio) alimentam "Ver projeto".
+- `about` do aluno vem em `JoinRequest.student` e `Team.members[].student` (só liderança e integrantes); vazio não aparece.
 
 ### Regras da tela
 
