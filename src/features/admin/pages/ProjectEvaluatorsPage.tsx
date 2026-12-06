@@ -17,14 +17,7 @@ const missingText = (n: number) => (n === 1 ? 'Falta 1 avaliador' : `Faltam ${n}
 /** /admin/distribuicao — avaliadores sorteados por projeto, carga por professor, troca e novo sorteio. */
 export function ProjectEvaluatorsPage() {
   useSetupHeader('Avaliadores dos projetos', 'AVALIADORES');
-  const {
-    edition,
-    isLoading: editionLoading,
-    isError: editionError,
-    refetch,
-  } = useAdminEdition({
-    preferPublished: true,
-  });
+  const { edition, isLoading: editionLoading, isError: editionError, refetch } = useAdminEdition();
   const query = useAssignments(edition?.id);
   const draw = useDrawEvaluators();
   const [replacing, setReplacing] = useState<ReplaceTarget | null>(null);
@@ -33,7 +26,8 @@ export function ProjectEvaluatorsPage() {
   async function redraw(project: ProjectEvaluators) {
     try {
       const row = await draw.mutateAsync(project.project_id);
-      if (row.missing > 0) notify.info(`${missingText(row.missing)} no curso: faltam professores.`);
+      if (row.missing > 0)
+        notify.info(`${missingText(row.missing)}: não há outro professor ativo no curso.`);
       else notify.success('Avaliadores sorteados.');
     } catch (error) {
       notify.error(describeSetupError(error, 'Não foi possível sortear de novo.'));
