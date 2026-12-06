@@ -79,8 +79,8 @@ describe('Professores: coordenador do curso', () => {
     });
   });
 
-  const HELENA = '00000000-0000-4000-8000-000000000002';
-  const CARLA = '00000000-0000-4000-8000-000000000001';
+  const HELENA = '2';
+  const CARLA = '1';
   const makeCoordinator = (userId: string) =>
     http.patch(`/api/admin/teachers/${userId}`, {
       courses: [{ course_id: 1, active: true, is_coordinator: true }],

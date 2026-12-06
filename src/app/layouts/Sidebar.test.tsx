@@ -43,6 +43,7 @@ describe('Sidebar', () => {
       'Usuários',
       'Professores',
       'Cursos e domínios',
+      'Avaliadores dos projetos',
       'Avaliadores externos',
       'Resultados',
       'Avaliação final',

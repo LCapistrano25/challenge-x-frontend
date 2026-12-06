@@ -191,6 +191,7 @@ const roleRoutes: RouteObject[] = [
             path: '/admin/criterios-rubricas/pontuacoes',
             element: <Navigate to="/admin/etapas" replace />,
           },
+          { path: '/admin/distribuicao', lazy: lazyPage(admin, 'ProjectEvaluatorsPage') },
           { path: '/admin/avaliadores', lazy: lazyPage(admin, 'EvaluatorsPage') },
           { path: '/admin/avaliacao-final', lazy: lazyPage(admin, 'FinalFormPage') },
           { path: '/admin/resultado', lazy: lazyPage(admin, 'ResultsPage') },

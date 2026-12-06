@@ -14,11 +14,12 @@ const PEOPLE: [string, number, boolean][] = [
   ['Carla Mendes', 1, true],
   ['Helena Costa', 2, true],
   ['Marcos Lima', 3, false],
+  ['Rafael Nunes', 1, true],
 ];
 
 function initialState(courses: Context['courses']): Teacher[] {
   return PEOPLE.map(([name, courseId, active], index) => ({
-    user_id: `00000000-0000-4000-8000-00000000000${index + 1}`,
+    user_id: String(index + 1),
     name,
     email: `${name.toLowerCase().replace(' ', '.')}@docentes.universidade.edu.br`,
     active,
