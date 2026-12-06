@@ -1496,6 +1496,13 @@ export const handlers = [
           content: null,
           text: entry.text,
         });
+      } else if (
+        field.kind === 'CANVAS' &&
+        'content' in entry &&
+        'customer_segments' in entry.content
+      ) {
+        // Como a API: o formato antigo de 9 blocos não é mais aceito em envio novo.
+        details.items = ['O canvas tem 6 blocos. O formato de 9 blocos não é mais aceito.'];
       } else if ((field.kind === 'CANVAS' || field.kind === 'SWOT') && 'content' in entry) {
         items.push({
           id: nextId++,
