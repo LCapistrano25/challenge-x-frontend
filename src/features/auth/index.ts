@@ -12,8 +12,10 @@ export {
   needsTerms,
 } from './roles';
 export { ROLES } from './types';
-export type { Role, User } from './types';
+export { ABOUT_MAX } from './types';
+export type { MyProfile, Role, User } from './types';
 export { LoginPage } from './pages/LoginPage';
 export { MicrosoftCallbackPage } from './pages/MicrosoftCallbackPage';
 export { CompleteProfilePage } from './pages/CompleteProfilePage';
 export { TermsAcceptancePage } from './pages/TermsAcceptancePage';
+export { ProfilePage } from './pages/ProfilePage';

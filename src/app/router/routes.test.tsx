@@ -72,6 +72,15 @@ describe('rotas e layouts', () => {
     expect(router.state.location.pathname).toBe('/acesso-negado');
   });
 
+  it('"Meu perfil" fica no menu do aluno e abre a tela de perfil', async () => {
+    expect(NAV_ITEMS.STUDENT.map((item) => item.to)).toContain('/academico/perfil');
+    expect(NAV_ITEMS.TEACHER.map((item) => item.to)).not.toContain('/academico/perfil');
+    await simulateMicrosoftLogin('academico@exemplo.com');
+    renderAt('/academico/perfil');
+
+    expect(await screen.findByLabelText('Sobre mim')).toBeInTheDocument();
+  });
+
   it('endereço inexistente cai na página 404 dentro do layout público', async () => {
     renderAt('/nao-existe');
 

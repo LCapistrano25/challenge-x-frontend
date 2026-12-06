@@ -28,6 +28,7 @@ function lazyPage<M extends Record<string, unknown>>(load: () => Promise<M>, nam
   return async () => ({ Component: (await load())[name] as ComponentType });
 }
 
+const auth = () => import('@/features/auth');
 const projects = () => import('@/features/projects');
 const teams = () => import('@/features/teams');
 const deliveries = () => import('@/features/deliveries');
@@ -113,6 +114,7 @@ const roleRoutes: RouteObject[] = [
               { path: '/academico/notas', lazy: lazyPage(evaluations, 'StudentScoresPage') },
             ],
           },
+          { path: '/academico/perfil', lazy: lazyPage(auth, 'ProfilePage') },
           { path: '/academico/duvidas', lazy: lazyPage(support, 'HelpCenterPage') },
         ],
       },
