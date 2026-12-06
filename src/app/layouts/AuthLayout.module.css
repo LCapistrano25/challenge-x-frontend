@@ -55,9 +55,11 @@
 }
 
 /* ---- Variante com foto de fundo (primeiro acesso) ----
-   public/images/auth-bg.webp, 1920 px e ~250 KB: a foto original (12 MB) atrasava o login.
+   public/images/auth-bg.webp, 1920 × 1280 (paisagem, como a original) e ~180 KB: a foto original (12 MB) atrasava o login.
    Enquanto ela carrega, aparece o gradiente de baixo. */
 .photo .content {
+  /* O rodapé sobe 3,5rem sobre o conteúdo: sem essa folga, ele cobria o fim do cartão em janelas baixas. */
+  padding-bottom: calc(var(--spacing-6) + 3.5rem);
   background:
     linear-gradient(rgb(255 255 255 / 0.12), rgb(255 255 255 / 0.12)),
     url('/images/auth-bg.webp') center / cover no-repeat,

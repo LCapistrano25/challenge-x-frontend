@@ -57,11 +57,12 @@ describe('rotas e layouts', () => {
     ).toBeInTheDocument();
   });
 
-  it('páginas públicas mantêm a sidebar', async () => {
+  it('páginas públicas usam a navbar institucional para o visitante', async () => {
     renderAt('/acesso-negado');
 
     expect(await screen.findByRole('heading', { name: 'Acesso negado' })).toBeInTheDocument();
-    expect(screen.getByRole('complementary', { name: /Navegação/ })).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Navegação principal' })).toBeInTheDocument();
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
   });
 
   it('endereço inexistente cai na página 404 dentro do layout público', async () => {
@@ -70,7 +71,7 @@ describe('rotas e layouts', () => {
     expect(
       await screen.findByRole('heading', { name: 'Página não encontrada' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('complementary')).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Navegação principal' })).toBeInTheDocument();
   });
 
   it('não oferece recuperação de senha, que ainda não existe na API', async () => {

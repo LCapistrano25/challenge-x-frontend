@@ -5,4 +5,5 @@
 @import './tokens/spacing.css';
 @import './tokens/ods.css';
 @import './tokens/effects.css';
+@import './tokens/immersive.css';
 @import './base.css';

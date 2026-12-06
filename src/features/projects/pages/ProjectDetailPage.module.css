@@ -4,69 +4,12 @@
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
+  max-width: 1240px;
+  margin: 0 auto;
   padding: var(--spacing-6) var(--spacing-8) var(--spacing-8);
 }
 
-.back {
-  justify-self: start;
-  gap: 4px;
-  padding-left: 0;
-  color: var(--color-text-secondary);
-  transition: color var(--transition-fast);
-}
-
-.back:hover {
-  color: var(--color-primary);
-}
-
 /* --- Cabeçalho --- */
-.hero {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--spacing-4);
-  padding-bottom: var(--spacing-1);
-}
-
-.heroMain {
-  display: grid;
-  gap: var(--spacing-2);
-  min-width: 0;
-}
-
-.kicker {
-  justify-self: start;
-  padding: 4px 12px;
-  border-radius: var(--radius-full);
-  background: var(--color-primary-soft);
-  color: var(--color-primary);
-  font-size: var(--font-size-caption);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.title {
-  margin: 0;
-  color: var(--color-text-primary);
-  font-size: 30px;
-  font-weight: var(--font-weight-bold);
-  line-height: 1.2;
-}
-
-.metaLine {
-  margin: 0;
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-small);
-}
-
-.lead {
-  margin: var(--spacing-1) 0 0;
-  max-width: 60ch;
-  color: var(--color-text-primary);
-  font-size: var(--font-size-body);
-  line-height: 1.5;
-}
 
 /* --- Colunas --- */
 .columns {
@@ -97,11 +40,25 @@
   min-width: 0;
 }
 
+/* Títulos das seções: mesma fonte de títulos do painel público, com traço neon. */
 .cardTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin: 0;
-  color: var(--color-primary);
-  font-size: var(--font-size-h3);
-  font-weight: var(--font-weight-bold);
+  color: #0b1626;
+  font-family: var(--font-family-display);
+  font-size: 1.375rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.cardTitle::before {
+  content: '';
+  width: 4px;
+  height: 1.1em;
+  border-radius: 99px;
+  background: var(--gradient-neon);
 }
 
 .subTitle {
@@ -419,13 +376,32 @@
   .canvasCard {
     padding: var(--spacing-5);
   }
-  .hero {
-    flex-direction: column;
-  }
-  .title {
-    font-size: 24px;
-  }
   .canvasGrid {
     grid-template-columns: 1fr;
   }
+}
+
+/* Tema imersivo: contorno lilás, traço neon no topo e brilho (tokens em styles/tokens/immersive.css). */
+.card,
+.canvasCard {
+  position: relative;
+  overflow: hidden;
+  border-color: var(--color-card-border);
+  border-top: 1px solid var(--color-card-border);
+  box-shadow: var(--glow-card-rest);
+  transition: box-shadow 200ms ease;
+}
+
+.card::before,
+.canvasCard::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: var(--gradient-neon);
+}
+
+.card:hover,
+.canvasCard:hover {
+  box-shadow: var(--glow-card);
 }

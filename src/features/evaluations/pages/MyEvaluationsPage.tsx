@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { usePageHeader } from '@/shared/lib/page-header';
 import {
   Alert,
@@ -147,12 +146,14 @@ export function MyEvaluationsPage() {
                         </Badge>
                       </TableCell>
                       <TableCell>
-                        <Link
+                        <ButtonLink
                           to={evaluatePath(project.id)}
+                          variant="secondary"
+                          size="small"
                           aria-label={`Ver avaliação: ${project.title}`}
                         >
-                          Ver avaliação →
-                        </Link>
+                          Ver avaliação
+                        </ButtonLink>
                       </TableCell>
                     </TableRow>
                   ))}

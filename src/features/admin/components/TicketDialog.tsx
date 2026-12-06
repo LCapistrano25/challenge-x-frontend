@@ -129,6 +129,12 @@ export function TicketDialog({
             <dd>{data.assigned_to?.name ?? 'Sem responsável'}</dd>
             <dt>Mensagem</dt>
             <dd>{data.description}</dd>
+            {data.responded_at && (
+              <>
+                <dt>Respondido em</dt>
+                <dd>{formatDateTime(data.responded_at)}</dd>
+              </>
+            )}
           </dl>
           <AttendForm key={data.updated_at} ticket={data} onDone={onClose} />
         </div>

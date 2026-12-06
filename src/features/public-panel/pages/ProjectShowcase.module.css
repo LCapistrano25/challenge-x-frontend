@@ -86,24 +86,6 @@
   cursor: pointer;
 }
 
-.grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--spacing-4);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.grid > li {
-  display: flex;
-  min-width: 0;
-}
-
-.grid > li > * {
-  flex: 1 1 auto;
-}
-
 .pagination {
   display: flex;
   flex-wrap: wrap;
@@ -117,19 +99,9 @@
   min-height: 2.75rem;
 }
 
-@media (max-width: 64rem) {
-  .grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 @media (max-width: 40rem) {
   .page {
     padding: var(--spacing-4) var(--spacing-4) var(--spacing-6);
-  }
-
-  .grid {
-    grid-template-columns: minmax(0, 1fr);
   }
 
   /* Celular: só a busca à vista; curso e ODS abrem pelo botão "Filtros". */
@@ -175,4 +147,10 @@
   .more > * {
     flex: none;
   }
+}
+
+/* Visitante: a vitrine usa mais largura que as demais páginas, para os 4 cards ficarem
+   tão largos quanto na vitrine das áreas logadas. Seletor reforçado para vencer .pageBody. */
+.page.wide.wide {
+  max-width: 1600px;
 }

@@ -152,6 +152,16 @@ describe('LoginPage: senha para todos os perfis (homologação)', () => {
     expect(screen.getByLabelText('Senha')).toBeVisible();
   });
 
+  it('o campo de senha se chama só "Senha", sem o nome do botão de visualizar', async () => {
+    renderLogin();
+
+    expect(await screen.findByLabelText('Senha')).toHaveAccessibleName('Senha');
+    // O jsdom não soma o botão ao nome; o leitor de tela soma quando ele está dentro do label.
+    expect(screen.getByText('Senha').closest('label')).not.toContainElement(
+      screen.getByRole('button', { name: 'Visualizar senha' }),
+    );
+  });
+
   it('mantém a sessão do aluno que entra por senha', async () => {
     server.use(
       http.post('*/api/auth/sessions/password', () =>

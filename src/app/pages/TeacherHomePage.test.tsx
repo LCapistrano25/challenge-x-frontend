@@ -74,10 +74,12 @@ describe('Painel de acompanhamento do professor', () => {
     expect(groups()).toHaveLength(6);
     const first = within(groups()[0]!);
     expect(first.getByRole('heading', { name: 'Portal de Extensão' })).toBeInTheDocument();
-    expect(first.getByText('2 · Proposta de solução')).toBeInTheDocument();
+    expect(first.getByText('Proposta de solução')).toBeInTheDocument();
     expect(first.getByText('Pendente de Avaliação')).toBeInTheDocument();
     expect(
-      first.getByRole('link', { name: /^Avaliar entrega.*Portal de Extensão, etapa 2$/ }),
+      first.getByRole('link', {
+        name: /^Avaliar entrega.*Portal de Extensão, Proposta de solução$/,
+      }),
     ).toHaveAttribute('href', '/professor/projetos/41/etapas/22');
     const notSent = within(groups()[3]!);
     expect(notSent.getByText('Não enviada')).toBeInTheDocument();
@@ -104,8 +106,8 @@ describe('Painel de acompanhamento do professor', () => {
     expect(
       within(groups()[0]!)
         .getAllByRole('listitem')
-        .map((item) => item.textContent?.slice(0, 1)),
-    ).toEqual(['2', '3']);
+        .map((item) => item.textContent),
+    ).toEqual([expect.stringMatching(/^Ideação/), expect.stringMatching(/^Protótipo/)]);
     expect(stat('projeto')).toHaveTextContent('1');
   });
 

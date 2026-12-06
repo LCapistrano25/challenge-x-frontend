@@ -37,6 +37,12 @@ function TicketDetailDialog({
           <dd className={styles.pre}>{data.description}</dd>
           <dt>Resposta da organização</dt>
           <dd className={styles.pre}>{data.support_response ?? 'Ainda sem resposta.'}</dd>
+          {data.responded_at && (
+            <>
+              <dt>Respondido em</dt>
+              <dd>{formatDateTime(data.responded_at)}</dd>
+            </>
+          )}
         </dl>
       )}
     </Modal>

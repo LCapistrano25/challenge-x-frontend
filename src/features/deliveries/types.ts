@@ -10,7 +10,8 @@ import type { CanvasContent, SwotContent } from '@/features/projects';
 export type DeliverableSubmissionItem =
   | { field_id: number; link: string }
   | { field_id: number; file_index: number }
-  | { field_id: number; content: CanvasContent | SwotContent };
+  | { field_id: number; content: CanvasContent | SwotContent }
+  | { field_id: number; text: string };
 
 export interface DeliverableSubmissionJson {
   items: Exclude<DeliverableSubmissionItem, { file_index: number }>[];
@@ -23,6 +24,8 @@ export interface DeliveryFormValues {
   links: Record<number, string>;
   canvas?: Record<number, CanvasContent>;
   swot?: Record<number, SwotContent>;
+  /** Texto dos campos TEXT (#399). */
+  texts?: Record<number, string>;
   notes: string;
 }
 

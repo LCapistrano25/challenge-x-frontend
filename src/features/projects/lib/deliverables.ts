@@ -314,6 +314,8 @@ export function stagePosition(items: StageDeliverable[], stageId: number) {
   return { index: index + 1, total: ordered.length };
 }
 
-/** Se o item da entrega é um Canvas ou uma SWOT preenchida na plataforma. */
+/** Se o item da entrega é Canvas, SWOT ou texto (#399) preenchido na plataforma. */
 export const isStructuredItem = (item: DeliverableItem) =>
-  (item.type === 'CANVAS' || item.type === 'SWOT') && Boolean(item.content);
+  item.type === 'TEXT'
+    ? Boolean(item.text)
+    : (item.type === 'CANVAS' || item.type === 'SWOT') && Boolean(item.content);

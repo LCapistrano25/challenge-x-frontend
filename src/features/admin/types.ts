@@ -26,7 +26,7 @@ export interface AdminEdition {
 export type StageKind = 'FORMATION' | 'SUBMISSION' | 'FINAL';
 
 /** FieldType dos campos de entrega da etapa. */
-export type DeliverableFieldKind = 'LINK' | 'FILE' | 'CANVAS' | 'SWOT';
+export type DeliverableFieldKind = 'LINK' | 'FILE' | 'CANVAS' | 'SWOT' | 'TEXT';
 
 /** DeliverableField (somente leitura nesta tela; a edição dos campos é outra task). */
 export interface DeliverableField {
@@ -44,6 +44,8 @@ export interface Stage {
   edition_id: number;
   order: number;
   name: string;
+  /** Texto para o aluno: o que a etapa pede (#399). */
+  description: string;
   kind: StageKind;
   starts_at: string;
   ends_at: string;
@@ -71,6 +73,7 @@ export interface DeliverableFieldWrite {
 export interface StageCreate {
   order: number;
   name: string;
+  description: string;
   kind: StageKind;
   starts_at: string;
   ends_at: string;

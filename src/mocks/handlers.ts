@@ -173,7 +173,8 @@ const initialUsers: Record<string, MockUser> = {
   },
   // Minha equipe (task #11): participante com líder e participante de equipe sem líder.
   'participante@exemplo.com': {
-    id: '6',
+    // Mesmo user_id do vínculo 102 (João Silva) na Equipe Aurora: a tela reconhece a pessoa.
+    id: '00000000-0000-4000-8000-00000000102',
     name: 'João Silva',
     email: 'participante@exemplo.com',
     role: 'STUDENT',
@@ -788,7 +789,9 @@ export const handlers = [
     myTeams.set(createdTeam.id, createdTeam);
     return HttpResponse.json(createdTeam, { status: 201 });
   }),
-  http.post('*/api/teams/:teamId/join-requests', ({ params }) => {
+  http.post('*/api/teams/:teamId/join-requests', async ({ params, request }) => {
+    const text = await request.text();
+    const message = text ? ((JSON.parse(text) as { message?: string }).message ?? '').trim() : '';
     const team = mockTeams.find((t) => t.id === Number(params.teamId));
     if (!team) return apiError(404, 'not_found', 'Equipe não encontrada.');
     if (createdTeam) {
@@ -813,6 +816,7 @@ export const handlers = [
       team: { id: team.id, name: team.name, code: team.code },
       student: { ...STUDENT_WITHOUT_TEAM, name: session?.name ?? STUDENT_WITHOUT_TEAM.name },
       status: 'PENDING',
+      message: message,
       created_at: new Date().toISOString(),
       responded_at: null,
     };
@@ -934,6 +938,16 @@ export const handlers = [
       ),
     );
   }),
+  // Busca antes de criar a equipe (#399): mesma lista, para quem ainda não tem equipe.
+  http.get('*/api/me/invitable-students', ({ request }) => {
+    const search = normalize(new URL(request.url).searchParams.get('search') ?? '');
+    if (search.length < 3) return setupValidationError('search', 'Digite ao menos 3 letras.');
+    const results = [
+      { id: 42, name: 'Maria Souza', course: { id: 1, name: 'Engenharia de Software' } },
+      { id: 43, name: 'Mariana Lima', course: { id: 2, name: 'Direito' } },
+    ].filter((student) => normalize(student.name).includes(search));
+    return HttpResponse.json({ count: results.length, next: null, previous: null, results });
+  }),
   http.get('*/api/teams/:teamId/invitable-students', ({ params, request }) => {
     const found = viewerTeam(params.teamId, { leader: true });
     if ('error' in found) return found.error;
@@ -947,7 +961,11 @@ export const handlers = [
   http.post('*/api/teams/:teamId/invitations', async ({ params, request }) => {
     const found = viewerTeam(params.teamId, { leader: true });
     if ('error' in found) return found.error;
-    const body = (await request.json()) as { email?: string; student_id?: number };
+    const body = (await request.json()) as {
+      email?: string;
+      student_id?: number;
+      message?: string;
+    };
     const email = body.email?.trim().toLowerCase();
     if (!email && !body.student_id) {
       return HttpResponse.json(
@@ -980,6 +998,7 @@ export const handlers = [
       team: teamRef(found.team),
       student: { user_id: String(nextId), name: email ?? 'Estudante convidado' },
       status: 'PENDING',
+      message: body.message?.trim() ?? '',
       created_at: new Date().toISOString(),
       responded_at: null,
       leader: null,
@@ -1331,6 +1350,18 @@ export const handlers = [
             size_bytes: file.size,
           });
         }
+      } else if (field.kind === 'TEXT' && 'text' in entry) {
+        items.push({
+          id: nextId++,
+          field_id: field.id,
+          type: 'TEXT',
+          link: null,
+          file_url: null,
+          file_name: null,
+          size_bytes: null,
+          content: null,
+          text: entry.text,
+        });
       } else if ((field.kind === 'CANVAS' || field.kind === 'SWOT') && 'content' in entry) {
         items.push({
           id: nextId++,
@@ -1440,6 +1471,7 @@ export const handlers = [
       status: 'OPEN',
       priority: 'MEDIUM',
       support_response: null,
+      responded_at: null,
       created_at: now,
       updated_at: now,
       resolved_at: null,

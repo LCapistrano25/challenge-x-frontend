@@ -5,6 +5,7 @@ import type {
   AvailableTeamsParams,
   Invitation,
   InvitationResponse,
+  InvitableStudent,
   InvitationStatus,
   JoinRequest,
   RequestStatus,
@@ -88,9 +89,19 @@ export async function createTeam(input: TeamCreate): Promise<Team> {
   return data;
 }
 
-/** POST /api/teams/{team_id}/join-requests — teamsCreateJoinRequest (RF24). Sem corpo. */
-export async function createJoinRequest(teamId: number): Promise<JoinRequest> {
-  const { data } = await http.post<JoinRequest>(`/api/teams/${teamId}/join-requests`);
+/** POST /api/teams/{team_id}/join-requests — teamsCreateJoinRequest (RF24), recado opcional (#399). */
+export async function createJoinRequest({
+  teamId,
+  message = '',
+}: {
+  teamId: number;
+  message?: string;
+}): Promise<JoinRequest> {
+  const text = message.trim();
+  const { data } = await http.post<JoinRequest>(
+    `/api/teams/${teamId}/join-requests`,
+    text ? { message: text } : {},
+  );
   return data;
 }
 
@@ -148,4 +159,14 @@ export async function respondInvitation(
 export async function findTeamByCode(code: string): Promise<TeamListing | null> {
   const page = await fetchAvailableTeams({ search: code, page_size: 20 });
   return page.results.find((team) => sameTeamCode(team.code, code)) ?? null;
+}
+
+/** GET /api/me/invitable-students — colegas para convidar ao criar a equipe (#399). */
+export async function fetchMyInvitableStudents(
+  search: string,
+): Promise<Paginated<InvitableStudent>> {
+  const { data } = await http.get<Paginated<InvitableStudent>>('/api/me/invitable-students', {
+    params: { search },
+  });
+  return data;
 }

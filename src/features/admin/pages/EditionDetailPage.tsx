@@ -19,7 +19,7 @@ const TABS = [
 
 const SETUP_LINKS = [
   { to: '/admin/etapas', label: 'Etapas' },
-  { to: '/admin/criterios-rubricas', label: 'Critérios e rubricas' },
+  { to: '/admin/criterios-rubricas', label: 'Critérios' },
 ];
 
 /** /admin/edicoes/:editionId — configuração completa de uma edição. */

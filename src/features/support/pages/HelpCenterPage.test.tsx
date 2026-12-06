@@ -1,13 +1,17 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
 import { useState, type ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
+import { server } from '@/mocks/server';
 import {
   PageHeaderContentContext,
   PageHeaderSetterContext,
   type PageHeaderContent,
 } from '@/shared/lib/page-header';
+import type { SupportTicket } from '../types';
+import { formatDateTime } from '../lib/ticket-labels';
 import { HelpCenterPage } from './HelpCenterPage';
 
 function HeaderProbe({ children }: { children: ReactNode }) {
@@ -112,5 +116,30 @@ describe('HelpCenterPage', () => {
   it('mostra o vazio de "Meus chamados" quando não há chamados', async () => {
     renderPage();
     expect(await screen.findByText('Nenhum chamado aberto')).toBeInTheDocument();
+  });
+
+  it('mostra quando a organização respondeu o chamado (#399)', async () => {
+    const ticket: SupportTicket = {
+      id: 'b7e1c2d4-5f6a-4b8c-9d0e-1f2a3b4c5d6e',
+      title: 'Correção de matrícula',
+      description: 'Minha matrícula está errada.',
+      status: 'RESOLVED',
+      priority: 'MEDIUM',
+      support_response: 'Ajustado.',
+      responded_at: '2026-12-03T15:30:00Z',
+      created_at: '2026-12-01T12:00:00Z',
+      updated_at: '2026-12-03T15:30:00Z',
+      resolved_at: '2026-12-03T15:30:00Z',
+    };
+    server.use(
+      http.get('*/api/support/tickets', () =>
+        HttpResponse.json({ count: 1, next: null, previous: null, results: [ticket] }),
+      ),
+      http.get('*/api/support/tickets/:ticketId', () => HttpResponse.json(ticket)),
+    );
+    renderPage();
+    await userEvent.click(await screen.findByText('Correção de matrícula'));
+    expect(await screen.findByText('Respondido em')).toBeInTheDocument();
+    expect(screen.getByText(formatDateTime('2026-12-03T15:30:00Z'))).toBeInTheDocument();
   });
 });

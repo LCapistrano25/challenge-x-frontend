@@ -1,11 +1,13 @@
 import type { Criterion, Stage, StageCriterion } from '../types';
 import {
+  buildCatalogRows,
   buildCriterionRows,
-  filterCriterionRows,
-  planCriterionLink,
-  emptyCriterionForm,
   planStageCriteria,
+  searchCatalog,
+  stageGrade,
   validateCriterionForm,
+  validateWeight,
+  weightShares,
 } from './criteria';
 
 const stage = (id: number, order: number, name: string, maxScore: string) =>
@@ -52,130 +54,65 @@ describe('linhas da tabela de critérios', () => {
       ['Impacto social', null, null],
     ]);
   });
+});
 
-  it('busca sem acento e filtra por etapa', () => {
-    expect(filterCriterionRows(rows, 'dominio', '').map((r) => r.criterion.id)).toEqual([705]);
-    expect(filterCriterionRows(rows, '', '3').map((r) => r.criterion.id)).toEqual([703]);
-    expect(filterCriterionRows(rows, '', 'none').map((r) => r.criterion.id)).toEqual([707]);
+describe('catálogo de critérios', () => {
+  const rows = buildCatalogRows(criteria, stages, stageCriteria);
+
+  it('uma linha por critério, com as etapas em que é usado', () => {
+    expect(rows.map((row) => [row.criterion.name, row.stages.map((s) => s.name)])).toEqual([
+      ['Resultado e evidências', ['Entrega']],
+      ['Clareza da apresentação', ['Apresentação']],
+      ['Domínio da proposta', ['Apresentação']],
+      ['Respostas à banca', ['Apresentação']],
+      ['Impacto social', []],
+    ]);
+  });
+
+  it('busca sem acento', () => {
+    expect(searchCatalog(rows, 'dominio').map((r) => r.criterion.id)).toEqual([705]);
+    expect(searchCatalog(rows, ' ')).toHaveLength(5);
   });
 });
 
 describe('validateCriterionForm', () => {
-  const context = { criteria, stages, stageCriteria, criterionId: 704 };
+  const context = { criteria, criterionId: 704 };
 
-  it('o valor é um peso: a soma dos critérios pode passar do valor da etapa (D-02)', () => {
-    const values = { name: 'Clareza da apresentação', stageId: '4', description: '' };
-    expect(validateCriterionForm({ ...values, maxScore: '10' }, context)).toEqual({});
-    expect(validateCriterionForm({ ...values, maxScore: '100' }, context).maxScore).toBe(
-      'Use até 99,99.',
-    );
+  it('só o nome é obrigatório', () => {
+    expect(validateCriterionForm({ name: '', description: '' }, context)).toEqual({
+      name: 'Informe o nome do critério.',
+    });
+    expect(validateCriterionForm({ name: 'Novo', description: '' }, context)).toEqual({});
   });
 
-  it('cadastro começa com o peso padrão 10', () => {
-    expect(emptyCriterionForm().maxScore).toBe('10,0');
-  });
-
-  it('critério pode nascer sem etapa: só o nome é obrigatório', () => {
+  it('nome único na edição, sem diferenciar maiúsculas e acentos', () => {
     expect(
-      validateCriterionForm({ name: '', stageId: '', maxScore: '', description: '' }, context),
-    ).toEqual({ name: 'Informe o nome do critério.' });
+      validateCriterionForm({ name: 'respostas a banca', description: '' }, context).name,
+    ).toBe('Já existe critério com este nome na edição.');
     expect(
-      validateCriterionForm({ name: 'Novo', stageId: '', maxScore: '', description: '' }, context),
+      validateCriterionForm({ name: 'Clareza da apresentação', description: '' }, context),
     ).toEqual({});
-  });
-
-  it('escolhida a etapa, a pontuação passa a ser obrigatória', () => {
-    expect(
-      validateCriterionForm({ name: 'Novo', stageId: '4', maxScore: '', description: '' }, context),
-    ).toEqual({ maxScore: 'Informe a pontuação máxima.' });
-    expect(
-      validateCriterionForm(
-        { name: 'Novo', stageId: '4', maxScore: '1,555', description: '' },
-        context,
-      ).maxScore,
-    ).toBe('Use um número com até 2 casas decimais, ex.: 1,5.');
-  });
-
-  it('nome único na edição; etapa inexistente é recusada', () => {
-    const errors = validateCriterionForm(
-      { name: 'respostas à banca', stageId: '99', maxScore: '0,4', description: '' },
-      context,
-    );
-    expect(errors.name).toBe('Já existe critério com este nome na edição.');
-    expect(errors.stageId).toBe('Selecione a etapa.');
   });
 });
 
-describe('planCriterionLink', () => {
-  it('troca de etapa: libera a antiga antes de gravar a nova', () => {
-    const changes = planCriterionLink(
-      706,
-      { stageId: 4, maxScore: 0.4 },
-      { stageId: 3, maxScore: 0.5 },
-      stageCriteria,
-    );
-    expect(changes).toEqual([
-      {
-        stageId: 4,
-        items: [
-          { criterion_id: 704, max_score: '0.80' },
-          { criterion_id: 705, max_score: '0.80' },
-        ],
-      },
-      {
-        stageId: 3,
-        items: [
-          { criterion_id: 703, max_score: '3.00' },
-          { criterion_id: 706, max_score: '0.50' },
-        ],
-      },
-    ]);
+describe('pesos na avaliação da etapa (D-02)', () => {
+  it('o peso pode passar do valor da etapa, até 99,99', () => {
+    expect(validateWeight('10')).toBeUndefined();
+    expect(validateWeight('100')).toBe('Use até 99,99.');
+    expect(validateWeight('0')).toBe('Use um número maior que zero.');
+    expect(validateWeight('')).toBe('Informe o peso.');
   });
 
-  it('na mesma etapa, o critério mantém a posição', () => {
-    expect(
-      planCriterionLink(
-        704,
-        { stageId: 4, maxScore: 0.8 },
-        { stageId: 4, maxScore: 0.7 },
-        stageCriteria,
-      ),
-    ).toEqual([
-      {
-        stageId: 4,
-        items: [
-          { criterion_id: 704, max_score: '0.70' },
-          { criterion_id: 705, max_score: '0.80' },
-          { criterion_id: 706, max_score: '0.40' },
-        ],
-      },
-    ]);
+  it('cada critério vale peso ÷ soma dos pesos × valor da etapa', () => {
+    expect(weightShares(['10', '10'], 8)).toEqual([4, 4]);
+    expect(weightShares(['20', '10'], 6)).toEqual([4, 2]);
+    // Peso inválido conta como zero.
+    expect(weightShares(['10', 'x'], 8)).toEqual([8, 0]);
   });
 
-  it('sem etapa: só tira o critério da etapa anterior', () => {
-    expect(planCriterionLink(706, { stageId: 4, maxScore: 0.4 }, null, stageCriteria)).toEqual([
-      {
-        stageId: 4,
-        items: [
-          { criterion_id: 704, max_score: '0.80' },
-          { criterion_id: 705, max_score: '0.80' },
-        ],
-      },
-    ]);
-    expect(planCriterionLink(710, { stageId: null, maxScore: null }, null, stageCriteria)).toEqual(
-      [],
-    );
-  });
-
-  it('sem mudança de etapa nem pontos, não grava nada', () => {
-    expect(
-      planCriterionLink(
-        706,
-        { stageId: 4, maxScore: 0.4 },
-        { stageId: 4, maxScore: 0.4 },
-        stageCriteria,
-      ),
-    ).toEqual([]);
+  it('nota da etapa: soma das notas ÷ soma dos pesos × valor da etapa', () => {
+    expect(stageGrade([8, 5], [10, 10], 8)).toBeCloseTo(5.2);
+    expect(stageGrade([], [], 8)).toBe(0);
   });
 });
 

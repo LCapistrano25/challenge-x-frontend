@@ -1,10 +1,14 @@
 import {
+  draftToRubric,
+  filledLevels,
   isLevelOverMax,
   isRubricComplete,
   joinList,
   levelText,
   parseRubric,
+  rubricToDraft,
   serializeRubric,
+  validateRubricDraft,
   validateRubricLevel,
 } from './rubric';
 
@@ -70,5 +74,48 @@ describe('validateRubricLevel', () => {
     const errors = validateRubricLevel(rubric, 'ADEQUATE', { points: '0,2', descriptor: ' ' }, 0.8);
     expect(errors.points).toBe('Não pode ser menor que o nível Em desenvolvimento (0,3).');
     expect(errors.descriptor).toBe('Descreva o desempenho esperado no nível.');
+  });
+});
+
+describe('rubrica inteira de uma vez', () => {
+  const empty = { points: '', descriptor: '' };
+
+  it('salva aos poucos: nível em branco não é validado nem gravado', () => {
+    const draft = {
+      INSUFFICIENT: { points: '2', descriptor: 'Não funciona.' },
+      DEVELOPING: { points: '5', descriptor: 'Funciona em parte.' },
+      ADEQUATE: empty,
+      EXCELLENT: empty,
+    };
+    expect(validateRubricDraft(draft, 10)).toEqual({});
+    const rubric = draftToRubric('Avalia a viabilidade.', draft);
+    expect(filledLevels(rubric)).toBe(2);
+    expect(serializeRubric(rubric)).toBe(
+      'Avalia a viabilidade.\n\nInsuficiente (2,0): Não funciona.\nEm desenvolvimento (5,0): Funciona em parte.',
+    );
+  });
+
+  it('acusa nível pela metade, acima do peso ou fora de ordem', () => {
+    const errors = validateRubricDraft(
+      {
+        INSUFFICIENT: { points: '6', descriptor: 'x' },
+        DEVELOPING: { points: '5', descriptor: 'y' },
+        ADEQUATE: { points: '', descriptor: 'z' },
+        EXCELLENT: { points: '11', descriptor: 'w' },
+      },
+      10,
+    );
+    expect(errors.INSUFFICIENT?.points).toBe(
+      'Não pode ser maior que o nível Em desenvolvimento (5,0).',
+    );
+    expect(errors.ADEQUATE?.points).toBe('Informe a pontuação do nível.');
+    expect(errors.EXCELLENT?.points).toBe('Use um valor de 0,0 a 10,0.');
+  });
+
+  it('rascunho parte do que está salvo', () => {
+    expect(rubricToDraft(parseRubric(TEXT)).DEVELOPING).toEqual({
+      points: '0,3',
+      descriptor: 'Ideias dispersas; conexão parcial.',
+    });
   });
 });

@@ -42,6 +42,7 @@ import {
   EMPTY_DELIVERY,
   SWOT_QUADRANT_MAX_ITEMS,
   SWOT_QUADRANTS,
+  TEXT_FIELD_MAX,
   describeDeliveryError,
   emptyCanvas,
   emptySwot,
@@ -211,6 +212,11 @@ function SubmitDeliveryContent({
     if (errors[fieldId]) setErrors((current) => ({ ...current, [fieldId]: undefined }));
   }
 
+  function setText(fieldId: number, text: string) {
+    setValues((current) => ({ ...current, texts: { ...current.texts, [fieldId]: text } }));
+    if (errors[fieldId]) setErrors((current) => ({ ...current, [fieldId]: undefined }));
+  }
+
   function setCanvasBlock(fieldId: number, block: keyof CanvasContent, text: string) {
     setValues((current) => ({
       ...current,
@@ -326,7 +332,7 @@ function SubmitDeliveryContent({
             </h2>
             <div className={styles.notice}>
               <p className={styles.noticeTitle}>O que entregar nesta etapa</p>
-              <p>{item.guidance ?? item.description ?? 'Consulte o edital para as orientações.'}</p>
+              <p>{item.stage.description || 'Consulte o edital para as orientações.'}</p>
             </div>
 
             {blockedInfo ? (
@@ -453,6 +459,28 @@ function SubmitDeliveryContent({
                           </p>
                         )}
                       </fieldset>
+                    ) : field.kind === 'TEXT' ? (
+                      <div key={field.id} className={styles.field}>
+                        <label htmlFor={`${formId}-field-${field.id}`} className={styles.label}>
+                          {field.label || 'Texto'}
+                          {field.required ? '' : ' (opcional)'}
+                        </label>
+                        <textarea
+                          id={`${formId}-field-${field.id}`}
+                          className={cn(styles.textarea, errors[field.id] && styles.invalid)}
+                          rows={6}
+                          maxLength={TEXT_FIELD_MAX}
+                          value={values.texts?.[field.id] ?? ''}
+                          onChange={(event) => setText(field.id, event.target.value)}
+                          disabled={submit.isPending}
+                          aria-invalid={errors[field.id] ? true : undefined}
+                        />
+                        {errors[field.id] && (
+                          <p role="alert" className={styles.error}>
+                            {errors[field.id]}
+                          </p>
+                        )}
+                      </div>
                     ) : (
                       <div key={field.id} className={styles.field}>
                         <label htmlFor={`${formId}-field-${field.id}`} className={styles.label}>

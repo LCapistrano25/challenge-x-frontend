@@ -45,5 +45,12 @@ export function previousDay(day: string): string {
   return date.toISOString().slice(0, 10);
 }
 
+/** Dia seguinte (AAAA-MM-DD), sem depender do fuso. */
+export function nextDay(day: string): string {
+  const date = new Date(`${day}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + 1);
+  return date.toISOString().slice(0, 10);
+}
+
 /** Dia de hoje em Brasília. */
 export const todayInput = (now: Date = new Date()) => toDateInput(now.toISOString());

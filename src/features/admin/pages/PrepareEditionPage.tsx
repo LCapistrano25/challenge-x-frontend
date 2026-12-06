@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom';
 import { Alert, ButtonLink, IconAlert, IconCheck, IconLock, Spinner } from '@/shared/ui';
 import { cn } from '@/shared/lib/cn';
 import { Notice, SetupCard, SetupContext, SetupFooter } from '../components/setup/SetupParts';
@@ -54,14 +53,15 @@ function Row({ item, edition }: { item: ReadinessItem; edition: AdminEdition }) 
       {item.state === 'locked' ? (
         <span className={prepare.detail}>Libera após publicar</span>
       ) : (
-        <Link
-          className={styles.link}
+        <ButtonLink
           to={to}
+          variant="secondary"
+          size="small"
           onClick={() => selectAdminEdition(edition.id)}
           aria-label={`${item.action}: ${item.title}`}
         >
           {item.action}
-        </Link>
+        </ButtonLink>
       )}
     </li>
   );

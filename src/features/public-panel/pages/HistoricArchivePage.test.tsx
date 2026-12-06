@@ -47,7 +47,7 @@ describe('HistoricArchivePage — acervo e galeria de vencedores (RF46)', () => 
     const podium = within(
       await screen.findByRole('region', { name: 'Vencedores de Desafio X 2025/2' }),
     );
-    expect(podium.getByText('Grande Vencedor')).toBeInTheDocument();
+    expect(podium.getByText('1º · Grande Vencedor')).toBeInTheDocument();
     expect(podium.getByText('EcoRota Universitária')).toBeInTheDocument();
 
     // Há pódios de mais de uma edição passada.
@@ -65,6 +65,7 @@ describe('HistoricArchivePage — acervo e galeria de vencedores (RF46)', () => 
         id,
         title: `Projeto ${id}`,
         summary: '',
+        sdg: { id: 3, number: 3, title: 'Saúde e Bem-estar' },
         course: { id: 1, name: 'Direito' },
         category: null,
         members: [],
@@ -85,7 +86,7 @@ describe('HistoricArchivePage — acervo e galeria de vencedores (RF46)', () => 
     const software = await within(edition).findByRole('list', { name: 'Software' });
     expect(
       within(software)
-        .getAllByRole('heading', { level: 5 })
+        .getAllByRole('heading', { level: 3 })
         .map((heading) => heading.textContent),
     ).toEqual(['Projeto 1', 'Projeto 2']);
     expect(within(edition).getByRole('list', { name: 'Processos' })).toBeInTheDocument();
@@ -101,6 +102,21 @@ describe('HistoricArchivePage — acervo e galeria de vencedores (RF46)', () => 
       'href',
       '/projetos/600?from=/acervo',
     );
+  });
+
+  it('na aba Vencedores, filtra o pódio pela edição escolhida (#399)', async () => {
+    renderPage();
+
+    await screen.findByRole('region', { name: 'Vencedores de Desafio X 2025/2' });
+    await userEvent.selectOptions(screen.getByLabelText('Ir para a edição'), 'Desafio X 2024/2');
+
+    expect(
+      screen.getByRole('region', { name: 'Vencedores de Desafio X 2024/2' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('region', { name: 'Vencedores de Desafio X 2025/2' }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText('Em breve')).not.toBeInTheDocument();
   });
 
   it('troca a edição na aba Projetos passados', async () => {

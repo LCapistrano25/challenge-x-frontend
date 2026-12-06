@@ -25,10 +25,22 @@ const SWOT_QUADRANTS: [keyof SwotContent, string][] = [
   ['threats', 'Ameaças'],
 ];
 
-/** Canvas (quadro de 9 blocos) ou SWOT (4 quadrantes) enviado numa entrega. */
+/** Canvas (quadro de 9 blocos), SWOT (4 quadrantes) ou texto enviado numa entrega. */
 export function StructuredContent({ item, label }: { item: DeliverableItem; label?: string }) {
   const titleId = useId();
   if (!isStructuredItem(item)) return null;
+  if (item.type === 'TEXT') {
+    return (
+      <section className={styles.wrapper} aria-labelledby={titleId}>
+        <h3 id={titleId} className={styles.title}>
+          {label || 'Texto'}
+        </h3>
+        <p className={styles.text} style={{ whiteSpace: 'pre-wrap' }}>
+          {item.text}
+        </p>
+      </section>
+    );
+  }
   const canvas = item.type === 'CANVAS';
 
   return (

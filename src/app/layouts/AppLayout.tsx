@@ -9,6 +9,7 @@ import type { NavItem } from '@/app/config/navigation';
 import { PageHeaderProvider } from './PageHeaderProvider';
 import { usePageHeaderContent } from './page-header-context';
 import { BottomNav } from './BottomNav';
+import { HeaderParticles } from './HeaderParticles';
 import { Sidebar } from './Sidebar';
 
 type AppLayoutProps = {
@@ -33,6 +34,7 @@ function AppHeader({
 
   return (
     <header className="app-header">
+      <HeaderParticles />
       {onOpenMenu && (
         <button
           type="button"
@@ -97,8 +99,11 @@ function BrandHeader({
   onRequestLogout: () => void;
 }) {
   const { user } = useAuth();
+  const content = usePageHeaderContent();
   return (
     <header className="app-header app-header--brand">
+      {/* A moldura do avaliador não mostra o título, mas a página precisa de um h1. */}
+      {content && <h1 className="sr-only">{content.title}</h1>}
       {onOpenMenu && (
         <button
           type="button"

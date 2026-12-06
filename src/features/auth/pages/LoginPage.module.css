@@ -118,6 +118,11 @@
 }
 
 /* ---- Campo de senha ---- */
+.passwordGroup {
+  display: grid;
+  gap: var(--spacing-2);
+}
+
 .passwordField {
   position: relative;
 }

@@ -15,6 +15,7 @@ import {
   TableHeader,
   TableRow,
   TextField,
+  ButtonLink,
 } from '@/shared/ui';
 import { FinalQueryError } from '../components/FinalQueryError';
 import { useFinalists } from '../hooks/useFinalEvaluation';
@@ -181,12 +182,14 @@ export function FinalistProjectsPage() {
                     </Badge>
                   </TableCell>
                   <TableCell>
-                    <Link
+                    <ButtonLink
                       to={evaluatePath(project.id)}
+                      size="small"
+                      variant={rowStatus === 'EVALUATED' ? 'secondary' : 'primary'}
                       aria-label={`${rowStatus === 'EVALUATED' ? 'Ver avaliação' : 'Avaliar'}: ${project.title}`}
                     >
-                      {rowStatus === 'EVALUATED' ? 'Ver avaliação' : 'Avaliar'} →
-                    </Link>
+                      {rowStatus === 'EVALUATED' ? 'Ver avaliação' : 'Avaliar'}
+                    </ButtonLink>
                   </TableCell>
                 </TableRow>
               ))}

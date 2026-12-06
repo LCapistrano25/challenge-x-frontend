@@ -136,3 +136,53 @@ export function validateRubricLevel(
   }
   return errors;
 }
+
+/** Níveis com pontuação e descritor (para "2 de 4 níveis"). */
+export const filledLevels = (rubric: Rubric) =>
+  RUBRIC_LEVELS.filter(({ key }) => rubric.levels[key]?.descriptor.trim()).length;
+
+export type RubricDraft = Record<RubricLevelKey, { points: string; descriptor: string }>;
+
+export function rubricToDraft(rubric: Rubric): RubricDraft {
+  return Object.fromEntries(
+    RUBRIC_LEVELS.map(({ key }) => {
+      const level = rubric.levels[key];
+      return [
+        key,
+        { points: level ? formatPoints(level.points) : '', descriptor: level?.descriptor ?? '' },
+      ];
+    }),
+  ) as RubricDraft;
+}
+
+/**
+ * Valida os quatro níveis de uma vez. Nível em branco (sem pontos nem descritor) fica de fora:
+ * a rubrica pode ser salva aos poucos. A ordem é checada contra os outros níveis do rascunho.
+ */
+export function validateRubricDraft(draft: RubricDraft, criterionMax: number | null) {
+  const levels: Rubric['levels'] = {};
+  for (const { key } of RUBRIC_LEVELS) {
+    const points = parsePoints(draft[key].points);
+    if (points !== null) levels[key] = { points, descriptor: draft[key].descriptor };
+  }
+  const errors: Partial<Record<RubricLevelKey, RubricLevelErrors>> = {};
+  for (const { key } of RUBRIC_LEVELS) {
+    const value = draft[key];
+    if (!value.points.trim() && !value.descriptor.trim()) continue;
+    const found = validateRubricLevel({ description: '', levels }, key, value, criterionMax);
+    if (Object.keys(found).length > 0) errors[key] = found;
+  }
+  return errors;
+}
+
+/** Rubrica com a descrição do critério e os níveis preenchidos do rascunho. */
+export function draftToRubric(description: string, draft: RubricDraft): Rubric {
+  const levels: Rubric['levels'] = {};
+  for (const { key } of RUBRIC_LEVELS) {
+    const points = parsePoints(draft[key].points);
+    if (points !== null && draft[key].descriptor.trim()) {
+      levels[key] = { points, descriptor: draft[key].descriptor.trim() };
+    }
+  }
+  return { description, levels };
+}

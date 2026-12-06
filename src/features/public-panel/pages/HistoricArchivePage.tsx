@@ -1,11 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useQueries, type UseQueryResult } from '@tanstack/react-query';
 import { usePageHeader } from '@/shared/lib/page-header';
 import {
   Alert,
   Badge,
   Button,
-  ButtonLink,
   EmptyState,
   Select,
   Spinner,
@@ -26,6 +25,10 @@ import {
 } from '../hooks/usePublicPanel';
 import type { EditionSummary } from '@/shared/types/api';
 import type { Winner } from '../types';
+import { PublicPageHero } from '../landing/PublicPageHero';
+import { projectCardLayout } from '../components/project-card-layout';
+import { usePublicSite } from '@/shared/lib/public-site';
+import site from '../landing/Landing.module.css';
 import styles from './HistoricArchive.module.css';
 
 const PAGE_SIZE = 100;
@@ -36,12 +39,6 @@ const AWARD_LABEL: Record<1 | 2 | 3, string> = {
   1: 'Grande Vencedor',
   2: '2º lugar',
   3: '3º lugar',
-};
-
-const PLACE_CLASS: Record<1 | 2 | 3, string | undefined> = {
-  1: styles.place1,
-  2: styles.place2,
-  3: styles.place3,
 };
 
 const editionName = (edition: EditionSummary) =>
@@ -55,6 +52,7 @@ const editionName = (edition: EditionSummary) =>
  */
 export function HistoricArchivePage() {
   usePageHeader('Acervo Histórico', 'Galeria de vencedores e projetos das edições do Desafio X.');
+  const publicSite = usePublicSite();
 
   const editionsQuery = useClosedEditions();
   const editions = useMemo(
@@ -65,6 +63,8 @@ export function HistoricArchivePage() {
     [editionsQuery.data],
   );
   const currentEdition = useCurrentEdition().data?.edition ?? null;
+  // '' = todas as edições; senão, o id da edição encerrada escolhida.
+  const [podiumEdition, setPodiumEdition] = useState('');
 
   // Pódio de cada edição encerrada (uma consulta por edição).
   const winnersQueries = useQueries({
@@ -75,54 +75,69 @@ export function HistoricArchivePage() {
     })),
   });
 
-  if (editionsQuery.isLoading) {
-    return (
-      <div className={`page-flush ${styles.page}`}>
-        <Spinner label="Carregando o acervo…" />
-      </div>
+  // Visitante: faixa de abertura da landing + conteúdo centralizado; logado: moldura do perfil.
+  const frame = (content: ReactNode) =>
+    publicSite ? (
+      <>
+        <PublicPageHero
+          eyebrow="Acervo do Desafio X"
+          title="Acervo e vencedores"
+          lead="Reveja os 3 vencedores de cada edição e os projetos das edições anteriores do Desafio X."
+        >
+          {editions.length > 0 && (
+            <span className={site.heroChip}>
+              {editions.length} {editions.length === 1 ? 'edição encerrada' : 'edições encerradas'}
+            </span>
+          )}
+        </PublicPageHero>
+        <div className={`${styles.page} ${site.pageBody}`}>{content}</div>
+      </>
+    ) : (
+      <div className={`page-flush ${styles.page}`}>{content}</div>
     );
+
+  if (editionsQuery.isLoading) {
+    return frame(<Spinner label="Carregando o acervo…" />);
   }
 
   if (editionsQuery.isError) {
-    return (
-      <div className={`page-flush ${styles.page}`}>
-        <Alert
-          tone="danger"
-          title="Não foi possível carregar o acervo"
-          action={
-            <Button size="small" variant="secondary" onClick={() => void editionsQuery.refetch()}>
-              Tentar de novo
-            </Button>
-          }
-        >
-          Verifique sua conexão e tente novamente.
-        </Alert>
-      </div>
+    return frame(
+      <Alert
+        tone="danger"
+        title="Não foi possível carregar o acervo"
+        action={
+          <Button size="small" variant="secondary" onClick={() => void editionsQuery.refetch()}>
+            Tentar de novo
+          </Button>
+        }
+      >
+        Verifique sua conexão e tente novamente.
+      </Alert>,
     );
   }
 
   if (editions.length === 0 && !currentEdition) {
-    return (
-      <div className={`page-flush ${styles.page}`}>
-        <EmptyState
-          title="Ainda não há edições no acervo"
-          description="Quando uma edição for concluída e homologada, os vencedores e projetos aparecerão aqui."
-        />
-      </div>
+    return frame(
+      <EmptyState
+        title="Ainda não há edições no acervo"
+        description="Quando uma edição for concluída e homologada, os vencedores e projetos aparecerão aqui."
+      />,
     );
   }
 
-  return (
-    <div className={`page-flush ${styles.page}`}>
-      <section className={styles.hero}>
-        <Badge tone="brand" shape="pill">
-          Acervo do Desafio X
-        </Badge>
-        <h2 className={styles.heroTitle}>Acervo Histórico</h2>
-        <p className={styles.heroSubtitle}>
-          Reveja a galeria de vencedores e os projetos das edições anteriores do Desafio X.
-        </p>
-      </section>
+  return frame(
+    <>
+      {!publicSite && (
+        <section className={styles.hero}>
+          <Badge tone="brand" shape="pill">
+            Acervo do Desafio X
+          </Badge>
+          <h2 className={styles.heroTitle}>Acervo Histórico</h2>
+          <p className={styles.heroSubtitle}>
+            Reveja a galeria de vencedores e os projetos das edições anteriores do Desafio X.
+          </p>
+        </section>
+      )}
 
       <Tabs defaultValue="vencedores">
         <TabsList aria-label="Seções do acervo">
@@ -131,15 +146,33 @@ export function HistoricArchivePage() {
         </TabsList>
 
         <TabsContent value="vencedores">
-          <div className={styles.editionList}>
-            {currentEdition && <ComingSoon edition={currentEdition} />}
-            {editions.map((item, index) => (
-              <EditionPodium
-                key={item.edition.id}
-                edition={item.edition}
-                query={winnersQueries[index]}
+          {editions.length > 1 && (
+            <div className={styles.editionPicker}>
+              <Select
+                label="Ir para a edição"
+                value={podiumEdition}
+                onChange={(event) => setPodiumEdition(event.target.value)}
+                options={[
+                  { value: '', label: 'Todas as edições' },
+                  ...editions.map((item) => ({
+                    value: String(item.edition.id),
+                    label: editionName(item.edition),
+                  })),
+                ]}
               />
-            ))}
+            </div>
+          )}
+          <div className={styles.editionList}>
+            {currentEdition && !podiumEdition && <ComingSoon edition={currentEdition} />}
+            {editions.map((item, index) =>
+              podiumEdition && String(item.edition.id) !== podiumEdition ? null : (
+                <EditionPodium
+                  key={item.edition.id}
+                  edition={item.edition}
+                  query={winnersQueries[index]}
+                />
+              ),
+            )}
           </div>
         </TabsContent>
 
@@ -147,7 +180,7 @@ export function HistoricArchivePage() {
           <PastProjects editions={editions} />
         </TabsContent>
       </Tabs>
-    </div>
+    </>,
   );
 }
 
@@ -178,20 +211,26 @@ function ComingSoon({ edition }: { edition: EditionSummary }) {
   );
 }
 
-/** Há um pódio por categoria; a ordem de colocação vem da lista já ordenada. */
-function byCategory(winners: Winner[]) {
-  const groups = new Map<number, { category: Winner['category']; places: Winner[] }>();
-  for (const winner of winners) {
-    const group = groups.get(winner.category.id) ?? { category: winner.category, places: [] };
-    group.places.push(winner);
-    groups.set(winner.category.id, group);
+/**
+ * Os 3 vencedores de cada edição ficam lado a lado. Se a edição premiou por categoria
+ * (a mesma colocação se repete), há um pódio de 3 por categoria.
+ */
+function podiums(winners: Winner[]) {
+  const awards = winners.map((winner) => winner.award);
+  if (new Set(awards).size === awards.length) {
+    return [{ label: 'Pódio da edição', category: null, places: winners }];
   }
-  return [...groups.values()].sort((a, b) =>
-    a.category.name.localeCompare(b.category.name, 'pt-BR'),
-  );
+  const groups = new Map<number, { label: string; category: string; places: Winner[] }>();
+  for (const winner of winners) {
+    const { id, name } = winner.category;
+    const group = groups.get(id) ?? { label: name, category: name, places: [] };
+    group.places.push(winner);
+    groups.set(id, group);
+  }
+  return [...groups.values()].sort((a, b) => a.label.localeCompare(b.label, 'pt-BR'));
 }
 
-/** Pódio (1º/2º/3º) por categoria de uma edição encerrada. */
+/** Pódio da edição encerrada: os 3 vencedores lado a lado (a categoria aparece no card). */
 function EditionPodium({
   edition,
   query,
@@ -216,12 +255,12 @@ function EditionPodium({
           description="Os vencedores desta edição ainda não foram divulgados."
         />
       ) : (
-        byCategory(winners).map(({ category, places }) => (
-          <div key={category.id} className={styles.category}>
-            <p className={styles.categoryTitle}>{category.name}</p>
-            <ol className={styles.podium} aria-label={category.name}>
+        podiums(winners).map(({ label, category, places }) => (
+          <div key={label} className={styles.category}>
+            {category && <p className={styles.categoryTitle}>{category}</p>}
+            <ol className={projectCardLayout.podium} aria-label={label}>
               {places.map((winner) => (
-                <li key={winner.project.id} className={PLACE_CLASS[winner.award]}>
+                <li key={winner.project.id}>
                   <WinnerCard winner={winner} />
                 </li>
               ))}
@@ -234,31 +273,13 @@ function EditionPodium({
 }
 
 function WinnerCard({ winner }: { winner: Winner }) {
-  const { project, award: place, category } = winner;
+  const { project, award: place } = winner;
   return (
-    <article className={styles.winner}>
-      <div className={styles.medalRow}>
-        <span className={styles.medal} aria-hidden="true">
-          {place}º
-        </span>
-        <span className={styles.award}>{AWARD_LABEL[place]}</span>
-      </div>
-      <h5 className={styles.winnerTitle}>{project.title}</h5>
-      <p className={styles.winnerMeta}>
-        {project.course.name} · {category.name}
-      </p>
-      <p className={styles.winnerSummary}>{project.summary}</p>
-      <div className={styles.winnerFooter}>
-        <ButtonLink
-          to={`/projetos/${project.id}?from=/acervo`}
-          variant="ghost"
-          size="small"
-          className={styles.winnerLink}
-        >
-          Ver projeto
-        </ButtonLink>
-      </div>
-    </article>
+    <ProjectCard
+      project={project}
+      href={`/projetos/${project.id}?from=/acervo`}
+      badge={place === 1 ? `1º · ${AWARD_LABEL[1]}` : AWARD_LABEL[place]}
+    />
   );
 }
 
@@ -391,7 +412,7 @@ function PastProjects({
       {projectsQuery.isLoading ? (
         <Spinner label="Carregando os projetos…" />
       ) : visible.length > 0 ? (
-        <ul className={styles.grid}>
+        <ul className={projectCardLayout.grid}>
           {visible.map((project) => (
             <li key={project.id}>
               <ProjectCard project={project} href={`/projetos/${project.id}?from=/acervo`} />

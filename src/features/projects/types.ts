@@ -110,7 +110,7 @@ export interface ProjectOptions {
 /* --- Entregas por etapa (task #13 + Canvas/SWOT): GET /api/projects/{project_id}/deliverables --- */
 
 /** FieldType */
-export type DeliverableFieldType = 'LINK' | 'FILE' | 'CANVAS' | 'SWOT';
+export type DeliverableFieldType = 'LINK' | 'FILE' | 'CANVAS' | 'SWOT' | 'TEXT';
 
 /** DeliverableStatus — derivado (RF31, P-27): Não enviada, Enviada, Não entregue. */
 export type DeliverableStatus = 'NOT_SUBMITTED' | 'SUBMITTED' | 'NOT_DELIVERED';
@@ -157,6 +157,8 @@ export interface DeliverableItem {
   file_name: string | null;
   size_bytes: number | null;
   content?: CanvasContent | SwotContent | null;
+  /** Texto do campo TEXT (#399); nulo nos demais tipos. */
+  text?: string | null;
 }
 
 /** ReceiptSummary — comprovante gerado a cada envio. */
@@ -194,7 +196,5 @@ export interface StageDeliverable {
   team_ends_at: string;
   official_version_id: number | null;
   versions: DeliverableVersion[];
-  description?: string | null;
-  guidance?: string | null;
   review?: DeliverableReview | null;
 }

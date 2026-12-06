@@ -88,7 +88,7 @@ export function AdminDashboardPage() {
         <section className={styles.card} aria-label="Gestão da edição">
           <header className={styles.cardHead}>
             <h3 className={styles.cardTitle}>Cronograma da edição</h3>
-            <ButtonLink to={`/admin/edicoes/${edition.id}`} variant="ghost" size="small">
+            <ButtonLink to={`/admin/edicoes/${edition.id}`} variant="secondary" size="small">
               Gerenciar edição
             </ButtonLink>
           </header>
@@ -113,7 +113,7 @@ export function AdminDashboardPage() {
         <section className={styles.card} aria-label="Equipes e projetos">
           <header className={styles.cardHead}>
             <h3 className={styles.cardTitle}>Equipes e projetos</h3>
-            <ButtonLink to="/admin/equipes" variant="ghost" size="small">
+            <ButtonLink to="/admin/equipes" variant="secondary" size="small">
               Ver todas
             </ButtonLink>
           </header>

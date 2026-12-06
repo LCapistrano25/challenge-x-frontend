@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom';
 import { cn } from '@/shared/lib/cn';
 import {
   ACTION_LABEL,
@@ -10,6 +9,7 @@ import {
 } from '../lib/delivery-view';
 import type { TeacherProjectRow } from '../types';
 import { StatusBadge } from './StatusBadge';
+import { ButtonLink } from '@/shared/ui';
 import styles from './DeliveriesTable.module.css';
 
 interface DeliveriesTableProps {
@@ -37,12 +37,17 @@ function Action({ row }: { row: TeacherProjectRow }) {
   const label = ACTION_LABEL[status];
   if (!label) return <span className={styles.meta}>Sem entrega</span>;
   return (
-    <Link to={deliveryPath(row)} className={styles.action}>
+    <ButtonLink
+      to={deliveryPath(row)}
+      size="small"
+      variant={status === 'PENDING_EVALUATION' ? 'primary' : 'secondary'}
+      className={styles.action}
+    >
       {label}
       <span className="sr-only">
-        : {row.project.title}, etapa {row.stage.order}
+        : {row.project.title}, {row.stage.name}
       </span>
-    </Link>
+    </ButtonLink>
   );
 }
 
@@ -67,7 +72,7 @@ export function DeliveriesTable({ deliveries, total }: DeliveriesTableProps) {
                     key={rowKey(row)}
                     className={cn(styles.stage, status === 'PENDING_EVALUATION' && styles.pending)}
                   >
-                    <span>{`${row.stage.order} · ${row.stage.name}`}</span>
+                    <span>{row.stage.name}</span>
                     <StatusBadge status={status} />
                     <span className={styles.meta}>
                       {!isBlockedByTeam(row) && STATUS_NOTE[status]}

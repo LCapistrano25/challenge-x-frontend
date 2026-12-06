@@ -71,7 +71,7 @@ export const NAV_ITEMS: Record<NavigationProfile, NavItem[]> = {
     { to: '/acervo', label: 'Acervo', icon: <NavIconArchive /> },
   ],
   // Figma: Design System › "Sidebar - Acadêmico (Líder)" (mesma ordem e rótulos).
-  // "Observações" só aparece para o líder (StudentDashboard.is_leader).
+  // "Observações" vale para qualquer integrante desde a #399.
   STUDENT: [
     { to: '/academico', label: 'Início', icon: <NavIconHome />, end: true, mobileBar: true },
     { to: '/academico/equipe', label: 'Equipe', icon: <NavIconTeam />, mobileBar: true },
@@ -81,7 +81,6 @@ export const NAV_ITEMS: Record<NavigationProfile, NavItem[]> = {
       to: '/academico/avaliacao-membro',
       label: 'Observações',
       icon: <NavIconObservations />,
-      leaderOnly: true,
     },
     { to: '/projetos', label: 'Projetos', icon: <NavIconProjects /> },
     { to: '/acervo', label: 'Acervo', icon: <NavIconArchive /> },
@@ -92,7 +91,6 @@ export const NAV_ITEMS: Record<NavigationProfile, NavItem[]> = {
   // telas separadas (Figma: "Liderança" e "Avaliar integrante"), cada uma com seu ícone.
   TEACHER: [
     { to: '/professor', label: 'Início', icon: <NavIconHome />, end: true, mobileBar: true },
-    { to: '/projetos', label: 'Projetos', icon: <NavIconProjects /> },
     {
       to: '/professor/integrantes',
       label: 'Integrantes',
@@ -105,6 +103,7 @@ export const NAV_ITEMS: Record<NavigationProfile, NavItem[]> = {
       icon: <NavIconLeadership />,
       mobileBar: true,
     },
+    { to: '/projetos', label: 'Projetos', icon: <NavIconProjects /> },
     { to: '/acervo', label: 'Acervo', icon: <NavIconArchive /> },
   ],
   // Figma: 06 - Avaliador › navegação lateral.
@@ -153,7 +152,7 @@ export const NAV_ITEMS: Record<NavigationProfile, NavItem[]> = {
     { to: '/admin/ods-desafios', label: 'ODS e desafios', icon: <IconArchive />, group: 'Edição' },
     {
       to: '/admin/criterios-rubricas',
-      label: 'Critérios e rubricas',
+      label: 'Critérios',
       icon: <IconClipboard />,
       group: 'Edição',
     },
