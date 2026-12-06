@@ -177,3 +177,137 @@
 .card:hover {
   box-shadow: var(--glow-card);
 }
+
+/* --- Repaginação: títulos na fonte display, notícias numeradas e ajuda em blocos com ícone --- */
+.card {
+  gap: var(--spacing-4);
+  padding: var(--spacing-5) var(--spacing-6);
+  border-radius: 18px;
+}
+
+.sectionTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-family-display);
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.sectionTitle::before {
+  content: '';
+  width: 4px;
+  height: 1.1em;
+  border-radius: 99px;
+  background: var(--gradient-neon);
+}
+
+.cardTitle {
+  font-size: var(--font-size-body);
+  font-weight: 700;
+}
+
+.newsList {
+  gap: 0;
+}
+
+.newsItem {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--spacing-4);
+  padding: var(--spacing-4) var(--spacing-3);
+  border-top: 1px solid var(--color-border);
+  border-radius: 12px;
+  transition: background 200ms ease;
+}
+
+.newsItem:first-child {
+  border-top: 0;
+}
+
+.newsItem:hover {
+  background: var(--color-bg-subtle, #f5f7fc);
+}
+
+.newsIndex {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgb(47 139 255 / 0.12), rgb(168 85 255 / 0.14));
+  color: #5b3fd6;
+  font-family: var(--font-family-display);
+  font-size: 0.875rem;
+  font-weight: 800;
+}
+
+.newsBody {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.readMore {
+  justify-self: start;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.helpRow {
+  flex-wrap: nowrap;
+  gap: var(--spacing-4);
+  padding: var(--spacing-4);
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-bg-subtle, #f7f9fd);
+  transition:
+    border-color 200ms ease,
+    background 200ms ease;
+}
+
+.helpRow:hover {
+  border-color: var(--color-card-border);
+  background: var(--color-bg-secondary);
+}
+
+.helpIcon {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.helpText {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+@media (max-width: 48rem) {
+  .helpRow {
+    flex-wrap: wrap;
+  }
+
+  .helpRow > a {
+    flex: 1 1 100%;
+  }
+}
+
+/* Ícone e texto lado a lado; o botão ocupa a linha de baixo, cabendo bem na coluna estreita. */
+.helpRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+}
+
+.helpRow > a {
+  grid-column: 1 / -1;
+  justify-self: stretch;
+}

@@ -17,6 +17,7 @@ function ReadMore({ href, title }: { href: string; title: string }) {
   const label = (
     <>
       Leia mais<span className="sr-only"> sobre {title}</span>
+      <span aria-hidden="true"> →</span>
     </>
   );
   return isExternal(href) ? (
@@ -48,11 +49,16 @@ export function NewsList({ items, allNewsHref, className }: NewsListProps) {
         )}
       </div>
       <ul className={styles.newsList}>
-        {items.map((item) => (
-          <li key={item.id}>
-            <h3 className={styles.cardTitle}>{item.title}</h3>
-            <p className={styles.cardText}>{item.summary}</p>
-            <ReadMoreIfAny href={item.href ?? allNewsHref} title={item.title} />
+        {items.map((item, index) => (
+          <li key={item.id} className={styles.newsItem}>
+            <span className={styles.newsIndex} aria-hidden="true">
+              {String(index + 1).padStart(2, '0')}
+            </span>
+            <div className={styles.newsBody}>
+              <h3 className={styles.cardTitle}>{item.title}</h3>
+              <p className={styles.cardText}>{item.summary}</p>
+              <ReadMoreIfAny href={item.href ?? allNewsHref} title={item.title} />
+            </div>
           </li>
         ))}
       </ul>

@@ -129,3 +129,88 @@
 .card:hover {
   box-shadow: var(--glow-card);
 }
+
+/* --- Repaginação: largura contida, mais respiro e hierarquia com a fonte de títulos --- */
+.page {
+  gap: var(--spacing-6);
+}
+
+/* Títulos dos cartões (equipe, notificações, notícias, ajuda) na fonte de títulos. */
+.page :is(h2, h3) {
+  font-family: var(--font-family-display);
+  letter-spacing: -0.015em;
+}
+
+.card {
+  padding: var(--spacing-5) var(--spacing-6);
+  border-radius: 18px;
+}
+
+/* Etapa atual em destaque: faixa neon à esquerda e fundo levemente tingido. */
+section.card[aria-label='Etapa atual'] {
+  position: relative;
+  overflow: hidden;
+  padding: var(--spacing-6) var(--spacing-6) var(--spacing-5);
+  background:
+    radial-gradient(120% 140% at 100% 0%, rgb(168 85 255 / 0.07), transparent 55%),
+    radial-gradient(90% 120% at 0% 100%, rgb(47 139 255 / 0.07), transparent 60%),
+    var(--color-bg-secondary);
+}
+
+section.card[aria-label='Etapa atual']::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: var(--gradient-neon);
+}
+
+.stageName {
+  font-family: var(--font-family-display);
+  font-size: clamp(1.5rem, 2.2vw, 1.875rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.sectionTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-family-display);
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.sectionTitle::before {
+  content: '';
+  width: 4px;
+  height: 1.1em;
+  border-radius: 99px;
+  background: var(--gradient-neon);
+}
+
+/* Notificações em destaque à esquerda, equipe ao lado. */
+.teamRow {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--spacing-5);
+  align-items: stretch;
+}
+
+.teamRow > * {
+  min-width: 0;
+}
+
+.infoRow {
+  gap: var(--spacing-5);
+}
+
+.projects {
+  gap: var(--spacing-4);
+}
+
+@media (max-width: 64rem) {
+  .teamRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
