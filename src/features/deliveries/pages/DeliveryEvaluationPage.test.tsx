@@ -288,6 +288,23 @@ describe('Avaliação da entrega: professor não sorteado', () => {
   });
 });
 
+describe('Avaliação da entrega: professor fora do curso', () => {
+  it('teacher_not_in_course segue como "Entrega não encontrada", sem a mensagem do sorteio', async () => {
+    server.use(
+      mswHttp.get('*/api/projects/:projectId/stages/:stageId/evaluation', () =>
+        HttpResponse.json(
+          { error: { code: 'teacher_not_in_course', message: 'Sem vínculo.', details: null } },
+          { status: 403 },
+        ),
+      ),
+    );
+    await renderTeacher('/professor/projetos/41/etapas/22');
+
+    expect(await screen.findByText('Entrega não encontrada')).toBeInTheDocument();
+    expect(screen.queryByText('Este projeto não está atribuído a você.')).not.toBeInTheDocument();
+  });
+});
+
 describe('Avaliação da entrega: consulta', () => {
   it('entrega já avaliada abre somente leitura, com notas e feedback', async () => {
     await renderTeacher('/professor/projetos/45/etapas/22');

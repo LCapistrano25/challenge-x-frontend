@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { http as mswHttp, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { server } from '@/mocks/server';
-import { AuthProvider } from '@/features/auth';
+import { AuthProvider, simulateMicrosoftLogin } from '@/features/auth';
 import { NAV_ITEMS } from '@/app/config/navigation';
 import { routes } from './routes';
 
@@ -62,6 +62,14 @@ describe('rotas e layouts', () => {
 
     expect(await screen.findByRole('heading', { name: 'Acesso negado' })).toBeInTheDocument();
     expect(screen.getByRole('complementary', { name: /Navegação/ })).toBeInTheDocument();
+  });
+
+  it('/admin/distribuicao é só da administração: professor vai para o acesso negado', async () => {
+    await simulateMicrosoftLogin('professor@exemplo.com');
+    const router = renderAt('/admin/distribuicao');
+
+    expect(await screen.findByRole('heading', { name: 'Acesso negado' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/acesso-negado');
   });
 
   it('endereço inexistente cai na página 404 dentro do layout público', async () => {
