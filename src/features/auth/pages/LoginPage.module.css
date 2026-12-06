@@ -1,4 +1,67 @@
 /*
+ * Moldura dividida: o cartão de login à esquerda e a arte decorativa à direita,
+ * dentro de um vidro claro com borda fina. Em telas estreitas vira uma coluna,
+ * com a arte reduzida a uma faixa acima do cartão.
+ */
+.shell {
+  display: grid;
+  /* Formulário ~42% e arte ~58%: a mesma proporção da versão maior, em escala compacta. */
+  grid-template-columns: minmax(0, 25rem) minmax(0, 1fr);
+  gap: 0.5rem;
+  /* Bloco compacto, centralizado pelo layout com respiro confortável em volta. */
+  width: min(100%, 60rem);
+  min-height: min(36rem, 100%);
+  padding: 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--color-bg-secondary) 70%, var(--color-border));
+  border-radius: calc(var(--radius-xl) + 0.5rem);
+  background: color-mix(in srgb, var(--color-bg-secondary) 45%, transparent);
+  box-shadow: var(--shadow-md);
+  backdrop-filter: blur(10px);
+  animation: card-in 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* Dentro da moldura o cartão ocupa a coluna inteira; o resto do visual é o mesmo. */
+.shell .card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  box-shadow: var(--shadow-sm);
+  animation: none;
+}
+
+/* A arte acompanha o raio do cartão. */
+.shell > :last-child {
+  min-height: 100%;
+  border-radius: var(--radius-xl);
+}
+
+@media (max-width: 56rem) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+    width: min(100%, 30rem);
+    min-height: 0;
+  }
+
+  /* A arte vira uma faixa curta acima do formulário (só decorativa, a ordem de leitura não muda). */
+  .shell > :last-child {
+    order: -1;
+    min-height: 7rem;
+  }
+}
+
+@media (max-width: 30rem) {
+  .shell {
+    width: 100%;
+    padding: 0.375rem;
+  }
+
+  .shell > :last-child {
+    min-height: 5rem;
+  }
+}
+
+/*
  * Cartão com um filete de luz na cor da marca no topo. A luz acende do centro
  * para as bordas e derrama um brilho suave sobre o conteúdo. Ponto de troca
  * pelo Neon Reveal (React Bits Pro) quando o registry estiver configurado.
@@ -11,7 +74,7 @@
   isolation: isolate;
   width: min(100% - 2rem, 27rem);
   margin: 0;
-  padding: clamp(1.75rem, 5vw, 2.75rem) clamp(1.5rem, 5vw, 2.5rem) clamp(1.5rem, 5vw, 2.5rem);
+  padding: clamp(1.5rem, 4vw, 2.25rem) clamp(1.25rem, 4vw, 2rem) clamp(1.25rem, 4vw, 1.75rem);
   border: 1px solid color-mix(in srgb, var(--color-primary) 12%, var(--color-border));
   border-radius: var(--radius-xl);
   background:
@@ -113,6 +176,19 @@
 
 .card h1 {
   margin-bottom: 0.5rem;
+  /* Inter em tamanho de título pede tracking levemente negativo. */
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+/*
+ * "Desafio" com o mesmo desenho da assinatura do painel (Sora 700, tracking
+ * apertado), em escala de título: liga o formulário à marca sem competir com ela.
+ */
+.brandWord {
+  font-family: var(--font-family-brand);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: -0.035em;
 }
 
 .card form {
@@ -134,7 +210,7 @@
 }
 
 .header {
-  margin-bottom: 1.75rem;
+  margin-bottom: 1.5rem;
   text-align: left;
 }
 
@@ -176,6 +252,55 @@
   color: var(--color-text-secondary);
   font-size: var(--font-size-small);
   text-align: left;
+}
+
+/* ---- Marca (abre o cartão) e ajuda (fecha o cartão), vindas da antiga barra superior ---- */
+.brand {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  /* Só "Desafio" e o símbolo: o espaço de uma letra, como no título. */
+  gap: 0.22em;
+  /* Margens automáticas: a marca vai ao topo, a ajuda ao pé, e o formulário fica no meio. */
+  margin-bottom: auto;
+  padding-bottom: 1.5rem;
+  color: var(--color-text-primary);
+  font-family: var(--font-family-brand);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: -0.02em;
+}
+
+/* "X" final da marca: o símbolo oficial no tamanho da letra, colado à palavra como no título. */
+.brandMark {
+  width: 1.15em;
+  height: 1.15em;
+  /* O desenho tem respiro lateral no viewBox (~0,09 do lado esquerdo). */
+  margin-left: -0.08em;
+}
+
+.help {
+  display: inline-flex;
+  align-self: center;
+  align-items: center;
+  gap: var(--spacing-2);
+  min-height: 2.75rem;
+  margin-top: auto;
+  padding-top: 0.75rem;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  transition: color var(--transition-fast);
+}
+
+.help:hover {
+  color: var(--color-primary);
+}
+
+.brand:focus-visible,
+.help:focus-visible {
+  border-radius: var(--radius-sm);
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
 }
 
 /* ---- Linha "Lembrar de mim" + troca de acesso (aluno/professor x avaliador) ---- */
@@ -221,13 +346,13 @@
 /* ---- Login Microsoft ---- */
 .academic {
   display: grid;
-  gap: 1.5rem;
+  gap: 1.25rem;
 }
 
 /* Separa o login Microsoft do formulário de senha quando os dois aparecem. */
 .academic + form {
-  margin-top: 1.5rem;
-  padding-top: 1.5rem;
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
   border-top: 1px solid var(--color-border);
 }
 
