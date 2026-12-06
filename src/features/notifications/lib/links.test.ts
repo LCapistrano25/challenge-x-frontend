@@ -37,3 +37,46 @@ describe('notificationPath', () => {
     expect(notificationPath(link, role)).toBeNull(),
   );
 });
+
+describe('notificationPath — links perigosos ou de outro perfil', () => {
+  const roles = ['STUDENT', 'TEACHER', 'EXTERNAL_EVALUATOR', 'ADMIN'] as const;
+  const perigosos = [
+    'javascript:alert(1)',
+    'JavaScript:alert(1)',
+    'data:text/html,<script>alert(1)</script>',
+    '//evil.example/equipes/4',
+    'https://evil.example/equipes/4',
+    '/equipes/4/../../admin',
+    '/equipes/4?next=https://evil.example',
+    '/equipes/4#x',
+    '/equipes/4\n',
+    ' /equipes/4',
+    '/equipes/abc',
+    '/projects/1/scores/extra',
+  ];
+
+  it.each(roles.flatMap((role) => perigosos.map((link) => [role, link] as const)))(
+    '%s: %j nunca vira destino fora das rotas do perfil',
+    (role, link) => {
+      const path = notificationPath(link, role);
+      if (path === null) return;
+      // Só o aluno repassa "/academico..." como está; nenhum destino pode sair do site.
+      expect(path).toMatch(/^\/(academico|professor|avaliador|admin)(\/|$)/);
+      expect(path).not.toMatch(/\.\.|^\/\//);
+    },
+  );
+
+  it.each([
+    ['STUDENT', '/admin/equipes/4'],
+    ['STUDENT', '/evaluator/finalists'],
+    ['TEACHER', '/projects/26/scores'],
+    ['TEACHER', '/support/tickets/3'],
+    ['EXTERNAL_EVALUATOR', '/equipes/4'],
+    ['EXTERNAL_EVALUATOR', '/projects/26/scores'],
+    ['ADMIN', '/projects/26/scores'],
+    ['ADMIN', '/convites/9'],
+    ['ADMIN', '/teacher/projects'],
+  ] as const)('%s: link de outro perfil %s não vira link', (role, link) =>
+    expect(notificationPath(link, role)).toBeNull(),
+  );
+});
