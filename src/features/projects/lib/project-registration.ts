@@ -5,6 +5,8 @@ import type {
   Project,
   ProjectCategory,
   ProjectDraft,
+  ProjectOptions,
+  ProjectTextField,
   ProjectWrite,
 } from '../types';
 
@@ -101,13 +103,18 @@ function validateFormat(values: ProjectFormValues): ProjectFormErrors {
   return errors;
 }
 
+/** Desafio e categoria: depois da formação ficam travados e não são exigidos. */
+const SELECTION: ProjectFormField[] = ['challengeId', 'categoryId'];
+
 /** Validação do envio: obrigatórios, formatos e a declaração, se ainda não registrada. */
 export function validateProjectForm(
   values: ProjectFormValues,
   declarationRegistered = false,
+  textsOnly = false,
 ): ProjectFormErrors {
   const errors = validateFormat(values);
   for (const [field, message] of REQUIRED) {
+    if (textsOnly && SELECTION.includes(field)) continue;
     if (!values[field].trim()) errors[field] = message;
   }
   if (!declarationRegistered && !values.accepted)
@@ -169,6 +176,13 @@ export function isProjectIncomplete(project: Project | null | undefined): boolea
   );
 }
 
+/** Só o eixo falta: com a escolha travada, a liderança ainda consegue editar os textos. */
+export const isMissingOnlyCategory = (project: Project) =>
+  project.challenge !== null &&
+  project.title !== '' &&
+  project.summary !== '' &&
+  project.category === null;
+
 /** Dados do projeto cadastrado no formato do rascunho, para preencher a edição. */
 export function projectToDraft(project: Project): ProjectDraft {
   return {
@@ -214,6 +228,36 @@ export function fromProjectDraft(
     referenceUrl: draft.reference_url ?? '',
   };
 }
+
+/** Com a escolha travada, o desafio e a categoria salvos aparecem mesmo fora das opções. */
+export function withSavedSelection(options: ProjectOptions, project: Project): ProjectOptions {
+  const { challenge, category } = project;
+  return {
+    challenges:
+      challenge && !options.challenges.some((item) => item.id === challenge.id)
+        ? [...options.challenges, challenge]
+        : options.challenges,
+    categories:
+      category && !options.categories.some((item) => item.id === category.id)
+        ? [...options.categories, { ...category, description: null }]
+        : options.categories,
+  };
+}
+
+/* --- Rótulos do histórico --- */
+
+export const PROJECT_TEXT_LABEL: Record<ProjectTextField, string> = {
+  title: 'Título do projeto',
+  summary: 'Resumo da proposta',
+  objective: 'Objetivo geral',
+  problem: 'Problema identificado',
+  methodology: 'Metodologia e plano de desenvolvimento',
+  target_audience: 'Público beneficiado',
+  location: 'Local de aplicação',
+  advisor_name: 'Docente orientadora',
+  advisor_email: 'E-mail da orientadora',
+  reference_url: 'Link de referência',
+};
 
 /* --- Opções dos selects --- */
 
@@ -267,6 +311,8 @@ export function describeTeamComposition(courses: string[], memberCount: number) 
 
 const ERROR_MESSAGE: Record<string, string> = {
   formation_closed: 'O prazo de cadastro do projeto está encerrado.',
+  project_editing_closed: 'O prazo para editar o projeto terminou.',
+  team_disqualified: 'A equipe está desclassificada e não pode alterar o projeto.',
   project_title_taken: 'Já existe um projeto com este título nesta edição.',
   challenge_not_eligible: 'Esta ODS não está disponível para os cursos da equipe.',
   challenge_not_selected: 'Selecione o desafio antes de preencher os dados do projeto.',
@@ -320,5 +366,9 @@ export function projectDetailErrors(error: unknown): ProjectFormErrors {
   );
 }
 
-export const isFormationClosedError = (error: unknown) =>
-  getApiError(error)?.code === 'formation_closed';
+const CLOSING_CODES = ['formation_closed', 'project_editing_closed', 'team_disqualified'] as const;
+export type ProjectClosingCode = (typeof CLOSING_CODES)[number];
+
+/** Recusa da API que muda o que a tela ainda pode salvar. */
+export const projectClosingCode = (error: unknown): ProjectClosingCode | undefined =>
+  CLOSING_CODES.find((code) => code === getApiError(error)?.code);

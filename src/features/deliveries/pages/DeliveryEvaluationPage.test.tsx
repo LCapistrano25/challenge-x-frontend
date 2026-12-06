@@ -362,3 +362,13 @@ describe('Avaliação da entrega: rascunho e recusas', () => {
     ).toBeInTheDocument();
   });
 });
+
+describe('Avaliação da entrega: histórico do projeto', () => {
+  it('mostra o histórico de alterações do projeto', async () => {
+    await renderTeacher('/professor/projetos/41/etapas/22');
+
+    expect(
+      await screen.findByRole('region', { name: 'Histórico de alterações' }),
+    ).toBeInTheDocument();
+  });
+});

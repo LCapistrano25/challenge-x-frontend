@@ -186,6 +186,7 @@ describe('preenchimento e incompletude', () => {
       advisor_email: '',
       reference_url: '',
       declaration_accepted_at: null,
+      details_editable_until: null,
       status: 'IN_PROGRESS',
       courses: [],
       created_at: '2026-11-01T00:00:00Z',

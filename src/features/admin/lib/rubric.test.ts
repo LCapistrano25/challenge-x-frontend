@@ -1,3 +1,4 @@
+import { DEFAULT_CRITERIA } from '@/mocks/fixtures/edition-defaults';
 import {
   filledLevels,
   isRubricComplete,
@@ -79,5 +80,15 @@ Excelente (7,5 a 10): Síntese clara.`,
   it('junta listas em português', () => {
     expect(joinList(['A', 'B', 'C'])).toBe('A, B e C');
     expect(joinList(['A', 'B'])).toBe('A e B');
+  });
+});
+
+describe('rubricas oficiais da edição nova', () => {
+  it.each(DEFAULT_CRITERIA)('%s é lida inteira e volta igual', (_, __, text) => {
+    const rubric = parseRubric(text);
+
+    expect(rubric.description).toBe('');
+    expect(filledLevels(rubric)).toBe(4);
+    expect(serializeRubric(rubric)).toBe(text);
   });
 });

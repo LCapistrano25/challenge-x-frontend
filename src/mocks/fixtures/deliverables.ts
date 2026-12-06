@@ -10,6 +10,7 @@ import type {
   DeliverableVersion,
   Project,
   StageDeliverable,
+  ProjectRevision,
 } from '@/features/projects';
 import type { Team, TeamMember } from '@/features/teams';
 import type { CourseSummary, StageSchedule } from '@/shared/types/api';
@@ -96,10 +97,23 @@ export function buildSeededProject(): Project {
     reference_url: '',
     // Cadastrado antes da declaração ser gravada (#418): a edição pede a caixa.
     declaration_accepted_at: null,
+    details_editable_until: brasilia(45, 23, 59),
     created_at: brasilia(-40, 10, 0),
     updated_at: brasilia(-3, 15, 10),
     updated_by: { user_id: leader.user_id, name: leader.name },
   };
+}
+
+export function buildSeededRevisions(): ProjectRevision[] {
+  const leader = buildProjectTeam().members[0]!.student;
+  return [
+    {
+      id: 1,
+      edited_by: { user_id: leader.user_id, name: leader.name },
+      created_at: brasilia(-3, 15, 10),
+      changes: [{ field: 'title', previous: 'AgroConecta', current: buildSeededProject().title }],
+    },
+  ];
 }
 
 /* --- Etapas com entrega --- */

@@ -8,6 +8,8 @@ export interface ProjectSummaryCardProps {
   memberNames: string[];
   /** Só a liderança edita os dados cadastrais: sem o link, o botão não aparece. */
   editHref?: string;
+  /** Texto do link de edição (padrão: "Editar projeto"). */
+  editLabel?: string;
   className?: string;
 }
 
@@ -16,6 +18,7 @@ export function ProjectSummaryCard({
   project,
   memberNames,
   editHref,
+  editLabel = 'Editar projeto',
   className,
 }: ProjectSummaryCardProps) {
   const sdg = project.challenge?.sdg ?? null;
@@ -39,7 +42,7 @@ export function ProjectSummaryCard({
           <AvatarGroup names={memberNames} max={4} size="sm" />
           {editHref && (
             <ButtonLink to={editHref} variant="ghost" size="large" className={styles.editLink}>
-              Editar projeto
+              {editLabel}
             </ButtonLink>
           )}
         </div>

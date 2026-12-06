@@ -51,10 +51,23 @@ export interface Project extends ProjectDetails {
   status: ProjectStatus;
   /** Quando a liderança aceitou a declaração do projeto (#418); nulo enquanto não houver. */
   declaration_accepted_at: string | null;
+  /** Até quando os textos podem ser editados; nulo quando fechado. */
+  details_editable_until: string | null;
   courses: CourseSummary[];
   created_at: string;
   updated_at: string;
   updated_by?: { user_id: string; name: string } | null;
+}
+
+/** ProjectTextField — textos que entram no histórico. */
+export type ProjectTextField = 'title' | 'summary' | 'objective' | keyof ProjectDetails;
+
+/** ProjectRevision — item de GET /api/projects/{project_id}/revisions. */
+export interface ProjectRevision {
+  id: number;
+  edited_by: { user_id: string; name: string };
+  created_at: string;
+  changes: { field: ProjectTextField; previous: string; current: string }[];
 }
 
 /** Passo 1: PUT /api/teams/{team_id}/project/challenge (RF29). */

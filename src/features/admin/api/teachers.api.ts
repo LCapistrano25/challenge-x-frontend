@@ -7,7 +7,7 @@ export interface Teacher {
   name: string;
   email: string;
   active: boolean;
-  courses: { course: CourseSummary; active: boolean }[];
+  courses: { course: CourseSummary; active: boolean; is_coordinator: boolean }[];
   created_at: string;
   updated_at: string;
 }
@@ -15,7 +15,8 @@ export interface Teacher {
 /** TeacherAdminUpdate (ao menos um campo). Vínculos não listados permanecem como estão. */
 export interface TeacherUpdate {
   name?: string;
-  courses?: { course_id: number; active: boolean }[];
+  /** is_coordinator omitido mantém a marca; true só com active=true. */
+  courses?: { course_id: number; active: boolean; is_coordinator?: boolean }[];
 }
 
 export interface TeachersQuery {
@@ -30,6 +31,17 @@ export interface TeachersQuery {
 export async function fetchTeachers(params: TeachersQuery): Promise<Paginated<Teacher>> {
   const { data } = await http.get<Paginated<Teacher>>('/api/admin/teachers', { params });
   return data;
+}
+
+/** Coordenador atual do curso, pela lista de professores vinculados a ele (a API limita a 100). */
+export async function fetchCourseCoordinator(courseId: number): Promise<Teacher | null> {
+  for (let page = 1; ; page += 1) {
+    const data = await fetchTeachers({ course_id: courseId, page, page_size: 100 });
+    const found = data.results.find((teacher) =>
+      teacher.courses.some((l) => l.course.id === courseId && l.is_coordinator),
+    );
+    if (found || !data.next) return found ?? null;
+  }
 }
 
 /** PATCH /api/admin/teachers/{user_id} — o e-mail não é editável. */

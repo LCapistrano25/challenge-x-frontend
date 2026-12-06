@@ -3,6 +3,8 @@ import {
   describeMembersBadge,
   findLeader,
   formatLongDate,
+  getFormationWindow,
+  hasActiveExtension,
   useStudentDashboard,
   type StudentDashboard,
   type Team,
@@ -12,13 +14,14 @@ import { usePageHeader } from '@/shared/lib/page-header';
 import { toTimelineSteps } from '@/shared/lib/stage-timeline';
 import { Alert, Button, ButtonLink, EmptyState, Spinner, Stepper } from '@/shared/ui';
 import { ProjectDetailFields } from '../components/ProjectDetailFields';
+import { ProjectHistory } from '../components/ProjectHistory';
 import { ProjectInfoCard } from '../components/ProjectInfoCard';
 import { ProjectSummaryCard } from '../components/ProjectSummaryCard';
 import { StageDeliveryList } from '../components/StageDeliveryList';
 import { useProjectDeliverables } from '../hooks/useProjectDeliverables';
 import { useTeamProject } from '../hooks/useProjectRegistration';
 import { getProjectMetrics, gradedStageIds } from '../lib/deliverables';
-import { isProjectIncomplete } from '../lib/project-registration';
+import { isMissingOnlyCategory, isProjectIncomplete } from '../lib/project-registration';
 import {
   EDIT_PROJECT_PATH,
   describeProjectContext,
@@ -65,6 +68,7 @@ function LoadError({ what, onRetry }: { what: string; onRetry: () => void }) {
  * - GET /api/me/dashboard                    → equipe, papel e cronograma (PROPOSTO, P-23)
  * - GET /api/teams/{id}/project              → projeto (404 = ainda não cadastrado)
  * - GET /api/projects/{id}/deliverables      → etapas, campos, status e versões (RF31)
+ * - GET /api/projects/{id}/revisions         → histórico de alterações dos textos (RF30)
  * Propostas pendentes no back-end: descrição/orientação da etapa, parecer da orientação
  * (Aprovada / Ajustes solicitados) e Project.updated_by (ver api/README.md).
  */
@@ -116,7 +120,16 @@ export function TeamProjectPage() {
     );
   }
 
-  if (!project.data || isProjectIncomplete(project.data)) {
+  // Só falta o eixo e ele já não pode ser escolhido: a equipe segue pela página do projeto
+  // (com o aviso) em vez de voltar ao cadastro, que não consegue completá-lo.
+  const axisLocked =
+    project.data != null &&
+    isMissingOnlyCategory(project.data) &&
+    project.data.details_editable_until !== null &&
+    !hasActiveExtension(team.formation_extended_until) &&
+    getFormationWindow(dashboard.data.stages.map((item) => item.stage)).status === 'CLOSED';
+
+  if (!project.data || (isProjectIncomplete(project.data) && !axisLocked)) {
     // O líder segue para o cadastro (task #12); os demais aguardam a liderança.
     if (isLeader && team.status === 'ACTIVE') {
       return <Navigate to="/academico/projeto/novo" replace />;
@@ -140,6 +153,7 @@ export function TeamProjectPage() {
       team={team}
       project={project.data}
       isLeader={isLeader}
+      axisLocked={axisLocked}
     />
   );
 }
@@ -149,9 +163,17 @@ interface TeamProjectContentProps {
   team: Team;
   project: Project;
   isLeader: boolean;
+  /** Falta o eixo temático e ele não pode mais ser escolhido. */
+  axisLocked: boolean;
 }
 
-function TeamProjectContent({ dashboard, team, project, isLeader }: TeamProjectContentProps) {
+function TeamProjectContent({
+  dashboard,
+  team,
+  project,
+  isLeader,
+  axisLocked,
+}: TeamProjectContentProps) {
   const deliverables = useProjectDeliverables(project.id);
   const items = deliverables.data ?? [];
   const timeline = dashboard.stages.map((item) => item.stage);
@@ -163,11 +185,19 @@ function TeamProjectContent({ dashboard, team, project, isLeader }: TeamProjectC
     <div className={`page-flush ${styles.page}`}>
       {!active && <InactiveTeamAlert team={team} />}
 
+      {axisLocked && (
+        <Alert tone="warning" title="Falta escolher o eixo temático.">
+          O prazo de escolha terminou e só a coordenação do Desafio X pode definir o eixo. Os textos
+          do projeto ainda podem ser editados.
+        </Alert>
+      )}
+
       <div className={styles.summaryRow}>
         <ProjectSummaryCard
           project={project}
           memberNames={team.members.map((member) => member.student.name)}
           editHref={isLeader && active ? EDIT_PROJECT_PATH : undefined}
+          editLabel={axisLocked ? 'Editar textos' : undefined}
         />
         <ProjectInfoCard
           project={project}
@@ -191,6 +221,8 @@ function TeamProjectContent({ dashboard, team, project, isLeader }: TeamProjectC
           submitHref={active && isLeader ? submitDeliveryPath : undefined}
         />
       )}
+
+      <ProjectHistory projectId={project.id} />
 
       {timeline.length > 0 && (
         <section className={styles.card} aria-labelledby="edition-timeline-title">

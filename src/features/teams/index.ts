@@ -19,7 +19,13 @@ export {
 export { describeTeamError } from './lib/team-formation';
 export { useStudentDashboard, studentDashboardKey } from './hooks/useStudentDashboard';
 export { useTeam } from './hooks/useMyTeam';
-export { describeMembersBadge, describeSlotsTitle, findLeader, orderMembers } from './lib/my-team';
+export {
+  describeMembersBadge,
+  describeSlotsTitle,
+  findLeader,
+  hasActiveExtension,
+  orderMembers,
+} from './lib/my-team';
 export { fetchStudentDashboard } from './api/dashboard.api';
 export { getFormationDeadline, describeRequirement } from './lib/dashboard';
 export {
