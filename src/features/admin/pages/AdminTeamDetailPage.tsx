@@ -20,6 +20,7 @@ import {
   Textarea,
   notify,
 } from '@/shared/ui';
+import { FinalFeedbackSection } from '@/features/evaluations';
 import { ProjectHistory, useProjectDeliverables, useTeamProject } from '@/features/projects';
 import { useTeam, type Team } from '@/features/teams';
 import { extendTeamDeadline } from '../api/deadlines.api';
@@ -286,6 +287,8 @@ function TeamDetail({ team }: { team: Team }) {
       {project.data && (
         <ProjectEvaluationsSection projectId={project.data.id} readOnly={readOnly} />
       )}
+
+      {project.data && <FinalFeedbackSection projectId={project.data.id} />}
 
       {project.data && <ProjectHistory projectId={project.data.id} />}
 

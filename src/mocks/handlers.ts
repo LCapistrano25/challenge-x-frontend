@@ -1,4 +1,5 @@
 import { http, HttpResponse } from 'msw';
+import { roleNotifications } from './fixtures/notifications';
 import {
   buildCurrentEdition,
   buildEditionNotifications,
@@ -1392,6 +1393,22 @@ export const handlers = [
       found.project.id === SEEDED_PROJECT_ID ? scores : { ...scores, stages: [] },
     );
   }),
+  // Parecer final (RF43): a equipe só lê depois da homologação, sem nome; o admin lê com o nome.
+  http.get('*/api/projects/:projectId/final-feedback', ({ params }) => {
+    const admin = session?.role === 'ADMIN';
+    if (!admin) {
+      const found = viewerProject(params.projectId);
+      if ('error' in found) return found.error;
+      if (found.project.id !== SEEDED_PROJECT_ID) return HttpResponse.json([]);
+    }
+    return HttpResponse.json([
+      {
+        comment: 'Projeto consistente e bem validado com a comunidade.',
+        finalized_at: '2026-10-22T16:00:00Z',
+        reviewer_name: admin ? 'Ana Ribeiro' : null,
+      },
+    ]);
+  }),
   // PROPOSTA: qualquer integrante ativo envia (o contrato hoje exige o LEADER).
   http.post('*/api/projects/:projectId/stages/:stageId/versions', async ({ params, request }) => {
     const found = viewerProject(params.projectId);
@@ -1480,6 +1497,13 @@ export const handlers = [
           content: null,
           text: entry.text,
         });
+      } else if (
+        field.kind === 'CANVAS' &&
+        'content' in entry &&
+        'customer_segments' in entry.content
+      ) {
+        // Como a API: o formato antigo de 9 blocos não é mais aceito em envio novo.
+        details.items = ['O canvas tem 6 blocos. O formato de 9 blocos não é mais aceito.'];
       } else if ((field.kind === 'CANVAS' || field.kind === 'SWOT') && 'content' in entry) {
         items.push({
           id: nextId++,
@@ -1659,7 +1683,9 @@ export const handlers = [
   }),
   http.get('*/api/notifications', ({ request }) => {
     const url = new URL(request.url);
-    const source = currentViewer() ? buildNotifications() : buildEditionNotifications();
+    const source = currentViewer()
+      ? buildNotifications()
+      : (roleNotifications[session?.role ?? ''] ?? buildEditionNotifications());
     const all = source.map((n) =>
       readNotifications.has(n.id) ? { ...n, read_at: n.read_at ?? new Date().toISOString() } : n,
     );
@@ -1668,7 +1694,9 @@ export const handlers = [
   }),
   http.post('*/api/notifications/:notificationId/read', ({ params }) => {
     const id = String(params.notificationId);
-    const notification = buildNotifications().find((n) => n.id === id);
+    const notification = [...buildNotifications(), ...Object.values(roleNotifications).flat()].find(
+      (n) => n.id === id,
+    );
     if (!notification) {
       return HttpResponse.json(
         { error: { code: 'not_found', message: 'Notificação não encontrada.', details: null } },

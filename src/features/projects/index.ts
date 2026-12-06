@@ -8,6 +8,7 @@ export { TeamResponsibleCard } from './components/TeamResponsibleCard';
 export { StructuredContent } from './components/StructuredContent';
 export { useTeamProject, teamProjectKey } from './hooks/useProjectRegistration';
 export { useProjectDeliverables, projectDeliverablesKey } from './hooks/useProjectDeliverables';
+export { CANVAS_BLOCKS, isLegacyCanvas } from './lib/canvas';
 export {
   STAGE_STATUS_LABEL,
   STAGE_STATUS_TONE,
@@ -34,6 +35,7 @@ export {
 } from './lib/team-project';
 export type {
   CanvasContent,
+  LegacyCanvasContent,
   CategoryRef,
   DeliverableField,
   DeliverableFieldType,

@@ -10,6 +10,8 @@ import type {
   StageCriteriaItem,
   StageCriterion,
   StageUpdate,
+  Tiebreak,
+  TiebreakResult,
 } from '../types';
 
 /**
@@ -101,6 +103,23 @@ export async function setStageCriteria(
 ): Promise<StageCriterion[]> {
   const { data } = await http.put<StageCriterion[]>(`/api/admin/stages/${stageId}/criteria`, {
     items,
+  });
+  return data;
+}
+
+/** GET /api/admin/editions/{edition_id}/tiebreak — critérios de desempate e histórico. */
+export async function fetchTiebreak(editionId: number): Promise<Tiebreak> {
+  const { data } = await http.get<Tiebreak>(`/api/admin/editions/${editionId}/tiebreak`);
+  return data;
+}
+
+/** PUT /api/admin/editions/{edition_id}/tiebreak — troca a ordem inteira; `[]` limpa. */
+export async function setTiebreak(
+  editionId: number,
+  criterionIds: number[],
+): Promise<TiebreakResult> {
+  const { data } = await http.put<TiebreakResult>(`/api/admin/editions/${editionId}/tiebreak`, {
+    criterion_ids: criterionIds,
   });
   return data;
 }

@@ -351,3 +351,28 @@ export interface DeadlineExtension {
   granted_by: number;
   granted_at: string;
 }
+
+/** TiebreakCriterion — `tiebreak_order` nulo: o critério não desempata. */
+export interface TiebreakCriterion {
+  id: number;
+  name: string;
+  tiebreak_order: number | null;
+}
+
+/** TiebreakChange — uma mudança da ordem, com os nomes da época. */
+export interface TiebreakChange {
+  changed_by: { user_id: number; name: string };
+  created_at: string;
+  previous: { id: number; name: string }[];
+  current: { id: number; name: string }[];
+}
+
+/** Tiebreak (GET) e TiebreakResult (PUT, com `ranking_recalculated`). */
+export interface Tiebreak {
+  criteria: TiebreakCriterion[];
+  history: TiebreakChange[];
+}
+
+export interface TiebreakResult extends Tiebreak {
+  ranking_recalculated: boolean;
+}

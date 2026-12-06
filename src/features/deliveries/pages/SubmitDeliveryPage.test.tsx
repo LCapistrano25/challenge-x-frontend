@@ -223,6 +223,113 @@ describe('SubmitDeliveryPage', () => {
     expect(screen.queryByRole('link', { name: 'Editar projeto' })).not.toBeInTheDocument();
   });
 
+  const canvasField = {
+    id: 901,
+    kind: 'CANVAS' as const,
+    label: 'Business Model Canvas',
+    required: true,
+    formats: null,
+    max_size_mb: null,
+  };
+
+  it('o canvas tem 6 blocos, cada um com uma dica que abre pelo botão e fecha com Esc', async () => {
+    const user = userEvent.setup({ delay: null });
+    server.use(
+      mswHttp.get('*/api/projects/:projectId/deliverables', () =>
+        HttpResponse.json(
+          buildDeliverables({ seeded: true }).map((entry) =>
+            entry.stage.id === 23 ? { ...entry, fields: [canvasField] } : entry,
+          ),
+        ),
+      ),
+    );
+    renderAt('/academico/projeto/entrega?etapa=23');
+
+    await screen.findByText('Business Model Canvas');
+    expect(screen.getAllByRole('textbox').filter((box) => box.tagName === 'TEXTAREA')).toHaveLength(
+      7, // 6 blocos + observação
+    );
+    const hint = screen.getByRole('button', { name: 'Dica: Proposta de valor' });
+    expect(hint).toHaveAttribute('aria-expanded', 'false');
+    expect(
+      screen.queryByText('Que problema vocês resolvem e por que a solução vale a pena?'),
+    ).not.toBeInTheDocument();
+
+    await user.click(hint);
+    expect(hint).toHaveAttribute('aria-expanded', 'true');
+    expect(
+      screen.getByText('Que problema vocês resolvem e por que a solução vale a pena?'),
+    ).toBeInTheDocument();
+
+    await user.keyboard('{Escape}');
+    expect(hint).toHaveAttribute('aria-expanded', 'false');
+    expect(hint).toHaveFocus();
+  });
+
+  it('exige os 6 blocos do canvas', async () => {
+    const user = userEvent.setup({ delay: null });
+    server.use(
+      mswHttp.get('*/api/projects/:projectId/deliverables', () =>
+        HttpResponse.json(
+          buildDeliverables({ seeded: true }).map((entry) =>
+            entry.stage.id === 23 ? { ...entry, fields: [canvasField] } : entry,
+          ),
+        ),
+      ),
+    );
+    renderAt('/academico/projeto/entrega?etapa=23');
+
+    await screen.findByText('Business Model Canvas');
+    await user.click(screen.getByRole('button', { name: 'Enviar entrega' }));
+    expect(
+      await screen.findByText('Preencha todos os 6 blocos do Business Model Canvas.'),
+    ).toBeInTheDocument();
+  });
+
+  it('reenvio de entrega com canvas de 9 blocos começa em branco e avisa da mudança', async () => {
+    server.use(
+      mswHttp.get('*/api/projects/:projectId/deliverables', () =>
+        HttpResponse.json(
+          buildDeliverables({ seeded: true }).map((entry) =>
+            entry.stage.id === 22
+              ? {
+                  ...entry,
+                  fields: [canvasField],
+                  versions: entry.versions.map((version, index) =>
+                    index > 0
+                      ? version
+                      : {
+                          ...version,
+                          items: [
+                            {
+                              id: 1,
+                              field_id: 901,
+                              type: 'CANVAS' as const,
+                              link: null,
+                              file_url: null,
+                              file_name: null,
+                              size_bytes: null,
+                              content: { customer_segments: 'Produtores', value_propositions: 'X' },
+                            },
+                          ],
+                        },
+                  ),
+                }
+              : entry,
+          ),
+        ),
+      ),
+    );
+    renderAt('/academico/projeto/entrega?etapa=22');
+
+    expect(
+      await screen.findByText(
+        'O canvas mudou para 6 blocos. A versão anterior continua no histórico.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Proposta de valor')).toHaveValue('');
+  });
+
   it('envia campos CANVAS e SWOT como JSON quando nao ha arquivos', async () => {
     const user = userEvent.setup({ delay: null });
     let stages = buildDeliverables({ seeded: true }).map((entry) =>
@@ -322,8 +429,8 @@ describe('SubmitDeliveryPage', () => {
         {
           field_id: 901,
           content: {
-            customer_segments: 'Valor customer_segments',
-            cost_structure: 'Valor cost_structure',
+            target_audience: 'Valor target_audience',
+            costs_sustainability: 'Valor costs_sustainability',
           },
         },
         {

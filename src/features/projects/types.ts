@@ -131,8 +131,18 @@ export type DeliverableFieldType = 'LINK' | 'FILE' | 'CANVAS' | 'SWOT' | 'TEXT';
 /** DeliverableStatus — derivado (RF31, P-27): Não enviada, Enviada, Não entregue. */
 export type DeliverableStatus = 'NOT_SUBMITTED' | 'SUBMITTED' | 'NOT_DELIVERED';
 
-/** CanvasContent — 9 blocos obrigatórios do Business Model Canvas. */
+/** CanvasContent — 6 blocos obrigatórios do Business Model Canvas (envio e leitura). */
 export interface CanvasContent {
+  value_propositions: string;
+  target_audience: string;
+  channels_relationships: string;
+  key_activities_resources: string;
+  key_partnerships: string;
+  costs_sustainability: string;
+}
+
+/** LegacyCanvasContent — formato antigo de 9 blocos: só leitura, de entregas já enviadas. */
+export interface LegacyCanvasContent {
   customer_segments: string;
   value_propositions: string;
   channels: string;
@@ -172,7 +182,7 @@ export interface DeliverableItem {
   file_url: string | null;
   file_name: string | null;
   size_bytes: number | null;
-  content?: CanvasContent | SwotContent | null;
+  content?: CanvasContent | LegacyCanvasContent | SwotContent | null;
   /** Texto do campo TEXT (#399); nulo nos demais tipos. */
   text?: string | null;
 }

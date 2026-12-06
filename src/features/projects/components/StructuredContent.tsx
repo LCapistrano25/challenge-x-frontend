@@ -1,22 +1,10 @@
 import { useId } from 'react';
+import { CANVAS_BLOCKS, LEGACY_CANVAS_BLOCKS, isLegacyCanvas } from '../lib/canvas';
 import { isStructuredItem } from '../lib/deliverables';
-import type { CanvasContent, DeliverableItem, SwotContent } from '../types';
+import type { DeliverableItem, SwotContent } from '../types';
 import styles from './StructuredContent.module.css';
 
 const EMPTY = 'Não preenchido.';
-
-/** Na ordem de leitura do celular; no computador a grade reposiciona cada bloco. */
-const CANVAS_BLOCKS: [keyof CanvasContent, string][] = [
-  ['customer_segments', 'Segmentos de clientes'],
-  ['value_propositions', 'Proposta de valor'],
-  ['channels', 'Canais'],
-  ['customer_relationships', 'Relacionamento'],
-  ['revenue_streams', 'Fontes de receita'],
-  ['key_resources', 'Recursos-chave'],
-  ['key_activities', 'Atividades-chave'],
-  ['key_partnerships', 'Parcerias-chave'],
-  ['cost_structure', 'Estrutura de custos'],
-];
 
 const SWOT_QUADRANTS: [keyof SwotContent, string][] = [
   ['strengths', 'Forças'],
@@ -25,7 +13,7 @@ const SWOT_QUADRANTS: [keyof SwotContent, string][] = [
   ['threats', 'Ameaças'],
 ];
 
-/** Canvas (quadro de 9 blocos), SWOT (4 quadrantes) ou texto enviado numa entrega. */
+/** Canvas (6 blocos, ou 9 nas entregas antigas), SWOT (4 quadrantes) ou texto enviado numa entrega. */
 export function StructuredContent({ item, label }: { item: DeliverableItem; label?: string }) {
   const titleId = useId();
   if (!isStructuredItem(item)) return null;
@@ -42,6 +30,7 @@ export function StructuredContent({ item, label }: { item: DeliverableItem; labe
     );
   }
   const canvas = item.type === 'CANVAS';
+  const legacy = canvas && isLegacyCanvas(item.content);
 
   return (
     <section className={styles.wrapper} aria-labelledby={titleId}>
@@ -49,9 +38,9 @@ export function StructuredContent({ item, label }: { item: DeliverableItem; labe
         {label || (canvas ? 'Business Model Canvas' : 'Análise SWOT')}
       </h3>
       {canvas ? (
-        <ul className={styles.canvas}>
-          {CANVAS_BLOCKS.map(([key, title]) => {
-            const text = (item.content as CanvasContent)[key]?.trim();
+        <ul className={`${styles.canvas} ${legacy ? styles.legacy : styles.six}`}>
+          {(legacy ? LEGACY_CANVAS_BLOCKS : CANVAS_BLOCKS).map(({ key, label: title }) => {
+            const text = (item.content as unknown as Record<string, string>)[key]?.trim();
             return (
               <li key={key} className={`${styles.block} ${styles[key]}`}>
                 <h4 className={styles.blockTitle}>{title}</h4>

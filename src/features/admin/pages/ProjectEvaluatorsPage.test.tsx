@@ -137,6 +137,30 @@ describe('Avaliadores dos projetos (administração)', () => {
     expect(await dialog.findByText('Professor inativo.')).toBeInTheDocument();
   });
 
+  it('edição encerrada: mostra a lista só para consulta, sem trocar nem sortear', async () => {
+    const editions = (await http.get('/api/admin/editions')).data as { id: number }[];
+    server.use(
+      mswHttp.get('*/api/admin/editions', () =>
+        HttpResponse.json(editions.map((item) => ({ ...item, status: 'CLOSED' }))),
+      ),
+    );
+    renderPage();
+
+    expect(await screen.findByText('Portal de Extensão')).toBeVisible();
+    expect(rowOf('Portal de Extensão').getByText('Carla Mendes')).toBeInTheDocument();
+    expect(screen.getByRole('table', { name: 'Carga por professor' })).toBeInTheDocument();
+    expect(screen.getByText('Edição encerrada: somente consulta.')).toBeVisible();
+    expect(screen.queryByRole('button', { name: /^Trocar/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Sortear novamente/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Ações' })).not.toBeInTheDocument();
+  });
+
+  it('edição aberta: não mostra o aviso de somente consulta', async () => {
+    renderPage();
+    await screen.findByText('Portal de Extensão');
+    expect(screen.queryByText('Edição encerrada: somente consulta.')).not.toBeInTheDocument();
+  });
+
   it('trata a lista vazia e o erro de carregamento', async () => {
     server.use(
       mswHttp.get('*/api/admin/editions/:editionId/evaluator-assignments', () =>

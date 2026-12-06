@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, ConfirmDialog, EmptyState, Pagination, TextField, notify } from '@/shared/ui';
+import { TiebreakSection } from '../components/TiebreakSection';
 import { Notice, SetupCard, SetupContext, SetupFooter } from '../components/setup/SetupParts';
 import styles from '../components/setup/Setup.module.css';
 import { setupStateView } from '../components/setup/SetupState';
@@ -250,6 +251,14 @@ export function CriteriaRubricsPage() {
               </div>
             )}
           </SetupCard>
+
+          {edition && (
+            <TiebreakSection
+              key={edition.id}
+              editionId={edition.id}
+              closed={edition.status === 'CLOSED'}
+            />
+          )}
 
           <ConfirmDialog
             open={removing !== null}

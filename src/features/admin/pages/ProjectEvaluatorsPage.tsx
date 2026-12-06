@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { EmptyState, Button, LoadError, Spinner, notify } from '@/shared/ui';
+import { Alert, EmptyState, Button, LoadError, Spinner, notify } from '@/shared/ui';
 import type { ProjectEvaluators } from '../api/assignments.api';
 import { ReplaceEvaluatorDialog, type ReplaceTarget } from '../components/ReplaceEvaluatorDialog';
 import { Pill } from '../components/setup/RegistryParts';
@@ -73,7 +73,7 @@ export function ProjectEvaluatorsPage() {
                   <th scope="col">Curso</th>
                   <th scope="col">Avaliadores</th>
                   <th scope="col">Situação</th>
-                  <th scope="col">Ações</th>
+                  {editable && <th scope="col">Ações</th>}
                 </tr>
               </thead>
               <tbody>
@@ -113,19 +113,21 @@ export function ProjectEvaluatorsPage() {
                           <Pill tone="success">Completo</Pill>
                         )}
                       </td>
-                      <td>
-                        {editable && (project.missing > 0 || unavailable) && (
-                          <Button
-                            size="small"
-                            variant="secondary"
-                            loading={draw.isPending && draw.variables === project.project_id}
-                            aria-label={`Sortear novamente ${label(project)}`}
-                            onClick={() => void redraw(project)}
-                          >
-                            Sortear novamente
-                          </Button>
-                        )}
-                      </td>
+                      {editable && (
+                        <td>
+                          {(project.missing > 0 || unavailable) && (
+                            <Button
+                              size="small"
+                              variant="secondary"
+                              loading={draw.isPending && draw.variables === project.project_id}
+                              aria-label={`Sortear novamente ${label(project)}`}
+                              onClick={() => void redraw(project)}
+                            >
+                              Sortear novamente
+                            </Button>
+                          )}
+                        </td>
+                      )}
                     </tr>
                   );
                 })}
@@ -168,6 +170,11 @@ export function ProjectEvaluatorsPage() {
         ]}
         description="Professores sorteados para avaliar cada projeto. Troque um avaliador ou sorteie de novo para preencher vagas."
       />
+      {!editable && (
+        <Alert tone="info" title="Edição encerrada: somente consulta.">
+          Os avaliadores não podem mais ser trocados nem sorteados.
+        </Alert>
+      )}
       {content}
       <ReplaceEvaluatorDialog target={replacing} onClose={() => setReplacing(null)} />
     </div>

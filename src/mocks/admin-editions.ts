@@ -38,6 +38,7 @@ function initialState() {
   const e = SETUP_EDITION_ID;
   return {
     nextId: 3000,
+    tiebreakHistory: {} as Record<number, unknown[]>,
     editionSdgs: { [e]: [9] } as Record<number, number[]>,
     categories: [
       {
@@ -81,6 +82,13 @@ export function adminEditionHandlers({ setup, courses, deny }: Context) {
       ? `Encerre a edição publicada (${open.name ?? `Desafio X ${open.year}/${open.semester}`}) antes de publicar outra.`
       : null;
   };
+
+  const tiebreakOf = (editionId: number) => ({
+    criteria: ofEdition(setup().criteria, editionId)
+      .map(({ id, name, tiebreak_order }) => ({ id, name, tiebreak_order }))
+      .sort((a, b) => (a.tiebreak_order ?? 99) - (b.tiebreak_order ?? 99)),
+    history: state.tiebreakHistory[editionId] ?? [],
+  });
 
   return [
     http.get('*/api/sdgs', () => HttpResponse.json(SDG_CATALOG)),
@@ -130,6 +138,56 @@ export function adminEditionHandlers({ setup, courses, deny }: Context) {
         })),
       ];
       return HttpResponse.json(created, { status: 201 });
+    }),
+    http.get('*/api/admin/editions/:id/tiebreak', ({ params }) => {
+      const denied = deny();
+      if (denied) return denied;
+      if (!editionOf(params.id)) return notFound();
+      return HttpResponse.json(tiebreakOf(Number(params.id)));
+    }),
+    http.put('*/api/admin/editions/:id/tiebreak', async ({ params, request }) => {
+      const denied = deny();
+      if (denied) return denied;
+      const edition = editionOf(params.id);
+      if (!edition) return notFound();
+      if (edition.status === 'CLOSED') {
+        return apiError(409, 'edition_closed', 'A edição está encerrada e não pode ser alterada.');
+      }
+      const ids = ((await readJson(request)).criterion_ids as number[]) ?? [];
+      const mine = ofEdition(setup().criteria, edition.id);
+      if (new Set(ids).size !== ids.length || ids.some((id) => !mine.some((c) => c.id === id))) {
+        return apiError(400, 'validation_error', 'Dados inválidos.', {
+          criterion_ids: ['Critério repetido ou de outra edição.'],
+        });
+      }
+      const before = tiebreakOf(edition.id).criteria;
+      const refs = (list: typeof before) => list.filter((c) => c.tiebreak_order != null);
+      setup().criteria = setup().criteria.map((c) =>
+        c.edition_id === edition.id
+          ? { ...c, tiebreak_order: ids.includes(c.id) ? ids.indexOf(c.id) + 1 : null }
+          : c,
+      );
+      const after = tiebreakOf(edition.id).criteria;
+      const ref = ({ id, name }: { id: number; name: string }) => ({ id, name });
+      if (
+        refs(before)
+          .map((c) => c.id)
+          .join() !==
+        refs(after)
+          .map((c) => c.id)
+          .join()
+      ) {
+        state.tiebreakHistory[edition.id] = [
+          {
+            changed_by: { user_id: 1, name: 'Ana Admin' },
+            created_at: new Date().toISOString(),
+            previous: refs(before).map(ref),
+            current: refs(after).map(ref),
+          },
+          ...(state.tiebreakHistory[edition.id] ?? []),
+        ];
+      }
+      return HttpResponse.json({ ...tiebreakOf(edition.id), ranking_recalculated: false });
     }),
     http.get('*/api/admin/editions/:id', ({ params }) => {
       const edition = editionOf(params.id);
