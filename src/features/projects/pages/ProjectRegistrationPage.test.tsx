@@ -450,6 +450,14 @@ describe('ProjectRegistrationPage — depois da formação', () => {
     expect(calls).toEqual(['details']);
   });
 
+  it('mostra o prazo no horário de Brasília', async () => {
+    await setup({ until: '2099-05-20T02:30:00Z' });
+
+    expect(
+      screen.getByText('Os textos podem ser editados até 19/05/2099, às 23:30.'),
+    ).toBeInTheDocument();
+  });
+
   it('sem prazo de edição, trava tudo', async () => {
     const { form } = await setup({ until: null });
 
