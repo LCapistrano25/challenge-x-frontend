@@ -130,3 +130,20 @@
   color: var(--color-text-secondary);
   font-size: var(--font-size-small);
 }
+
+/*
+ * Celular (mesmo corte do cabeçalho): o sino não fica na borda da tela, então o painel se alinha
+ * à direita do cabeçalho e, sem `top`, continua logo abaixo do sino.
+ */
+@media (max-width: 48rem) {
+  .root {
+    position: static;
+  }
+
+  .panel {
+    top: auto;
+    right: var(--spacing-4);
+    width: min(24rem, calc(100vw - 2 * var(--spacing-4)));
+    margin-top: var(--spacing-2);
+  }
+}
