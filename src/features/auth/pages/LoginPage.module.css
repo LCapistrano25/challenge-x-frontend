@@ -1,7 +1,7 @@
 /*
- * Login em tema noite, na linguagem do painel público: texto de marca à esquerda e cartão de
- * vidro escuro à direita, sobre o fundo e a cena do AuthLayout. Em tela estreita vira uma
- * coluna, com o texto acima do cartão. Cores e brilhos vêm de tokens/immersive.css.
+ * Login em tema noite, na linguagem do painel público: texto de marca e cartão de vidro escuro
+ * empilhados à esquerda; a metade direita fica livre para o X da cena do AuthLayout. Em tela
+ * estreita vira uma coluna centralizada. Cores e brilhos vêm de tokens/immersive.css.
  */
 /* Também no .card: o retorno da Microsoft usa o cartão sem o .stage em volta. */
 .stage,
@@ -15,11 +15,17 @@
 
 .stage {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
-  align-items: center;
-  gap: clamp(2rem, 6vw, 5rem);
-  width: min(100%, 72rem);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  justify-items: start;
+  gap: 1.5rem 0;
+  width: min(100%, 80rem);
   color: var(--on-night);
+}
+
+/* A segunda coluna fica vazia de propósito: é onde o X aparece. */
+.stage > * {
+  grid-column: 1;
+  width: min(100%, 27rem);
 }
 
 /* ---- Texto de marca ---- */
@@ -56,7 +62,7 @@
   margin: 0;
   color: var(--on-night);
   font-family: var(--font-family-display);
-  font-size: clamp(2.25rem, 5.4vw, 4.25rem);
+  font-size: clamp(2.25rem, 4vw, 3.5rem);
   font-weight: var(--font-weight-bold);
   line-height: 1;
   letter-spacing: -0.045em;
@@ -349,12 +355,30 @@
   accent-color: var(--color-neon-blue);
 }
 
+/* Duas colunas em janela baixa: texto mais compacto para o formulário caber sem rolar. */
+@media (min-width: 56.0625rem) and (max-height: 52rem) {
+  .copy {
+    gap: 0.75rem;
+  }
+
+  .title {
+    font-size: 2.5rem;
+  }
+}
+
 /* ---- Tela estreita: uma coluna, texto acima do cartão ---- */
 @media (max-width: 56rem) {
   .stage {
     grid-template-columns: minmax(0, 1fr);
     width: min(100%, 30rem);
-    gap: 1.5rem;
+  }
+
+  .stage > * {
+    width: 100%;
+  }
+
+  .title {
+    font-size: clamp(2.25rem, 5.4vw, 4.25rem);
   }
 
   .lead {

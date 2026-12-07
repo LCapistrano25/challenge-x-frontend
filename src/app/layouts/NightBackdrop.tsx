@@ -25,14 +25,17 @@ export function NightBackdrop() {
   return (
     <div className={styles.backdrop} aria-hidden="true">
       <div className={styles.glow} />
-      <div className={styles.mark}>
-        <BrandMark size={320} />
+      {/* Metade livre do login: a cena e o X estático dividem a mesma caixa. */}
+      <div className={styles.art}>
+        <div className={styles.mark}>
+          <BrandMark size={320} />
+        </div>
+        {scene && (
+          <Suspense fallback={null}>
+            <ConstellationScene />
+          </Suspense>
+        )}
       </div>
-      {scene && (
-        <Suspense fallback={null}>
-          <ConstellationScene />
-        </Suspense>
-      )}
     </div>
   );
 }

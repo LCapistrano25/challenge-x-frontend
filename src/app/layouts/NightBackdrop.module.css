@@ -18,19 +18,30 @@
   filter: blur(20px);
 }
 
-/* O X estático fica à direita, atrás do cartão, onde a cena também o desenha. */
+/*
+ * Centrada na metade direita. A largura nunca passa da altura (a página tem ao menos 100vh):
+ * assim a cena não entra no modo "tela larga" dela, que empurraria o X para fora do centro.
+ */
+.art {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 75%;
+  width: min(50%, 100vh);
+  transform: translateX(-50%);
+}
+
 .mark {
   position: absolute;
-  inset: 0 0 0 46%;
+  inset: 0;
   display: grid;
   place-items: center;
   color: color-mix(in srgb, var(--color-neon-blue) 30%, transparent);
   transition: opacity 1s ease;
 }
 
-/* Maior que o cartão, como o X da cena: assim ele aparece em volta do vidro. */
 .mark svg {
-  width: min(36rem, 90%);
+  width: min(36rem, 80%);
   height: auto;
 }
 
@@ -41,9 +52,14 @@
 
 /* Coluna única: o X vai para o canto do alto, longe do texto e do formulário. */
 @media (max-width: 56rem) {
-  .glow,
-  .mark {
+  .glow {
     inset: 0;
+  }
+
+  .art {
+    left: 0;
+    width: 100%;
+    transform: none;
   }
 
   .mark {
@@ -53,6 +69,5 @@
 
   .mark svg {
     width: 9rem;
-    height: auto;
   }
 }
