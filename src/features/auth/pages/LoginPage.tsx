@@ -1,5 +1,6 @@
 import { useId, useState, type SyntheticEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { BRAND_X_PATH } from '@/features/public-panel';
 import { env } from '@/shared/config/env';
 import { redirectTo } from '@/shared/lib/redirect';
 import { Button, IconHelp, Input } from '@/shared/ui';
@@ -171,14 +172,17 @@ export function LoginPage({ adminOnly = false }: LoginPageProps) {
       {/* Texto de marca: à esquerda no desktop e acima do cartão no celular. */}
       <div className={styles.copy}>
         <Link to="/" className={styles.brand}>
-          Desafio X
+          Desafio <BrandSymbol className={styles.brandMark} />
         </Link>
-        <p className={styles.kicker}>Desafio X · UniCatólica</p>
+        <p className={styles.kicker}>
+          Desafio <BrandSymbol className={styles.kickerMark} /> · UniCatólica
+        </p>
         {adminOnly ? (
           <h1 className={styles.title}>Acesso administrativo</h1>
         ) : (
           <h1 className={styles.title}>
-            Bem-vindo ao <span className={styles.accent}>Desafio X</span>
+            Bem-vindo ao <span className={styles.accent}>Desafio</span>{' '}
+            <BrandSymbol className={styles.titleMark} />
           </h1>
         )}
         <p className={styles.lead}>
@@ -279,6 +283,19 @@ export function LoginPage({ adminOnly = false }: LoginPageProps) {
         </a>
       </section>
     </div>
+  );
+}
+
+/**
+ * Símbolo oficial da marca no lugar do "X" escrito. Desenhado com o path do logotipo em
+ * `currentColor`, para cada área escolher a cor que contrasta com o próprio fundo. O nome
+ * acessível continua "X", então leitores de tela e buscas por "Desafio X" não mudam.
+ */
+function BrandSymbol({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 32 32" role="img" aria-label="X" focusable="false">
+      <path d={BRAND_X_PATH} fill="currentColor" />
+    </svg>
   );
 }
 

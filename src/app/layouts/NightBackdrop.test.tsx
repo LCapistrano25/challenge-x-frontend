@@ -8,7 +8,9 @@ const webgl = vi.hoisted(() => ({ supported: true }));
 vi.mock('@/features/public-panel', () => ({
   BrandMark: () => <svg data-testid="x-estatico" />,
   supportsWebGL: () => webgl.supported,
-  ConstellationScene: () => <div data-testid="cena" />,
+  ConstellationScene: ({ entrance }: { entrance?: string }) => (
+    <div data-testid="cena" data-entrance={entrance} />
+  ),
 }));
 
 function mockMedia(matching: string[]) {
@@ -42,6 +44,13 @@ describe('NightBackdrop', () => {
     expect(screen.getByTestId('cena')).toBeInTheDocument();
   });
 
+  it('usa a entrada "bloom": as partículas nascem dentro do X, não numa nuvem do tamanho da caixa', async () => {
+    render(<NightBackdrop />);
+    await afterFirstPaint();
+
+    expect(screen.getByTestId('cena')).toHaveAttribute('data-entrance', 'bloom');
+  });
+
   it('não monta a cena sem WebGL', async () => {
     webgl.supported = false;
     render(<NightBackdrop />);
@@ -60,12 +69,12 @@ describe('NightBackdrop', () => {
     expect(screen.getByTestId('x-estatico')).toBeInTheDocument();
   });
 
-  it('não monta a cena em coluna única (celular e tablet)', async () => {
+  it('também monta a cena em coluna única (celular e tablet): a marca animada não some', async () => {
     mockMedia(['max-width']);
     render(<NightBackdrop />);
     await afterFirstPaint();
 
-    expect(screen.queryByTestId('cena')).not.toBeInTheDocument();
+    expect(screen.getByTestId('cena')).toBeInTheDocument();
   });
 
   it('é decorativo: fica escondido de leitores de tela', () => {
@@ -85,15 +94,13 @@ describe('NightBackdrop: bordas', () => {
     vi.useRealTimers();
   });
 
-  it('pergunta pelas duas condições de coluna única e só monta em viewport larga', async () => {
+  it('só consulta movimento reduzido, não a largura da tela', async () => {
     mockMedia([]);
     render(<NightBackdrop />);
     await afterFirstPaint();
 
     const asked = vi.mocked(window.matchMedia).mock.calls.map(([query]) => query);
-    expect(asked).toEqual(
-      expect.arrayContaining(['(prefers-reduced-motion: reduce)', '(max-width: 56rem)']),
-    );
+    expect(asked).toEqual(['(prefers-reduced-motion: reduce)']);
     expect(screen.getByTestId('cena')).toBeInTheDocument();
   });
 

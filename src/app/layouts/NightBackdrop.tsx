@@ -2,11 +2,14 @@ import { Suspense, useEffect, useState } from 'react';
 import { BrandMark, ConstellationScene, supportsWebGL } from '@/features/public-panel';
 import styles from './NightBackdrop.module.css';
 
-/** Coluna única (celular, tablet) e movimento reduzido ficam com o X estático: poupa bateria e dados e não cobre o texto. */
-const STATIC_ONLY = ['(prefers-reduced-motion: reduce)', '(max-width: 56rem)'];
+/**
+ * Só movimento reduzido fica com o X estático. Em coluna única a cena também roda, numa caixa
+ * pequena no alto (NightBackdrop.module.css), para a marca animada não sumir no celular.
+ */
+const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 
 function shouldRunScene() {
-  return supportsWebGL() && !STATIC_ONLY.some((query) => window.matchMedia?.(query).matches);
+  return supportsWebGL() && !window.matchMedia?.(REDUCED_MOTION).matches;
 }
 
 /**
@@ -32,7 +35,8 @@ export function NightBackdrop() {
         </div>
         {scene && (
           <Suspense fallback={null}>
-            <ConstellationScene />
+            {/* Bloom: as partículas nascem no centro do X e acendem aos poucos, sem revelar a caixa. */}
+            <ConstellationScene entrance="bloom" />
           </Suspense>
         )}
       </div>

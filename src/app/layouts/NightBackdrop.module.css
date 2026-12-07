@@ -52,25 +52,68 @@
   opacity: 0;
 }
 
-/* Coluna única: o X vai para o canto do alto, longe do texto e do formulário. */
-@media (max-width: 56rem) {
+/*
+ * Três colunas (LoginPage.module.css, mesmo ponto de quebra e mesmas medidas): cartão de 23rem
+ * no centro, 4rem entre colunas e as laterais dividindo o resto. A caixa do X fica centrada na
+ * coluna da direita, com teto de 28rem; a cena escala o X pela largura da caixa, então ele
+ * acompanha a coluna e nunca invade o cartão. Grade = min(100% - 3rem, 84rem) (3rem = respiro
+ * lateral do conteúdo).
+ */
+@media (min-width: 75rem) {
+  .backdrop {
+    --grid: min(100% - 3rem, 84rem);
+    --card: 23rem;
+    --gap: 4rem;
+    --side: calc((var(--grid) - var(--card) - 2 * var(--gap)) / 2);
+  }
+
   .glow {
-    inset: 0;
+    inset: 14% -4% 16% 60%;
   }
 
   .art {
-    left: 0;
-    width: 100%;
+    left: calc(50% + var(--card) / 2 + var(--gap) + var(--side) / 2);
+    width: min(var(--side), 28rem);
+    mask-image: linear-gradient(90deg, transparent, black 6%, black 94%, transparent);
+  }
+
+  .mark svg {
+    width: 72%;
+  }
+}
+
+/*
+ * Coluna única: o X (animado ou estático) vai para uma caixa quadrada no canto do alto, na
+ * altura do nome e do selo, acima do título e longe do formulário. Quadrada para a cena
+ * manter o X centrado nela.
+ */
+@media (max-width: 56rem) {
+  .glow {
+    inset: -10% -30% 55% 30%;
+  }
+
+  .art {
+    top: 0.5rem;
+    right: 0.5rem;
+    bottom: auto;
+    left: auto;
+    width: 7.5rem;
+    height: 7.5rem;
     transform: none;
     mask-image: none;
   }
 
-  .mark {
-    place-items: start end;
-    padding: 1rem 1rem 0 0;
+  .mark svg {
+    width: 80%;
   }
 
-  .mark svg {
-    width: 9rem;
+  /*
+   * Nesta caixa pequena as partículas (dimensionadas pela cena) ficam com menos de um pixel
+   * e somem no fundo: mais brilho e um halo azul devolvem o contraste sem mexer na cena,
+   * que é a mesma da página inicial.
+   */
+  .art canvas {
+    filter: brightness(2.2) saturate(1.3)
+      drop-shadow(0 0 6px color-mix(in srgb, var(--color-neon-blue) 60%, transparent));
   }
 }
