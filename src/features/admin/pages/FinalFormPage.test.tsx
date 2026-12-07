@@ -237,6 +237,25 @@ describe('FinalFormPage: layout', () => {
     expect(screen.getByLabelText('Pergunta 1 *')).toHaveValue('Dois');
   });
 
+  it('com 0 perguntas, Adicionar leva o foco ao enunciado da pergunta 1', async () => {
+    const user = userEvent.setup({ delay: null });
+    renderPage();
+    await user.click(await screen.findByRole('button', { name: 'Adicionar pergunta' }));
+    expect(screen.getByLabelText('Pergunta 1 *')).toHaveFocus();
+  });
+
+  it('Adicionar não muda de lugar quando Salvar aparece', async () => {
+    const user = userEvent.setup({ delay: null });
+    renderPage();
+    const add = await screen.findByRole('button', { name: 'Adicionar pergunta' });
+    const group = add.parentElement;
+    expect(group).not.toContainElement(screen.queryByRole('button', { name: 'Salvar formulário' }));
+    await user.type(screen.getByLabelText('Título'), 'x');
+    const save = screen.getByRole('button', { name: 'Salvar formulário' });
+    expect(group).not.toContainElement(save);
+    expect(add.parentElement).toBe(group);
+  });
+
   it('leva o foco ao enunciado ao abrir uma pergunta e ao adicionar', async () => {
     const user = userEvent.setup({ delay: null });
     serveForm([score('Um', '10.00'), score('Dois', '10.00')]);

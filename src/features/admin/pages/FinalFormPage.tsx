@@ -114,13 +114,13 @@ function Editor({
   const [confirming, setConfirming] = useState(false);
   // Só uma pergunta fica aberta por vez (`openIndex`, ao carregar a primeira).
   const promptRef = useRef<HTMLTextAreaElement>(null);
-  const focusPrompt = useRef(false);
+  // Cada pedido de abrir/adicionar soma 1, mesmo que o índice aberto não mude.
+  const [focusRequest, setFocusRequest] = useState(0);
   useEffect(() => {
-    if (focusPrompt.current) promptRef.current?.focus();
-    focusPrompt.current = false;
-  }, [openIndex]);
+    if (focusRequest > 0) promptRef.current?.focus();
+  }, [focusRequest]);
   const openAt = (index: number) => {
-    focusPrompt.current = true;
+    setFocusRequest((n) => n + 1);
     onOpen(index);
   };
   const [removing, setRemoving] = useState<number | null>(null);
@@ -199,20 +199,20 @@ function Editor({
         onSubmit={handleSubmit}
         noValidate
         title="Perguntas"
+        aside={
+          <Badge tone={published ? 'success' : 'warning'}>
+            {published ? 'Publicado' : 'Rascunho'}
+          </Badge>
+        }
         subtitle="Nota pede um valor até o máximo; conceito e texto são respostas escritas."
       >
         <div className={styles.fields}>
-          <div className={own.head}>
-            <TextField
-              label="Título"
-              value={draft.title}
-              disabled={closed}
-              onChange={(event) => setDraft({ ...draft, title: event.target.value })}
-            />
-            <Badge tone={published ? 'success' : 'warning'}>
-              {published ? 'Publicado' : 'Rascunho'}
-            </Badge>
-          </div>
+          <TextField
+            label="Título"
+            value={draft.title}
+            disabled={closed}
+            onChange={(event) => setDraft({ ...draft, title: event.target.value })}
+          />
           <dl className={own.summary} aria-label="Resumo do formulário" role="group">
             <div>
               <dt>Perguntas</dt>
@@ -308,24 +308,28 @@ function Editor({
               Tudo salvo
             </p>
           )}
-          <div className={styles.buttons}>
-            <Button type="button" variant="secondary" onClick={add} disabled={closed}>
-              Adicionar pergunta
-            </Button>
-            {dirty && (
-              <Button type="submit" loading={save.isPending} disabled={closed}>
-                Salvar formulário
+          <div className={own.bar}>
+            <div>
+              <Button type="button" variant="secondary" onClick={add} disabled={closed}>
+                Adicionar pergunta
               </Button>
-            )}
-            {!published && (
-              <Button
-                type="button"
-                onClick={() => setConfirming(true)}
-                disabled={closed || dirty || !form?.questions.length}
-              >
-                Publicar formulário
-              </Button>
-            )}
+            </div>
+            <div className={styles.buttons}>
+              {dirty && (
+                <Button type="submit" loading={save.isPending} disabled={closed}>
+                  Salvar formulário
+                </Button>
+              )}
+              {!published && (
+                <Button
+                  type="button"
+                  onClick={() => setConfirming(true)}
+                  disabled={closed || dirty || !form?.questions.length}
+                >
+                  Publicar formulário
+                </Button>
+              )}
+            </div>
           </div>
         </div>
       </SetupCard>

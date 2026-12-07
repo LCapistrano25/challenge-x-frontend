@@ -1,13 +1,9 @@
-.head {
+.bar {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
+  justify-content: space-between;
   gap: var(--spacing-3);
-}
-
-.head > :first-child {
-  flex: 1 1 14rem;
-  min-width: 0;
 }
 
 .summary {
