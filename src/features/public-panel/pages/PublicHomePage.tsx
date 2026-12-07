@@ -13,6 +13,7 @@ import {
   usePublicProjects,
 } from '@/features/public-panel';
 import { Alert, Button, EmptyState, Spinner, StageVideos } from '@/shared/ui';
+import { LandingPage } from '../landing/LandingPage';
 import styles from './PublicHomePage.module.css';
 
 const PROJECTS_ON_HOME = { page_size: 3 } as const;
@@ -61,7 +62,13 @@ function SectionState({
 const VISITOR_FAQ = { to: '/login', label: 'Entrar para tirar dúvidas' };
 const STUDENT_FAQ = { to: '/academico/duvidas', label: 'Perguntas frequentes' };
 
+/** Visitante vê a landing institucional; quem está logado continua com a home dentro do próprio layout. */
 export function PublicHomePage() {
+  const { user } = useAuth();
+  return user ? <SignedInHome /> : <LandingPage />;
+}
+
+function SignedInHome() {
   const { user } = useAuth();
   const currentEdition = useCurrentEdition();
   const projects = usePublicProjects(PROJECTS_ON_HOME);

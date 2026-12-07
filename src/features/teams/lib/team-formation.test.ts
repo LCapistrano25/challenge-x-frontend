@@ -85,14 +85,11 @@ it('descreve vagas e liderança como no Figma', () => {
   expect(describeVacancies({ member_count: 6, available_slots: 0 })).toBe(
     '6 de 6 integrantes · Equipe completa',
   );
+  // Os cursos da equipe têm linha própria: o rótulo só fala da liderança.
   expect(
-    describeLeadership({
-      courses: [
-        { id: 2, name: 'Agronomia' },
-        { id: 1, name: 'Engenharia de Software' },
-      ],
-    }),
-  ).toBe('Liderança · Agronomia · Engenharia de Software');
+    describeLeadership({ leader: { name: 'Marina', course: { id: 2, name: 'Agronomia' } } }),
+  ).toBe('Liderança · Agronomia');
+  expect(describeLeadership({ leader: null })).toBe('Liderança');
 });
 
 describe('getFormationWindow', () => {

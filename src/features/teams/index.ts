@@ -59,6 +59,7 @@ export type {
   TeamCreate,
   TeamListing,
   TeamMember,
+  TeamProjectSummary,
   TeamRef,
 } from './types';
 export type { DeliverableStatus } from './types';

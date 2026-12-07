@@ -86,10 +86,16 @@ describe('AcademicHomePage', () => {
     expect(screen.queryByText('Baixar edital em PDF')).not.toBeInTheDocument();
   });
 
-  it('mostra 3 projetos recentes', async () => {
+  it('mostra os projetos recentes em carrossel, com o atalho para a vitrine', async () => {
     renderPage();
     const carousel = await screen.findByRole('list', { name: 'Projetos da edição' });
-    expect(within(carousel).getAllByRole('listitem')).toHaveLength(3);
+    const count = within(carousel).getAllByRole('article').length;
+    expect(count).toBeGreaterThan(0);
+    expect(count).toBeLessThanOrEqual(8);
+    expect(within(carousel).getByRole('link', { name: /Ver mais projetos/ })).toHaveAttribute(
+      'href',
+      '/projetos',
+    );
   });
 
   it('sem equipe: indicadores, primeiros passos, convites e caminho (Figma 551:11696)', async () => {

@@ -53,17 +53,6 @@
   color: var(--color-text-primary);
 }
 
-.category {
-  display: grid;
-  gap: var(--spacing-4);
-}
-
-.categoryTitle {
-  margin: 0;
-  color: var(--color-text-primary);
-  font-weight: var(--font-weight-bold);
-}
-
 .editionStatus {
   display: inline-flex;
   align-items: center;
@@ -231,132 +220,17 @@
   font-size: var(--font-size-small);
 }
 
-/* --- Pódio de vencedores --- */
-.podium {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: start;
-  gap: var(--spacing-4);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.winner {
+/* --- Pódio (um por edição, ou um por categoria) --- */
+.category {
   display: grid;
   gap: var(--spacing-3);
-  height: 100%;
-  padding: var(--spacing-5);
-  border: 1px solid var(--color-border);
-  border-top: 4px solid var(--medal, var(--color-primary));
-  border-radius: var(--radius-xl);
-  background: var(--color-bg-secondary);
-  box-shadow: var(--shadow-card);
-  box-sizing: border-box;
 }
 
-/* Destaque do 1º lugar (ouro), prata e bronze — cores próprias de medalha. */
-.place1 {
-  --medal: #e0a800;
-  --medal-soft: #fdf3d6;
-}
-.place2 {
-  --medal: #9aa0a6;
-  --medal-soft: #eef0f2;
-}
-.place3 {
-  --medal: #c0792e;
-  --medal-soft: #f8ebdd;
-}
-
-/* O campeão sobe um pouco e ganha um anel dourado (efeito de pódio no desktop). */
-@media (min-width: 64.0625rem) {
-  .place1 .winner {
-    transform: translateY(-10px);
-    border: 1px solid var(--medal);
-    border-top: 4px solid var(--medal);
-    box-shadow: 0 14px 30px color-mix(in srgb, var(--medal) 28%, transparent);
-  }
-}
-
-.medalRow {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-3);
-}
-
-.medal {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  border-radius: var(--radius-full);
-  background: var(--medal-soft, var(--color-primary-soft));
-  color: var(--medal, var(--color-primary));
-  font-size: var(--font-size-body);
-  font-weight: var(--font-weight-bold);
-}
-
-.award {
-  color: var(--medal, var(--color-primary));
-  font-weight: var(--font-weight-bold);
-}
-
-.winnerTitle {
-  margin: 0;
-  font-size: var(--font-size-h3);
-  font-weight: var(--font-weight-bold);
-  color: var(--color-text-primary);
-  line-height: 1.3;
-}
-
-.winnerMeta {
+.categoryTitle {
   margin: 0;
   color: var(--color-text-secondary);
   font-size: var(--font-size-small);
-}
-
-.winnerSummary {
-  display: -webkit-box;
-  overflow: hidden;
-  margin: 0;
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-small);
-  line-height: 1.5;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
-}
-
-.winnerFooter {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--spacing-2);
-  margin-top: auto;
-  padding-top: var(--spacing-2);
-}
-
-.editionTag {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 10px;
-  border-radius: var(--radius-full);
-  background: var(--color-bg-50);
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-caption);
   font-weight: var(--font-weight-semibold);
-}
-
-.winnerLink {
-  flex: 0 0 auto;
-}
-
-.editionPicker {
-  width: 20rem;
-  max-width: 100%;
-  margin-bottom: var(--spacing-4);
 }
 
 /* --- Projetos antigos --- */
@@ -367,29 +241,7 @@
   gap: var(--spacing-3);
 }
 
-.grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--spacing-4);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.grid > li {
-  display: flex;
-  min-width: 0;
-}
-
-.grid > li > * {
-  flex: 1 1 auto;
-}
-
 @media (max-width: 64rem) {
-  .podium,
-  .grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .filters {
     grid-template-columns: 1fr 1fr;
   }
@@ -399,8 +251,6 @@
   .page {
     padding: var(--spacing-4) var(--spacing-4) var(--spacing-6);
   }
-  .podium,
-  .grid,
   .filters {
     grid-template-columns: 1fr;
   }

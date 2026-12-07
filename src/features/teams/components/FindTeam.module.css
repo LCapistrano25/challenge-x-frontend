@@ -78,6 +78,32 @@
   font-size: var(--font-size-caption);
 }
 
+/* Cursos na equipe e cursos procurados: rótulo e lista, com quebra para textos longos. */
+.courseLines {
+  display: grid;
+  gap: var(--spacing-1);
+  margin: 0;
+}
+
+.courseLine {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-1) var(--spacing-2);
+  min-width: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+}
+
+.courseLine dt {
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
+.courseLine dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 /* --- Campos (Figma: "Entrada" 48px, padding 16px, radius 8px, Inter 16px) --- */
 .form {
   display: flex;
@@ -332,4 +358,15 @@
 /* Atalhos da Home (#criar-equipe, #equipes-com-vagas): param abaixo do cabeçalho fixo. */
 .anchor {
   scroll-margin-top: 7rem;
+}
+
+/* Tema imersivo: contorno lilás e brilho neon (tokens em styles/tokens/immersive.css). */
+.card {
+  border-color: var(--color-card-border);
+  box-shadow: var(--glow-card-rest);
+  transition: box-shadow 200ms ease;
+}
+
+.card:hover {
+  box-shadow: var(--glow-card);
 }

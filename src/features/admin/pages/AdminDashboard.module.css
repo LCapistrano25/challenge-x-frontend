@@ -264,3 +264,16 @@
     flex: 1 1 auto;
   }
 }
+
+/* Tema imersivo: contorno lilás e brilho neon (tokens em styles/tokens/immersive.css). */
+.metric,
+.card {
+  border-color: var(--color-card-border);
+  box-shadow: var(--glow-card-rest);
+  transition: box-shadow 200ms ease;
+}
+
+.metric:hover,
+.card:hover {
+  box-shadow: var(--glow-card);
+}

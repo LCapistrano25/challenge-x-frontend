@@ -28,6 +28,7 @@ function lazyPage<M extends Record<string, unknown>>(load: () => Promise<M>, nam
   return async () => ({ Component: (await load())[name] as ComponentType });
 }
 
+const auth = () => import('@/features/auth');
 const projects = () => import('@/features/projects');
 const teams = () => import('@/features/teams');
 const deliveries = () => import('@/features/deliveries');
@@ -38,7 +39,8 @@ const publicPanel = () => import('@/features/public-panel');
 
 /** Telas de acesso: moldura própria, sem sidebar. */
 const authRoutes: RouteObject = {
-  element: <AuthLayout variant="photo" />, // antes: <AuthLayout />
+  // Login imersivo: sem barra superior; marca e ajuda ficam dentro da própria tela.
+  element: <AuthLayout variant="photo" showHeader={false} />,
   children: [
     { path: '/login', element: <LoginPage /> },
     { path: '/admin/login', element: <LoginPage adminOnly /> },
@@ -113,6 +115,7 @@ const roleRoutes: RouteObject[] = [
               { path: '/academico/notas', lazy: lazyPage(evaluations, 'StudentScoresPage') },
             ],
           },
+          { path: '/academico/perfil', lazy: lazyPage(auth, 'ProfilePage') },
           { path: '/academico/duvidas', lazy: lazyPage(support, 'HelpCenterPage') },
         ],
       },

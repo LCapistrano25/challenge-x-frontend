@@ -54,24 +54,90 @@
   font-size: var(--font-size-caption);
 }
 
-/* ---- Variante com foto de fundo (primeiro acesso) ----
-   public/images/auth-bg.webp, 1920 × 1280 (paisagem, como a original) e ~180 KB: a foto original (12 MB) atrasava o login.
-   Enquanto ela carrega, aparece o gradiente de baixo. */
-.photo .content {
-  /* O rodapé sobe 3,5rem sobre o conteúdo: sem essa folga, ele cobria o fim do cartão em janelas baixas. */
-  padding-bottom: calc(var(--spacing-6) + 3.5rem);
+/* ---- Variante de destaque (login e primeiro acesso) ----
+   Substitui a foto por uma composição só em CSS, nas cores da marca: luz azul
+   atrás do cartão (combina com o filete de luz do login), dois halos nas
+   pontas e uma grade de pontos que some nas bordas. Não baixa imagem. */
+.photo {
+  position: relative;
+  isolation: isolate;
   background:
-    linear-gradient(rgb(255 255 255 / 0.12), rgb(255 255 255 / 0.12)),
-    url('/images/auth-bg.webp') center / cover no-repeat,
-    linear-gradient(135deg, var(--color-primary-soft), var(--color-bg-primary));
+    radial-gradient(
+      40rem 24rem at 50% 30%,
+      color-mix(in srgb, var(--color-primary) 22%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      36rem 28rem at 0% 0%,
+      color-mix(in srgb, var(--color-primary) 16%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      40rem 30rem at 100% 100%,
+      color-mix(in srgb, var(--color-nav-active) 20%, transparent),
+      transparent 70%
+    ),
+    linear-gradient(180deg, var(--color-bg-primary), var(--color-primary-soft));
+}
+
+/* Grade de pontos: textura discreta, mais visível no centro. */
+.photo::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--color-primary) 32%, transparent) 1px,
+    transparent 1.5px
+  );
+  background-size: 1.5rem 1.5rem;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 45%, black 20%, transparent 80%);
+  pointer-events: none;
+}
+
+/*
+ * Login imersivo: no lugar das bolinhas, o símbolo oficial em padrão alternado.
+ * O desenho é o mesmo de public/logo.svg (path e cor originais, só reduzido a
+ * 14px) embutido num tile SVG de 64px: sem requisição extra nem imagem pesada.
+ * Opacidade baixa e a mesma máscara radial: textura de fundo, nunca conteúdo.
+ * É estático, então não há o que reduzir com prefers-reduced-motion.
+ */
+.photo.immersive::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cg fill='%230F64CA'%3E%3Cpath transform='translate(9 9) scale(0.4375)' d='M14.7402 27.4015H2.80315C4.81928 26.8017 7.04763 27.835 16.0945 14.8976L8.31496 5.22827H14.7402L19.7795 11.559L25.4173 5.22827H30.8976L22.6457 14.8976L30.8976 27.4015H25.4173L19.7795 18.2991L14.7402 27.4015Z'/%3E%3Cpath transform='translate(41 41) scale(0.4375)' d='M14.7402 27.4015H2.80315C4.81928 26.8017 7.04763 27.835 16.0945 14.8976L8.31496 5.22827H14.7402L19.7795 11.559L25.4173 5.22827H30.8976L22.6457 14.8976L30.8976 27.4015H25.4173L19.7795 18.2991L14.7402 27.4015Z'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 4rem 4rem;
+  opacity: 0.14;
+  /* Máscara mais aberta que a das bolinhas: o padrão aparece nas margens, ao redor da moldura. */
+  mask-image: radial-gradient(ellipse 95% 85% at 50% 45%, black 35%, transparent 95%);
+}
+
+.photo .header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  border-bottom-color: color-mix(in srgb, var(--color-border) 70%, transparent);
+  background: color-mix(in srgb, var(--color-bg-secondary) 78%, transparent);
+  backdrop-filter: blur(12px);
 }
 
 .photo .footer {
-  background: linear-gradient(transparent, rgb(255 255 255 / 0.85));
-  color: var(--color-text-primary);
-  margin-top: -3.5rem;
-  padding-top: 2rem;
-  position: relative;
+  border-top: 1px solid color-mix(in srgb, var(--color-border) 60%, transparent);
+}
+
+/* ---- Sem barra superior (login imersivo) ----
+   A moldura do login ocupa a altura útil da janela; o rodapé vira uma linha discreta. */
+.immersive .content {
+  padding: var(--spacing-8) var(--spacing-6);
+}
+
+@media (max-width: 30rem) {
+  .immersive .content {
+    padding: var(--spacing-4) var(--spacing-3);
+  }
+}
+
+.immersive .footer {
+  padding-block: var(--spacing-3);
+  border-top: 0;
 }
 
 @media (max-width: 48rem) {

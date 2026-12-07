@@ -14,6 +14,7 @@ import {
 } from '../lib/no-team-home';
 import { formatDate, formatDayMonth } from '../lib/team-formation';
 import type { Invitation, JoinRequest } from '../types';
+import { ProjectPreviewDialog } from './ProjectPreviewDialog';
 import { IconChatOutline, IconEventBusy, IconUserCircleFilled } from './icons';
 import { StatCard } from './TeamStatusCards';
 import { TeamTag } from './TeamTag';
@@ -195,6 +196,10 @@ export function InvitationsCard({
             </p>
             <p className={styles.caption}>{describeSentRequest(sentRequest)}</p>
           </div>
+          <ProjectPreviewDialog
+            teamName={sentRequest.team.name}
+            project={sentRequest.team.project}
+          />
         </div>
       )}
     </section>

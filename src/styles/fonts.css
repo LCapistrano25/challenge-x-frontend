@@ -1,3 +1,6 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700;800&display=swap');
 :root {
   --font-family-primary: 'Inter', sans-serif;
+  /* Fonte da palavra "Desafio" na marca; carregada só pelas telas que a usam. */
+  --font-family-brand: 'Sora Variable', var(--font-family-primary);
 }

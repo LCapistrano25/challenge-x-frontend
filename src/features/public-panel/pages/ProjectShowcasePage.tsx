@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/features/auth';
 import { usePageHeader } from '@/shared/lib/page-header';
@@ -6,6 +6,10 @@ import { Alert, Button, EmptyState, Select, Spinner, TextField } from '@/shared/
 import { ProjectCard } from '../components/ProjectCard';
 import { editionLabel } from '../lib/edition';
 import { useCurrentEdition, useCourses, usePublicProjects } from '../hooks/usePublicPanel';
+import { PublicPageHero } from '../landing/PublicPageHero';
+import { projectCardLayout } from '../components/project-card-layout';
+import { usePublicSite } from '@/shared/lib/public-site';
+import site from '../landing/Landing.module.css';
 import styles from './ProjectShowcase.module.css';
 
 // Múltiplo de 3, 2 e 1 colunas: a grade não deixa buraco.
@@ -15,6 +19,7 @@ export function ProjectShowcasePage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const { user } = useAuth();
+  const publicSite = usePublicSite();
 
   const query = searchParams.get('search') ?? '';
   const course = searchParams.get('course_id') ?? '';
@@ -51,6 +56,22 @@ export function ProjectShowcasePage() {
 
   usePageHeader('Vitrine de Projetos', subtitle);
 
+  // Visitante: faixa de abertura da landing + conteúdo centralizado; logado: moldura do perfil.
+  const frame = (content: ReactNode) =>
+    publicSite ? (
+      <>
+        <PublicPageHero
+          wide
+          eyebrow={edition?.edition ? `Edição ${editionLabel(edition.edition)}` : 'Desafio X'}
+          title="Vitrine de Projetos"
+          lead="Conheça as soluções que as equipes de acadêmicos estão desenvolvendo a partir dos desafios ligados às ODS."
+        />
+        <div className={`${styles.page} ${styles.wide} ${site.pageBody}`}>{content}</div>
+      </>
+    ) : (
+      <div className={`page-flush ${styles.page}`}>{content}</div>
+    );
+
   function updateFilters(updates: Record<string, string>, replace = false) {
     const next = new URLSearchParams(searchParams);
 
@@ -75,34 +96,28 @@ export function ProjectShowcasePage() {
   }
 
   if (isLoading) {
-    return (
-      <div className={`page-flush ${styles.page}`}>
-        <Spinner label="Carregando os projetos..." />
-      </div>
-    );
+    return frame(<Spinner label="Carregando os projetos..." />);
   }
 
   if (isError) {
-    return (
-      <div className={`page-flush ${styles.page}`}>
-        <Alert
-          tone="danger"
-          title="Não foi possível carregar os projetos"
-          action={
-            <Button size="small" variant="secondary" onClick={() => void refetch()}>
-              Tentar novamente
-            </Button>
-          }
-        >
-          Verifique sua conexão e tente novamente.
-        </Alert>
-      </div>
+    return frame(
+      <Alert
+        tone="danger"
+        title="Não foi possível carregar os projetos"
+        action={
+          <Button size="small" variant="secondary" onClick={() => void refetch()}>
+            Tentar novamente
+          </Button>
+        }
+      >
+        Verifique sua conexão e tente novamente.
+      </Alert>,
     );
   }
 
-  return (
-    <div className={`page-flush ${styles.page}`}>
-      {showTitle && (
+  return frame(
+    <>
+      {showTitle && !publicSite && (
         <header>
           <h1 className={styles.title}>Vitrine de Projetos</h1>
           <p className={styles.subtitle}>{subtitle}</p>
@@ -204,15 +219,15 @@ export function ProjectShowcasePage() {
 
       {projects.length > 0 ? (
         <>
-          <ul className={styles.grid} aria-busy={isPlaceholderData}>
-            {projects.map((project) => (
-              <li key={project.id}>
-                <ProjectCard
-                  project={project}
-                  href={`/projetos/${project.id}?${searchParams.toString()}`}
-                />
-              </li>
-            ))}
+          <ul className={projectCardLayout.grid} aria-busy={isPlaceholderData}>
+            {projects.map((project) => {
+              const href = `/projetos/${project.id}?${searchParams.toString()}`;
+              return (
+                <li key={project.id}>
+                  <ProjectCard project={project} href={href} />
+                </li>
+              );
+            })}
           </ul>
 
           {pageCount > 1 && (
@@ -246,6 +261,6 @@ export function ProjectShowcasePage() {
           }
         />
       )}
-    </div>
+    </>,
   );
 }

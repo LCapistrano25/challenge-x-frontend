@@ -57,6 +57,7 @@ export function buildProjectTeam(): Team {
     disqualified_at: null,
     disqualified_by: null,
     disqualified_by_name: null,
+    wanted_courses: [],
     members: [
       member(PROJECT_LEADER_MEMBER_ID, 'Ana Maria', ES, 'LEADER'),
       member(PROJECT_MEMBER_ID, 'João Silva', ES),

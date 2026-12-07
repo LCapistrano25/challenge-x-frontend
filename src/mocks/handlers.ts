@@ -160,6 +160,18 @@ const sessionBody = (user: MockUser) => ({
   terms_pending: user.termsPending === true,
 });
 
+/** Texto "Sobre mim" do aluno simulado (volta a vazio em resetMockSession). */
+let myAbout = '';
+
+const myProfile = () => ({
+  name: session?.name ?? 'Ana Silva',
+  email: session?.email ?? 'academico@exemplo.com',
+  registration_number: '20261234',
+  course: { id: 1, name: 'Engenharia de Software' },
+  term: 3,
+  about: myAbout,
+});
+
 const termsVersionError = () =>
   validationError({
     accepted_terms_version: ['Os termos mudaram. Recarregue a página e aceite a versão atual.'],
@@ -782,6 +794,16 @@ export const handlers = [
   }),
   // Avaliador externo: finalistas e avaliação final.
   ...buildFinalistsMock(() => session?.role === 'EXTERNAL_EVALUATOR'),
+  http.get('*/api/me/profile', () => HttpResponse.json(myProfile())),
+  http.patch('*/api/me/profile', async ({ request }) => {
+    const body = (await request.json()) as { about?: unknown };
+    const keys = Object.keys(body);
+    if (typeof body.about !== 'string' || keys.length !== 1 || body.about.length > 500) {
+      return validationError({ about: ['Texto inválido.'] });
+    }
+    myAbout = body.about.trim();
+    return HttpResponse.json(myProfile());
+  }),
   http.get('*/api/me/dashboard', () => {
     const dashboard = buildStudentDashboard();
     const viewer = currentViewer();
@@ -871,6 +893,7 @@ export const handlers = [
       disqualified_at: null,
       disqualified_by: null,
       disqualified_by_name: null,
+      wanted_courses: [],
       members: [
         {
           id: nextId++,
@@ -909,7 +932,7 @@ export const handlers = [
     }
     const joinRequest: JoinRequest = {
       id: nextId++,
-      team: { id: team.id, name: team.name, code: team.code },
+      team: { id: team.id, name: team.name, code: team.code, project: team.project },
       student: { ...STUDENT_WITHOUT_TEAM, name: session?.name ?? STUDENT_WITHOUT_TEAM.name },
       status: 'PENDING',
       message: message,
@@ -956,6 +979,7 @@ export const handlers = [
         disqualified_at: null,
         disqualified_by: null,
         disqualified_by_name: null,
+        wanted_courses: team.wanted_courses,
         members: [
           {
             id: nextId++,
@@ -997,7 +1021,7 @@ export const handlers = [
     const found = viewerTeam(params.teamId);
     return 'error' in found ? found.error : HttpResponse.json(found.team);
   }),
-  // PROPOSTA (ainda não está no openapi): o líder edita nome e apresentação.
+  // O líder edita o nome e os cursos procurados (wanted_course_ids omitido mantém).
   http.patch('*/api/teams/:teamId', async ({ params, request }) => {
     const found = viewerTeam(params.teamId, { leader: true });
     if ('error' in found) return found.error;
@@ -1018,9 +1042,19 @@ export const handlers = [
     if (mockTeams.some((team) => normalize(team.name) === normalize(name))) {
       return apiError(409, 'team_name_taken', 'Já existe equipe com este nome na edição.');
     }
+    const wantedIds = body.wanted_course_ids;
+    const wanted = wantedIds
+      ? [...new Set(wantedIds)].map((id) => courses.find((course) => course.id === id))
+      : null;
+    if (wanted?.includes(undefined)) {
+      return validationError({ wanted_course_ids: ['Curso inexistente.'] });
+    }
     const team = saveTeam({
       ...found.team,
       name,
+      wanted_courses: wanted
+        ? wanted.map((course) => ({ id: course!.id, name: course!.name }))
+        : found.team.wanted_courses,
     });
     return HttpResponse.json(team);
   }),
@@ -2121,6 +2155,7 @@ export const handlers = [
 /** Usado nos testes para isolar a sessão simulada entre os casos. */
 export function resetMockSession() {
   session = null;
+  myAbout = '';
   resetTeacherMock();
   resetFinalists();
   resetFinalPhaseMock();

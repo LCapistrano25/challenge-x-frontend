@@ -264,6 +264,15 @@
   font-size: var(--font-size-caption);
 }
 
+/* Apresentação do aluno: várias linhas e palavras longas ficam dentro do cartão. */
+.about {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
 /* Faixa cinza "2 vagas disponíveis" (radius 8, padding 16, Inter 14). */
 .slots {
   display: flex;
@@ -412,6 +421,17 @@
   gap: var(--spacing-4);
 }
 
+/* Cursos procurados no diálogo "Editar informações". */
+.courses {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
 /* --- Rodapé --- */
 .footer {
   display: flex;
@@ -489,4 +509,15 @@
   .member > .action {
     margin-left: auto;
   }
+}
+
+/* Tema imersivo: contorno lilás e brilho neon (tokens em styles/tokens/immersive.css). */
+.card {
+  border-color: var(--color-card-border);
+  box-shadow: var(--glow-card-rest);
+  transition: box-shadow 200ms ease;
+}
+
+.card:hover {
+  box-shadow: var(--glow-card);
 }

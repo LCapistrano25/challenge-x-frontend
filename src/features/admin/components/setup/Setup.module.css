@@ -430,3 +430,21 @@ fieldset.fields {
     display: none;
   }
 }
+
+/* Tema imersivo: contorno lilás e brilho neon (tokens em styles/tokens/immersive.css). */
+.card {
+  border-color: var(--color-card-border);
+  box-shadow: var(--glow-card-rest);
+  transition: box-shadow 200ms ease;
+}
+
+.card:hover {
+  box-shadow: var(--glow-card);
+}
+
+/* Ações da linha da tabela como botões lado a lado. */
+.rowActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+}

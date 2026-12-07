@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import {
   Alert,
   Button,
@@ -154,13 +153,14 @@ export function EvaluatorsPage() {
                         <td>{item.evaluator.email}</td>
                         <td>{item.course?.name ?? 'Todos os cursos'}</td>
                         <td>
-                          <Link
-                            className={styles.link}
+                          <ButtonLink
                             to={`${EVALUATORS_PATH}/${item.id}`}
+                            variant="secondary"
+                            size="small"
                             aria-label={`Gerenciar ${item.evaluator.name}`}
                           >
                             Gerenciar
-                          </Link>
+                          </ButtonLink>
                         </td>
                       </tr>
                     ))}

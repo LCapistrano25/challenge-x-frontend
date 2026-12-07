@@ -53,6 +53,7 @@ export function MyTeamMembersCard({
                 <div className={styles.personText}>
                   <span className={styles.personName}>{name}</span>
                   <span className={styles.personMeta}>{member.student.course.name}</span>
+                  {member.student.about && <p className={styles.about}>{member.student.about}</p>}
                 </div>
               </div>
               <TeamTag tone={leader ? 'primary' : 'neutral'}>

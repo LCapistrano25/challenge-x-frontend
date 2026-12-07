@@ -129,7 +129,7 @@ export function CatalogSection<T extends CatalogItem>({
                         </Button>
                         <Button
                           size="small"
-                          variant="ghost"
+                          variant="danger"
                           onClick={() => {
                             removal.reset();
                             setRemoving(item);

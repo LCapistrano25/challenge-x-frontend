@@ -1,6 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { routes } from '@/app/router/routes';
@@ -29,26 +28,56 @@ describe('home pública', () => {
     expect(screen.getByRole('main')).toHaveAttribute('id', 'conteudo');
   });
 
-  it('usa o destaque da edição como título da página e diz para onde leva a lista', async () => {
+  it('apresenta a competição com o título do hero e leva aos projetos', async () => {
     renderHome();
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Desafio X' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Ver todos os projetos' })).toHaveAttribute(
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Ideias que viram soluções para o mundo real.',
+      }),
+    ).toBeInTheDocument();
+    for (const link of screen.getAllByRole('link', { name: /Explorar projetos/ })) {
+      expect(link).toHaveAttribute('href', '/projetos');
+    }
+    expect(screen.getByRole('link', { name: /Ver todos os projetos/ })).toHaveAttribute(
       'href',
       '/projetos',
     );
   });
 
-  it('mostra a etapa atual junto do destaque e abre o cronograma no celular', async () => {
-    const open = buildCurrentEdition().stages.find((s) => s.phase_status === 'OPEN')!;
+  it('tem navegação institucional sem menus de usuário, com Entrar no login existente', async () => {
+    renderHome();
+
+    const nav = await screen.findByRole('navigation', { name: 'Navegação principal' });
+    expect(
+      within(nav)
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    ).toEqual([
+      'Início',
+      'Sobre o Desafio X',
+      'Como funciona',
+      'Projetos',
+      'Acervo',
+      'Regulamento',
+    ]);
+    for (const login of screen.getAllByRole('link', { name: 'Entrar' })) {
+      expect(login).toHaveAttribute('href', '/login');
+    }
+    // Visitante não vê a barra lateral nem menus de usuário.
+    expect(screen.queryByRole('navigation', { name: /lateral/i })).not.toBeInTheDocument();
+  });
+
+  it('mostra a etapa atual e o cronograma vindos da edição', async () => {
+    const edition = buildCurrentEdition();
+    const open = edition.stages.find((s) => s.phase_status === 'OPEN')!;
     renderHome();
 
     const current = await screen.findByRole('group', { name: 'Etapa atual' });
     expect(current).toHaveTextContent(open.name);
-    const toggle = screen.getByRole('button', { name: 'Ver cronograma completo' });
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    await userEvent.click(toggle);
-    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    const stages = screen.getByRole('list', { name: 'Etapas da edição' });
+    expect(within(stages).getAllByRole('listitem')).toHaveLength(edition.stages.length);
   });
 
   it('mostra no cronograma os vídeos de cada etapa, só com links http e https', async () => {
@@ -76,19 +105,31 @@ describe('home pública', () => {
     expect(screen.queryByText('Link perigoso')).not.toBeInTheDocument();
   });
 
-  it('destaca três projetos em grade', async () => {
+  it('destaca três projetos com link para o detalhe público', async () => {
     renderHome();
 
     const list = await screen.findByRole('list', { name: 'Projetos da edição' });
-    expect(within(list).getAllByRole('listitem')).toHaveLength(3);
+    // Carrossel: até 8 projetos e, no fim, o atalho para a vitrine.
+    const cards = within(list).getAllByRole('article');
+    expect(cards.length).toBeGreaterThan(0);
+    expect(cards.length).toBeLessThanOrEqual(8);
+    expect(list.children).toHaveLength(cards.length + 1);
+    expect(within(list).getByRole('link', { name: /Ver mais projetos/ })).toHaveAttribute(
+      'href',
+      '/projetos',
+    );
+    expect(within(list).getAllByRole('link')[0]).toHaveAttribute(
+      'href',
+      expect.stringMatching(/^\/projetos\/\d+$/),
+    );
   });
 
-  it('avisa o visitante de que as dúvidas pedem login', async () => {
+  it('oferece o edital em PDF sem exigir login', async () => {
     renderHome();
 
-    expect(await screen.findByRole('link', { name: 'Entrar para tirar dúvidas' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: /Baixar edital/ })).toHaveAttribute(
       'href',
-      '/login',
+      buildCurrentEdition().regulation_url,
     );
   });
 

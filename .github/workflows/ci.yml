@@ -79,6 +79,31 @@ jobs:
       - run: npm ci
       - run: npm audit --omit=dev --audit-level=high
 
+  sonar:
+    name: SonarCloud
+    runs-on: ubuntu-latest
+    needs: [quality, test]
+    timeout-minutes: 15
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      # Sem o segredo (PR de fork, repositório ainda sem token) o job passa sem escanear.
+      - name: Cobertura
+        if: env.SONAR_TOKEN != ''
+        run: |
+          npm ci
+          npm run test:coverage
+      - name: SonarQube Scan
+        if: env.SONAR_TOKEN != ''
+        uses: SonarSource/sonarqube-scan-action@v6
+
   deploy:
     name: Deploy na homologação
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'

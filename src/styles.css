@@ -808,3 +808,86 @@
     display: flex;
   }
 }
+
+/* =====================================================================
+   Tema imersivo (áreas logadas): faixa escura com partículas, sidebar
+   profunda com item ativo neon e botão principal em degradê.
+   O avaliador externo mantém a moldura própria (.app-shell--brand).
+   ===================================================================== */
+.sidebar,
+.bottom-nav {
+  background: var(--color-shell-deep);
+}
+
+.sidebar__link.active {
+  background: var(--gradient-neon-soft);
+  box-shadow:
+    inset 2px 0 0 #8f7bff,
+    var(--glow-neon);
+}
+
+.bottom-nav__link.active .bottom-nav__icon {
+  background: var(--gradient-neon);
+  box-shadow: var(--glow-neon);
+}
+
+.app-header:not(.app-header--brand) {
+  overflow: hidden;
+  background: var(--gradient-header);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--color-neon-violet) 30%, transparent);
+  color: var(--color-text-on-dark);
+}
+
+.app-header:not(.app-header--brand) > :not(.app-header__particles) {
+  position: relative;
+  z-index: 1;
+}
+
+.app-header:not(.app-header--brand) .app-header__title h1 {
+  color: var(--color-text-on-dark);
+  font-family: var(--font-family-display);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.app-header:not(.app-header--brand) .app-header__title p,
+.app-header:not(.app-header--brand) .app-header__eyebrow,
+.app-header:not(.app-header--brand) .app-header__meta {
+  color: color-mix(in srgb, var(--color-text-on-dark) 72%, transparent);
+}
+
+.app-header:not(.app-header--brand) .app-header__name,
+.app-header:not(.app-header--brand) .app-header__menu {
+  color: var(--color-text-on-dark);
+}
+
+.app-header:not(.app-header--brand) .app-header__menu:hover {
+  background: color-mix(in srgb, var(--color-text-on-dark) 12%, transparent);
+}
+
+.app-header:not(.app-header--brand) .app-header__avatar-trigger:focus-visible {
+  outline-color: #b9a6ff;
+}
+
+.app-header__particles {
+  position: absolute;
+  inset: 0 clamp(4rem, 30vw, 18rem) 0 auto;
+  width: min(360px, 45%);
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* No celular o X fica só no canto, discreto, sem passar por trás do texto. */
+@media (max-width: 48rem) {
+  .app-header__particles {
+    inset: 0 0 0 auto;
+    width: 38%;
+    opacity: 0.55;
+  }
+}
+
+/* Rótulos dos controles no cabeçalho escuro (ex.: seletor de edição da administração). */
+.app-header:not(.app-header--brand) .app-header__actions label {
+  color: color-mix(in srgb, var(--color-text-on-dark) 72%, transparent);
+}

@@ -10,6 +10,7 @@ import type { NavItem } from '@/app/config/navigation';
 import { PageHeaderProvider } from './PageHeaderProvider';
 import { usePageHeaderContent } from './page-header-context';
 import { BottomNav } from './BottomNav';
+import { HeaderParticles } from './HeaderParticles';
 import { Sidebar } from './Sidebar';
 
 type AppLayoutProps = {
@@ -34,6 +35,7 @@ function AppHeader({
 
   return (
     <header className="app-header">
+      <HeaderParticles />
       {onOpenMenu && (
         <button
           type="button"

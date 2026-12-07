@@ -84,6 +84,7 @@ export const NAV_ITEMS: Record<NavigationProfile, NavItem[]> = {
     },
     { to: '/projetos', label: 'Projetos', icon: <NavIconProjects /> },
     { to: '/acervo', label: 'Acervo', icon: <NavIconArchive /> },
+    { to: '/academico/perfil', label: 'Meu perfil', icon: <IconUser /> },
     { to: '/academico/duvidas', label: 'Dúvidas', icon: <NavIconHelp /> },
   ],
   // Figma: "Sidebar - Professor". Projetos, detalhes e Acervo são as páginas públicas, que
@@ -91,7 +92,6 @@ export const NAV_ITEMS: Record<NavigationProfile, NavItem[]> = {
   // telas separadas (Figma: "Liderança" e "Avaliar integrante"), cada uma com seu ícone.
   TEACHER: [
     { to: '/professor', label: 'Início', icon: <NavIconHome />, end: true, mobileBar: true },
-    { to: '/projetos', label: 'Projetos', icon: <NavIconProjects /> },
     {
       to: '/professor/integrantes',
       label: 'Integrantes',
@@ -104,6 +104,7 @@ export const NAV_ITEMS: Record<NavigationProfile, NavItem[]> = {
       icon: <NavIconLeadership />,
       mobileBar: true,
     },
+    { to: '/projetos', label: 'Projetos', icon: <NavIconProjects /> },
     { to: '/acervo', label: 'Acervo', icon: <NavIconArchive /> },
   ],
   // Figma: 06 - Avaliador › navegação lateral.

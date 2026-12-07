@@ -45,7 +45,9 @@ describe('rotas e layouts', () => {
     expect(
       await screen.findByRole('heading', { name: 'Bem-vindo ao Desafio X' }),
     ).toBeInTheDocument();
-    expect(screen.getAllByRole('banner')).toHaveLength(1);
+    // Sem barra superior: a marca e a ajuda ficam dentro do próprio cartão.
+    expect(screen.queryByRole('banner')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Precisa de ajuda?' })).toBeInTheDocument();
     expect(screen.getAllByRole('contentinfo')).toHaveLength(1);
   });
 
@@ -57,11 +59,12 @@ describe('rotas e layouts', () => {
     ).toBeInTheDocument();
   });
 
-  it('páginas públicas mantêm a sidebar', async () => {
+  it('páginas públicas usam a navbar institucional para o visitante', async () => {
     renderAt('/acesso-negado');
 
     expect(await screen.findByRole('heading', { name: 'Acesso negado' })).toBeInTheDocument();
-    expect(screen.getByRole('complementary', { name: /Navegação/ })).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Navegação principal' })).toBeInTheDocument();
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
   });
 
   it('/admin/distribuicao é só da administração: professor vai para o acesso negado', async () => {
@@ -72,13 +75,22 @@ describe('rotas e layouts', () => {
     expect(router.state.location.pathname).toBe('/acesso-negado');
   });
 
+  it('"Meu perfil" fica no menu do aluno e abre a tela de perfil', async () => {
+    expect(NAV_ITEMS.STUDENT.map((item) => item.to)).toContain('/academico/perfil');
+    expect(NAV_ITEMS.TEACHER.map((item) => item.to)).not.toContain('/academico/perfil');
+    await simulateMicrosoftLogin('academico@exemplo.com');
+    renderAt('/academico/perfil');
+
+    expect(await screen.findByLabelText('Sobre mim')).toBeInTheDocument();
+  });
+
   it('endereço inexistente cai na página 404 dentro do layout público', async () => {
     renderAt('/nao-existe');
 
     expect(
       await screen.findByRole('heading', { name: 'Página não encontrada' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('complementary')).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Navegação principal' })).toBeInTheDocument();
   });
 
   it('não oferece recuperação de senha, que ainda não existe na API', async () => {
