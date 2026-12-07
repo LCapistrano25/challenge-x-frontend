@@ -28,10 +28,11 @@ jobs:
       - name: Scan
         run: |
           mkdir -p zap-out && chmod 777 zap-out
-          # Sem -I: alerta de nível WARN falha o job; o relatório sai de qualquer jeito.
+          cp .zap/rules.tsv zap-out/rules.tsv
+          # Sem -I: aviso novo (WARN) falha o job. Os já avaliados ficam em .zap/rules.tsv como IGNORE.
           docker run --rm --network host -v "$PWD/zap-out:/zap/wrk:rw" \
             ghcr.io/zaproxy/zaproxy:stable \
-            zap-baseline.py -t http://localhost:8080 -r report.html -w report.md -J report.json
+            zap-baseline.py -t http://localhost:8080 -c rules.tsv -r report.html -w report.md -J report.json
 
       - name: Relatório
         if: always()
