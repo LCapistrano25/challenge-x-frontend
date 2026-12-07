@@ -1,5 +1,6 @@
 import type { SelectOption } from '@/shared/ui';
 import { getApiError, getFieldErrors } from '@/shared/lib/api-error';
+import { isValidUrl } from '@/shared/lib/url';
 import type {
   EligibleChallenge,
   Project,
@@ -67,14 +68,7 @@ const REQUIRED: [ProjectFormField, string][] = [
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function isValidUrl(value: string) {
-  try {
-    const url = new URL(value);
-    return url.protocol === 'http:' || url.protocol === 'https:';
-  } catch {
-    return false;
-  }
-}
+export { isValidUrl };
 
 /** Regras que valem também para o rascunho: tamanho e formato do que foi preenchido. */
 function validateFormat(values: ProjectFormValues): ProjectFormErrors {

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { isValidUrl } from '@/shared/lib/url';
 import { Button, Modal } from '@/shared/ui';
 import type { TeamProjectSummary } from '../types';
 import styles from './ProjectPreviewDialog.module.css';
@@ -20,6 +21,12 @@ function projectFields(project: TeamProjectSummary) {
     ['Curso do desafio', challenge.course.name],
     ['ODS', `ODS ${challenge.sdg.number} · ${challenge.sdg.title}`],
     ['Eixo', project.category?.name ?? ''],
+    ['Problema identificado', project.problem],
+    ['Metodologia e plano de desenvolvimento', project.methodology],
+    ['Público beneficiado', project.target_audience],
+    ['Local de aplicação', project.location],
+    ['Docente orientadora', project.advisor_name],
+    ['Link de referência', project.reference_url],
   ];
   return fields.filter(([, value]) => value.trim());
 }
@@ -38,7 +45,15 @@ export function ProjectPreviewDialog({ teamName, project }: ProjectPreviewDialog
             {projectFields(project).map(([label, value]) => (
               <div key={label} className={styles.item}>
                 <dt>{label}</dt>
-                <dd>{value}</dd>
+                <dd>
+                  {label === 'Link de referência' && isValidUrl(value.trim()) ? (
+                    <a href={value.trim()} target="_blank" rel="noopener noreferrer">
+                      {value}
+                    </a>
+                  ) : (
+                    value
+                  )}
+                </dd>
               </div>
             ))}
           </dl>

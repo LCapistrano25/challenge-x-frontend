@@ -81,6 +81,12 @@ describe('ProjectPreviewDialog — bordas', () => {
       sdg: { id: 6, number: 6, title: 'Água' },
     },
     category: null,
+    problem: '',
+    methodology: '',
+    target_audience: '',
+    location: '',
+    advisor_name: '',
+    reference_url: '',
   };
 
   it('HTML nos textos do projeto aparece como texto', async () => {
