@@ -210,13 +210,41 @@ describe('FinalFormPage: layout', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Pergunta 2/ })).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /Pergunta 1/ }));
+    // a anterior abre sozinha
     await user.click(screen.getByRole('button', { name: 'Remover pergunta 1' }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText('Remover a pergunta 1?')).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Remover' }));
     expect(screen.queryByLabelText('Pergunta 1 *')).not.toBeInTheDocument();
     expect(screen.getByText('Nenhuma pergunta')).toBeInTheDocument();
+  });
+
+  it('ao remover a pergunta aberta, abre a vizinha (a anterior se era a última)', async () => {
+    const user = userEvent.setup({ delay: null });
+    serveForm([score('Um', '10.00'), score('Dois', '10.00'), score('Tres', '10.00')]);
+    renderPage();
+    await user.click(await screen.findByRole('button', { name: 'Remover pergunta 1' }));
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Remover' }),
+    );
+    // a antiga 2 vira a 1 e abre
+    expect(screen.getByLabelText('Pergunta 1 *')).toHaveValue('Dois');
+    await user.click(screen.getByRole('button', { name: /Pergunta 2/ }));
+    await user.click(screen.getByRole('button', { name: 'Remover pergunta 2' }));
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Remover' }),
+    );
+    expect(screen.getByLabelText('Pergunta 1 *')).toHaveValue('Dois');
+  });
+
+  it('leva o foco ao enunciado ao abrir uma pergunta e ao adicionar', async () => {
+    const user = userEvent.setup({ delay: null });
+    serveForm([score('Um', '10.00'), score('Dois', '10.00')]);
+    renderPage();
+    await user.click(await screen.findByRole('button', { name: /Pergunta 2/ }));
+    expect(screen.getByLabelText('Pergunta 2 *')).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: 'Adicionar pergunta' }));
+    expect(screen.getByLabelText('Pergunta 3 *')).toHaveFocus();
   });
 
   it('o diálogo de publicar traz o resumo e o aviso', async () => {
@@ -288,7 +316,7 @@ async function closeEdition() {
 }
 
 describe('FinalFormPage: bordas', () => {
-  it('remover a pergunta aberta deixa nenhuma pergunta aberta (as outras ficam recolhidas)', async () => {
+  it('remover a pergunta aberta abre a vizinha e mantém as outras recolhidas', async () => {
     const user = userEvent.setup({ delay: null });
     serveForm([score('Um', '10.00'), score('Dois', '10.00'), score('Tres', '10.00')]);
     renderPage();
@@ -298,8 +326,8 @@ describe('FinalFormPage: bordas', () => {
       within(await screen.findByRole('dialog')).getByRole('button', { name: 'Remover' }),
     );
     expect(summaryValue('Perguntas')).toHaveTextContent('2');
-    expect(screen.getAllByRole('button', { name: /^Pergunta \d/ })).toHaveLength(2);
-    expect(screen.queryByLabelText(/^Pergunta \d \*/)).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /^Pergunta \d/ })).toHaveLength(1);
+    expect(screen.getByLabelText('Pergunta 2 *')).toHaveValue('Tres');
   });
 
   it('remover a única pergunta mostra o estado vazio e zera o resumo', async () => {
@@ -317,7 +345,7 @@ describe('FinalFormPage: bordas', () => {
   });
 
   // DEFEITO conhecido: o key do Editor muda ao gravar e a tela volta à 1ª pergunta. Trocar por it quando corrigir.
-  it.fails('salvar com sucesso mantém a pergunta aberta e mostra Tudo salvo', async () => {
+  it('salvar com sucesso mantém a pergunta aberta e mostra Tudo salvo', async () => {
     const user = userEvent.setup({ delay: null });
     serveStateful([score('Um', '10.00'), score('Dois', '10.00')]);
     renderPage();
@@ -467,15 +495,14 @@ describe('FinalFormPage: bordas', () => {
     );
   });
 
-  it('botões recolhidos têm nome acessível com número, texto e tipo; ao abrir o foco cai no body', async () => {
+  it('botões recolhidos têm nome acessível com número, texto e tipo; ao abrir o foco vai ao enunciado', async () => {
     const user = userEvent.setup({ delay: null });
     serveForm([score('Um', '10.00'), text('Comentário livre')]);
     renderPage();
     const row = await screen.findByRole('button', { name: /Pergunta 2/ });
     expect(row).toHaveAccessibleName('Pergunta 2 Comentário livre Texto');
     await user.click(row);
-    // comportamento real: o botão clicado some e o foco cai no body (não vai para o campo)
-    expect(document.activeElement).toBe(document.body);
+    expect(screen.getByLabelText('Pergunta 2 *')).toHaveFocus();
   });
 
   it('enunciado com 60 caracteres não é cortado; com 61 recebe reticências', async () => {

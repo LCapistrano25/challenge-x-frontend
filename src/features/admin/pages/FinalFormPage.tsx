@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   Badge,
   Button,
@@ -60,6 +60,9 @@ export function FinalFormPage() {
   const editionState = useAdminEdition();
   const { edition } = editionState;
   const query = useFinalForm(edition?.id);
+  // Fica aqui (por posição) para sobreviver ao remonte do Editor depois de salvar.
+  const [open, setOpen] = useState({ editionId: edition?.id, index: 0 as number | null });
+  const openIndex = open.editionId === edition?.id ? open.index : 0;
   const blocked = setupStateView(editionState, {
     isLoading: query.isLoading,
     isError: query.isError,
@@ -81,6 +84,8 @@ export function FinalFormPage() {
             editionId={edition.id}
             closed={edition.status === 'CLOSED'}
             form={query.data ?? null}
+            openIndex={openIndex}
+            onOpen={(index) => setOpen({ editionId: edition.id, index })}
           />
         ))}
       <SetupFooter edition={edition} />
@@ -92,10 +97,14 @@ function Editor({
   editionId,
   closed,
   form,
+  openIndex,
+  onOpen,
 }: {
   editionId: number;
   closed: boolean;
   form: FinalForm | null;
+  openIndex: number | null;
+  onOpen: (index: number | null) => void;
 }) {
   const { save, publish } = useFinalFormActions(editionId);
   const [saved] = useState(() => formToDraft(form));
@@ -103,8 +112,17 @@ function Editor({
   const [errors, setErrors] = useState<QuestionErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
-  // Só uma pergunta fica aberta por vez; ao carregar, a primeira.
-  const [openKey, setOpenKey] = useState<number | null>(saved.questions[0]?.key ?? null);
+  // Só uma pergunta fica aberta por vez (`openIndex`, ao carregar a primeira).
+  const promptRef = useRef<HTMLTextAreaElement>(null);
+  const focusPrompt = useRef(false);
+  useEffect(() => {
+    if (focusPrompt.current) promptRef.current?.focus();
+    focusPrompt.current = false;
+  }, [openIndex]);
+  const openAt = (index: number) => {
+    focusPrompt.current = true;
+    onOpen(index);
+  };
   const [removing, setRemoving] = useState<number | null>(null);
 
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
@@ -121,12 +139,17 @@ function Editor({
   const add = () => {
     const key = Math.max(0, ...draft.questions.map((q) => q.key)) + 1;
     change([...draft.questions, { key, prompt: '', kind: 'SCORE', maxScore: '' }]);
-    setOpenKey(key);
+    openAt(draft.questions.length);
   };
 
   const remove = (key: number) => {
+    const index = draft.questions.findIndex((q) => q.key === key);
+    const left = draft.questions.length - 1;
     change(draft.questions.filter((q) => q.key !== key));
     setRemoving(null);
+    if (openIndex === null) return;
+    if (openIndex === index) onOpen(left === 0 ? null : Math.min(index, left - 1));
+    else if (openIndex > index) onOpen(openIndex - 1);
   };
 
   const requestRemove = (question: QuestionDraft) =>
@@ -141,9 +164,9 @@ function Editor({
     if (save.isPending) return;
     const found = validateFinalForm(draft);
     setErrors(found);
-    const firstInvalid = draft.questions.find((q) => found[q.key]);
-    if (firstInvalid) {
-      setOpenKey(firstInvalid.key);
+    const firstInvalid = draft.questions.findIndex((q) => found[q.key]);
+    if (firstInvalid >= 0) {
+      onOpen(firstInvalid);
       return;
     }
     try {
@@ -211,13 +234,13 @@ function Editor({
             />
           )}
           {draft.questions.map((question, index) =>
-            question.key !== openKey ? (
+            index !== openIndex ? (
               <button
                 key={question.key}
                 type="button"
                 className={own.collapsed}
                 aria-expanded="false"
-                onClick={() => setOpenKey(question.key)}
+                onClick={() => openAt(index)}
               >
                 <span className={own.collapsedNumber}>Pergunta {index + 1}</span>
                 <span className={own.collapsedPrompt}>{promptPreview(question.prompt)}</span>
@@ -231,6 +254,7 @@ function Editor({
               >
                 <legend className="sr-only">Pergunta {index + 1}</legend>
                 <Textarea
+                  ref={promptRef}
                   label={`Pergunta ${index + 1} *`}
                   value={question.prompt}
                   error={errors[question.key]?.prompt}
