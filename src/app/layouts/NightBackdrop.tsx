@@ -2,8 +2,8 @@ import { Suspense, useEffect, useState } from 'react';
 import { BrandMark, ConstellationScene, supportsWebGL } from '@/features/public-panel';
 import styles from './NightBackdrop.module.css';
 
-/** Celular estreito e movimento reduzido ficam com o X estático: poupa bateria e dados. */
-const STATIC_ONLY = ['(prefers-reduced-motion: reduce)', '(max-width: 599px)'];
+/** Coluna única (celular, tablet) e movimento reduzido ficam com o X estático: poupa bateria e dados e não cobre o texto. */
+const STATIC_ONLY = ['(prefers-reduced-motion: reduce)', '(max-width: 56rem)'];
 
 function shouldRunScene() {
   return supportsWebGL() && !STATIC_ONLY.some((query) => window.matchMedia?.(query).matches);

@@ -60,7 +60,7 @@ describe('NightBackdrop', () => {
     expect(screen.getByTestId('x-estatico')).toBeInTheDocument();
   });
 
-  it('não monta a cena em tela de celular', async () => {
+  it('não monta a cena em coluna única (celular e tablet)', async () => {
     mockMedia(['max-width']);
     render(<NightBackdrop />);
     await afterFirstPaint();

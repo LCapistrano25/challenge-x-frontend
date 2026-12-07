@@ -28,19 +28,31 @@
   transition: opacity 1s ease;
 }
 
+/* Maior que o cartão, como o X da cena: assim ele aparece em volta do vidro. */
+.mark svg {
+  width: min(36rem, 90%);
+  height: auto;
+}
+
 /* Cena pronta: o X estático sai de cena. */
 .backdrop:has([data-ready]) .mark {
   opacity: 0;
 }
 
+/* Coluna única: o X vai para o canto do alto, longe do texto e do formulário. */
 @media (max-width: 56rem) {
   .glow,
   .mark {
     inset: 0;
   }
 
+  .mark {
+    place-items: start end;
+    padding: 1rem 1rem 0 0;
+  }
+
   .mark svg {
-    max-width: 60%;
+    width: 9rem;
     height: auto;
   }
 }
