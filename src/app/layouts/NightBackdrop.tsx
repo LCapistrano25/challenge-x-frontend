@@ -35,7 +35,8 @@ export function NightBackdrop() {
         </div>
         {scene && (
           <Suspense fallback={null}>
-            <ConstellationScene />
+            {/* Bloom: as partículas nascem no centro do X e acendem aos poucos, sem revelar a caixa. */}
+            <ConstellationScene entrance="bloom" />
           </Suspense>
         )}
       </div>

@@ -8,7 +8,9 @@ const webgl = vi.hoisted(() => ({ supported: true }));
 vi.mock('@/features/public-panel', () => ({
   BrandMark: () => <svg data-testid="x-estatico" />,
   supportsWebGL: () => webgl.supported,
-  ConstellationScene: () => <div data-testid="cena" />,
+  ConstellationScene: ({ entrance }: { entrance?: string }) => (
+    <div data-testid="cena" data-entrance={entrance} />
+  ),
 }));
 
 function mockMedia(matching: string[]) {
@@ -40,6 +42,13 @@ describe('NightBackdrop', () => {
     expect(screen.getByTestId('x-estatico')).toBeInTheDocument();
     await afterFirstPaint();
     expect(screen.getByTestId('cena')).toBeInTheDocument();
+  });
+
+  it('usa a entrada "bloom": as partículas nascem dentro do X, não numa nuvem do tamanho da caixa', async () => {
+    render(<NightBackdrop />);
+    await afterFirstPaint();
+
+    expect(screen.getByTestId('cena')).toHaveAttribute('data-entrance', 'bloom');
   });
 
   it('não monta a cena sem WebGL', async () => {
