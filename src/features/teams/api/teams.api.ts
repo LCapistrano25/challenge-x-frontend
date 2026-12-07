@@ -30,7 +30,9 @@ function normalizeTeamListing(item: RawTeamListing): TeamListing {
     member_count: item.member_count ?? item.members_count ?? 0,
     available_slots: item.available_slots ?? item.available_vacancies ?? 0,
     courses: Array.isArray(item.courses) ? item.courses : [],
+    wanted_courses: Array.isArray(item.wanted_courses) ? item.wanted_courses : [],
     leader: item.leader ?? null,
+    project: item.project ?? null,
   };
 }
 

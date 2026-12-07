@@ -84,6 +84,7 @@ export const NAV_ITEMS: Record<NavigationProfile, NavItem[]> = {
     },
     { to: '/projetos', label: 'Projetos', icon: <NavIconProjects /> },
     { to: '/acervo', label: 'Acervo', icon: <NavIconArchive /> },
+    { to: '/academico/perfil', label: 'Meu perfil', icon: <IconUser /> },
     { to: '/academico/duvidas', label: 'Dúvidas', icon: <NavIconHelp /> },
   ],
   // Figma: "Sidebar - Professor". Projetos, detalhes e Acervo são as páginas públicas, que

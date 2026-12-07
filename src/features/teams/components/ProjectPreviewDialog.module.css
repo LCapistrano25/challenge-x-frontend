@@ -1,0 +1,30 @@
+.trigger {
+  align-self: flex-start;
+}
+
+.list {
+  display: grid;
+  gap: var(--spacing-4);
+  margin: 0;
+}
+
+.item {
+  min-width: 0;
+}
+
+.item dt {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+}
+
+/* Textos longos ou com várias linhas não podem estourar a tela de 375 px. */
+.item dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.empty {
+  margin: 0;
+  color: var(--color-text-secondary);
+}

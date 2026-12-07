@@ -83,6 +83,7 @@ export function buildStudentDashboard(): StudentDashboard {
       disqualified_at: null,
       disqualified_by: null,
       disqualified_by_name: null,
+      wanted_courses: [],
       members: [
         member(101, 'Ana Maria', ES, 'LEADER'),
         member(102, 'João Silva', ES),

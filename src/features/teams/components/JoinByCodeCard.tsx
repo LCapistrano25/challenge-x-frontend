@@ -10,6 +10,8 @@ import {
 } from '../lib/team-formation';
 import type { JoinRequest } from '../types';
 import { JoinTeamButton } from './JoinTeamButton';
+import { ProjectPreviewDialog } from './ProjectPreviewDialog';
+import { TeamCourses } from './TeamCourses';
 import styles from './FindTeam.module.css';
 
 export interface JoinByCodeCardProps {
@@ -106,6 +108,8 @@ export function JoinByCodeCard({ pendingByTeam, disabled = false }: JoinByCodeCa
             <span className={styles.vacancies}>{describeVacancies(team)}</span>
           </div>
           <p className={styles.caption}>{describeLeadership(team)}</p>
+          <TeamCourses team={team} />
+          <ProjectPreviewDialog teamName={team.name} project={team.project} />
           <JoinTeamButton
             team={team}
             pendingRequest={pendingByTeam.get(team.id)}

@@ -3,6 +3,8 @@ import { cn } from '@/shared/lib/cn';
 import { describeLeadership, describeVacancies, formatDayMonth } from '../lib/team-formation';
 import type { JoinRequest, TeamListing } from '../types';
 import { JoinTeamButton } from './JoinTeamButton';
+import { ProjectPreviewDialog } from './ProjectPreviewDialog';
+import { TeamCourses } from './TeamCourses';
 import styles from './FindTeam.module.css';
 
 export interface AvailableTeamCardProps {
@@ -40,6 +42,9 @@ export function AvailableTeamCard({ team, pendingRequest, blocked }: AvailableTe
         </div>
         <JoinTeamButton team={team} pendingRequest={pendingRequest} blocked={blocked} />
       </div>
+
+      <TeamCourses team={team} />
+      <ProjectPreviewDialog teamName={team.name} project={team.project} />
 
       {details.length > 0 && <p className={styles.caption}>{details.join(' · ')}</p>}
     </li>

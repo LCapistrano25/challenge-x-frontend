@@ -41,3 +41,16 @@ export type TeacherProfileInput = {
 };
 
 export type CompleteProfileInput = StudentProfileInput | TeacherProfileInput;
+
+/** Limite de `MyProfile.about` (contrato: maxLength 500). */
+export const ABOUT_MAX = 500;
+
+/** MyProfile — GET /api/me/profile. Só `about` é editável. */
+export type MyProfile = {
+  name: string;
+  email: string;
+  registration_number: string;
+  course: { id: number; name: string };
+  term: number;
+  about: string;
+};
