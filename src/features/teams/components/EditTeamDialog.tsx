@@ -31,11 +31,18 @@ export function EditTeamDialog({ team, open, onOpenChange }: EditTeamDialogProps
   const update = useUpdateTeam(team.id);
   const courses = useCourses();
 
+  // Reinicia nome e cursos a partir da equipe ao abrir e quando a equipe recarregada muda de
+  // conteúdo; recarga igual não apaga o que a pessoa digitou (padrão "ajustar estado no render").
+  const syncKey = `${open}|${team.name}|${wantedIds.join(',')}`;
+  const [seenKey, setSeenKey] = useState(syncKey);
+  if (seenKey !== syncKey) {
+    setSeenKey(syncKey);
+    setValues({ name: team.name });
+    setWanted(wantedIds);
+    setErrors({});
+  }
+
   function handleOpenChange(next: boolean) {
-    if (next) {
-      setValues({ name: team.name });
-      setWanted(wantedIds);
-    }
     setErrors({});
     onOpenChange(next);
   }
