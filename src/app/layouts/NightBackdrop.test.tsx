@@ -133,4 +133,14 @@ describe('NightBackdrop: bordas', () => {
 
     expect(vi.getTimerCount()).toBe(0);
   });
+
+  it('a cena e o X estático dividem a mesma caixa, dentro do fundo decorativo', async () => {
+    const { container } = render(<NightBackdrop />);
+    await afterFirstPaint();
+
+    const box = screen.getByTestId('cena').parentElement;
+    expect(box).toContainElement(screen.getByTestId('x-estatico'));
+    expect(box).not.toBe(container.firstElementChild);
+    expect(container.firstElementChild).toContainElement(box);
+  });
 });
