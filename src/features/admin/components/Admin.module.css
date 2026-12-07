@@ -45,6 +45,12 @@
   align-items: end;
 }
 
+.lockedNote {
+  margin: var(--spacing-2) 0 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+}
+
 .stack {
   display: grid;
   gap: var(--spacing-4);
