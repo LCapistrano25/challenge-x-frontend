@@ -26,7 +26,8 @@
 /* ---- Identidade (só leitura) ---- */
 .identity {
   display: grid;
-  grid-template-rows: auto auto 1fr;
+  /* Resumo com altura natural, no topo: não estica junto com o editor. */
+  align-self: start;
   gap: var(--spacing-5);
   min-width: 0;
   padding: var(--spacing-6);
@@ -98,7 +99,6 @@
 
 .readOnly {
   display: inline-flex;
-  align-self: end;
   align-items: center;
   gap: var(--spacing-2);
   margin: 0;
