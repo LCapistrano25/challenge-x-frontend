@@ -1,0 +1,46 @@
+.backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.glow {
+  position: absolute;
+  inset: 8% -10% 20% 35%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--color-neon-blue) 38%, transparent) 0%,
+    transparent 65%
+  );
+  filter: blur(20px);
+}
+
+/* O X estático fica à direita, atrás do cartão, onde a cena também o desenha. */
+.mark {
+  position: absolute;
+  inset: 0 0 0 46%;
+  display: grid;
+  place-items: center;
+  color: color-mix(in srgb, var(--color-neon-blue) 30%, transparent);
+  transition: opacity 1s ease;
+}
+
+/* Cena pronta: o X estático sai de cena. */
+.backdrop:has([data-ready]) .mark {
+  opacity: 0;
+}
+
+@media (max-width: 56rem) {
+  .glow,
+  .mark {
+    inset: 0;
+  }
+
+  .mark svg {
+    max-width: 60%;
+    height: auto;
+  }
+}
