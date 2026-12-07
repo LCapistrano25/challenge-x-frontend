@@ -9,6 +9,9 @@
 
 .page.wide.wide {
   max-width: 1600px;
+  /* No site público a navbar é fixa (~72px); o trilho gruda logo abaixo dela. */
+  --rail-top: 72px;
+  --rail-bg: var(--paper, var(--color-bg-secondary));
 }
 
 /* --- Cabeçalho (apenas quando logado, sem o hero do site) --- */
@@ -35,11 +38,27 @@
 
 /* --- Seletor editorial de edições --- */
 .rail {
+  /* Sangra até as bordas do container (padding da página) nos dois lados, mantendo
+     os itens alinhados ao conteúdo. --rail-edge = padding lateral da página. */
+  --rail-edge: var(--spacing-8);
+  position: sticky;
+  top: var(--rail-top, 5.3125rem);
+  z-index: 15;
   display: flex;
   flex-wrap: wrap;
   gap: var(--spacing-5) var(--spacing-7);
+  margin-inline: calc(-1 * var(--rail-edge));
+  padding-top: var(--spacing-4);
+  padding-right: var(--rail-edge);
   padding-bottom: var(--spacing-3);
+  padding-left: var(--rail-edge);
   border-bottom: 1px solid var(--color-border);
+  background: var(--rail-bg, var(--color-bg-secondary));
+}
+
+/* No site público o padding lateral da página é var(--gutter). */
+.page.wide .rail {
+  --rail-edge: var(--gutter, var(--spacing-8));
 }
 
 .railItem {
@@ -438,6 +457,9 @@
   .page {
     padding: var(--spacing-4) var(--spacing-4) var(--spacing-8);
   }
+  .page:not(.wide) {
+    --rail-top: 7rem;
+  }
   .filters {
     grid-template-columns: 1fr;
   }
@@ -446,6 +468,8 @@
   }
   /* Mobile: edições em slide horizontal, sem quebrar em grade. */
   .rail {
+    /* Padding lateral da página no mobile é menor; o trilho acompanha. */
+    --rail-edge: var(--spacing-4);
     flex-wrap: nowrap;
     gap: var(--spacing-5);
     overflow-x: auto;
@@ -458,6 +482,7 @@
   }
   .railItem {
     flex: 0 0 auto;
+    padding-inline: var(--spacing-2);
     scroll-snap-align: start;
   }
 }

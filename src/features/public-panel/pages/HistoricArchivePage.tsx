@@ -164,7 +164,7 @@ export function HistoricArchivePage() {
             <WinnersSection edition={activeItem.edition} query={activeItem.query} />
           )}
 
-          <PastProjects edition={activeItem.edition} />
+          <PastProjects key={activeItem.edition.id} edition={activeItem.edition} />
         </div>
       )}
     </>,

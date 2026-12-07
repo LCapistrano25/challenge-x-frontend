@@ -168,10 +168,13 @@ export function RunnerUpCard({ winner }: { winner: Winner }) {
           {project.title}
         </h3>
         <div className={styles.runnerTeam}>
-          <TeamAvatars members={project.members} max={3} />
-          <span className={styles.runnerTeamText}>
-            {project.course.name} · {total} {total === 1 ? 'integrante' : 'integrantes'}
-          </span>
+          <div className={styles.runnerTeamPeople}>
+            <TeamAvatars members={project.members} max={3} />
+            <span className={styles.runnerTeamText}>
+              {total} {total === 1 ? 'integrante' : 'integrantes'}
+            </span>
+          </div>
+          <span className={styles.runnerCourse}>{project.course.name}</span>
         </div>
         <Link
           to={`/projetos/${project.id}?from=/acervo`}

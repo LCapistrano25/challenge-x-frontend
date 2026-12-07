@@ -131,6 +131,22 @@ describe('HistoricArchivePage — acervo e galeria de vencedores (RF46)', () => 
     ).not.toBeInTheDocument();
   });
 
+  it('limpa os filtros ao trocar de edição', async () => {
+    renderPage();
+
+    const region = await screen.findByRole('region', { name: 'Projetos passados' });
+    await within(region).findByRole('link', { name: /EcoRota Universitária/ });
+
+    const search = screen.getByRole('searchbox', { name: 'Buscar projeto' });
+    await userEvent.type(search, 'EcoRota');
+    expect(search).toHaveValue('EcoRota');
+
+    await userEvent.click(screen.getByRole('button', { name: /Desafio X 2024\/2/ }));
+
+    await screen.findByRole('region', { name: 'Vencedores de Desafio X 2024/2' });
+    expect(screen.getByRole('searchbox', { name: 'Buscar projeto' })).toHaveValue('');
+  });
+
   it('os projetos acompanham a edição escolhida na barra', async () => {
     renderPage();
 
