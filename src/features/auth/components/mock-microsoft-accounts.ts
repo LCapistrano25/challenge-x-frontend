@@ -6,4 +6,5 @@ export const MOCK_MICROSOFT_ACCOUNTS = [
   { email: 'professor@exemplo.com', label: 'Professor — já cadastrado' },
   { email: 'lider.projeto@exemplo.com', label: 'Aluno — líder com projeto cadastrado' },
   { email: 'integrante.projeto@exemplo.com', label: 'Aluno — integrante com projeto cadastrado' },
+  { email: 'aceite.pendente@exemplo.com', label: 'Aluno — aceite dos termos pendente' },
 ] as const;

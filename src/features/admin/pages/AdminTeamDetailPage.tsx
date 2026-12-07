@@ -20,7 +20,8 @@ import {
   Textarea,
   notify,
 } from '@/shared/ui';
-import { useProjectDeliverables, useTeamProject } from '@/features/projects';
+import { FinalFeedbackSection } from '@/features/evaluations';
+import { ProjectHistory, useProjectDeliverables, useTeamProject } from '@/features/projects';
 import { useTeam, type Team } from '@/features/teams';
 import { extendTeamDeadline } from '../api/deadlines.api';
 import { TeamExtensionHistory } from '../components/ExtensionHistory';
@@ -286,6 +287,10 @@ function TeamDetail({ team }: { team: Team }) {
       {project.data && (
         <ProjectEvaluationsSection projectId={project.data.id} readOnly={readOnly} />
       )}
+
+      {project.data && <FinalFeedbackSection projectId={project.data.id} />}
+
+      {project.data && <ProjectHistory projectId={project.data.id} />}
 
       <div className={styles.notice}>
         <IconInfo size={20} className={styles.noticeIcon} aria-hidden="true" />

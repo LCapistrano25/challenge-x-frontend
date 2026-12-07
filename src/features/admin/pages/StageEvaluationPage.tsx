@@ -33,15 +33,12 @@ import { isEditionEditable, lockedReason } from '../lib/editions';
 import { describeSetupError } from '../lib/errors';
 import {
   RUBRIC_LEVELS,
-  draftToRubric,
   filledLevels,
   isRubricComplete,
+  levelTitle,
   parseRubric,
-  rubricToDraft,
   serializeRubric,
-  validateRubricDraft,
-  type RubricDraft,
-  type RubricLevelErrors,
+  type Rubric,
   type RubricLevelKey,
 } from '../lib/rubric';
 import { decimalToNumber, formatPoints, parsePoints, toDecimal } from '../lib/score';
@@ -55,8 +52,8 @@ type Setup = ReturnType<typeof useEvaluationSetup>;
 
 /**
  * Avaliação da etapa: critérios e pesos, a conta da nota e as rubricas, num lugar só.
- * O peso (`StageCriterion.max_score`) define quanto o critério conta na etapa (D-02); a
- * pontuação dos níveis da rubrica é referência para o professor, não entra na conta.
+ * O peso (`StageCriterion.max_score`) define quanto o critério conta na etapa (D-02); os
+ * níveis da rubrica são os do Quadro 1 e o administrador escreve só os textos.
  */
 export function StageEvaluationPage() {
   const { stageId } = useParams();
@@ -132,9 +129,7 @@ function StageEvaluation({
   }));
   const rubricFor = (id: number) =>
     parseRubric(setup.criteria.find((criterion) => criterion.id === id)?.rubric);
-  const complete = linked.filter((item) =>
-    isRubricComplete(rubricFor(item.criterion.id), decimalToNumber(item.max_score)),
-  ).length;
+  const complete = linked.filter((item) => isRubricComplete(rubricFor(item.criterion.id))).length;
 
   return (
     <div className={styles.page}>
@@ -174,12 +169,9 @@ function StageEvaluation({
 
       {savedRows.length > 0 && (
         <RubricsCard
-          rows={linked
-            .map((item) => ({
-              criterion: setup.criteria.find((c) => c.id === item.criterion.id)!,
-              max: decimalToNumber(item.max_score),
-            }))
-            .filter((row) => row.criterion)}
+          criteria={linked
+            .map((item) => setup.criteria.find((c) => c.id === item.criterion.id)!)
+            .filter(Boolean)}
           editable={editable}
         />
       )}
@@ -461,50 +453,47 @@ function GradeExample({ rows, points }: { rows: Row[]; points: number }) {
 /* ------------------------------------------------------------------------------------------ */
 
 function RubricsCard({
-  rows,
+  criteria,
   editable,
 }: {
-  rows: { criterion: Criterion; max: number | null }[];
+  criteria: readonly Criterion[];
   editable: boolean;
 }) {
-  const firstIncomplete = rows.find(
-    (row) => !isRubricComplete(parseRubric(row.criterion.rubric), row.max),
-  );
+  const incomplete = (criterion: Criterion) => !isRubricComplete(parseRubric(criterion.rubric));
   // `undefined` = abre o primeiro incompleto; `null` = todos fechados.
   const [openId, setOpenId] = useState<number | null | undefined>(undefined);
   const open =
-    openId === undefined ? (editable ? firstIncomplete?.criterion.id : undefined) : openId;
+    openId === undefined ? (editable ? criteria.find(incomplete)?.id : undefined) : openId;
 
   function nextAfter(id: number) {
-    const index = rows.findIndex((row) => row.criterion.id === id);
-    return rows
+    const index = criteria.findIndex((criterion) => criterion.id === id);
+    return criteria
       .slice(index + 1)
-      .concat(rows.slice(0, index))
-      .find((row) => !isRubricComplete(parseRubric(row.criterion.rubric), row.max));
+      .concat(criteria.slice(0, index))
+      .find(incomplete);
   }
 
   return (
     <SetupCard
       title="2. Rubricas"
-      subtitle="Descreva os 4 níveis de cada critério e salve tudo de uma vez. A pontuação do nível é uma referência para o professor, que pode dar qualquer nota de 0 até o peso."
+      subtitle="Descreva os 4 níveis de cada critério e salve tudo de uma vez. Nomes e faixas são os do regulamento, para notas de 0 a 10; o professor dá a nota de 0 até o peso."
     >
       <div className={styles.fields}>
-        {rows.map((row) => {
-          const rubric = parseRubric(row.criterion.rubric);
+        {criteria.map((criterion) => {
+          const rubric = parseRubric(criterion.rubric);
           const filled = filledLevels(rubric);
-          const isOpen = open === row.criterion.id;
+          const isOpen = open === criterion.id;
           return isOpen ? (
             <RubricEditor
-              key={row.criterion.id}
-              criterion={row.criterion}
-              max={row.max}
+              key={criterion.id}
+              criterion={criterion}
               editable={editable}
               onClose={() => setOpenId(null)}
-              onSaved={() => setOpenId(nextAfter(row.criterion.id)?.criterion.id ?? null)}
+              onSaved={() => setOpenId(nextAfter(criterion.id)?.id ?? null)}
             />
           ) : (
             <div
-              key={row.criterion.id}
+              key={criterion.id}
               className={styles.card}
               style={{
                 display: 'flex',
@@ -516,10 +505,10 @@ function RubricsCard({
               }}
             >
               <div style={{ display: 'grid', gap: 'var(--spacing-1)', minWidth: 0 }}>
-                <strong>{row.criterion.name}</strong>
+                <strong>{criterion.name}</strong>
                 <span className={styles.muted}>
                   {RUBRIC_LEVELS.filter(({ key }) => rubric.levels[key])
-                    .map(({ key, label }) => `${label} ${formatPoints(rubric.levels[key]!.points)}`)
+                    .map(levelTitle)
                     .join(' · ') || 'Nenhum nível descrito'}
                 </span>
               </div>
@@ -530,8 +519,8 @@ function RubricsCard({
                 <button
                   type="button"
                   className={styles.link}
-                  aria-label={`${editable ? (filled ? 'Editar' : 'Preencher') : 'Ver'} rubrica de ${row.criterion.name}`}
-                  onClick={() => setOpenId(row.criterion.id)}
+                  aria-label={`${editable ? (filled ? 'Editar' : 'Preencher') : 'Ver'} rubrica de ${criterion.name}`}
+                  onClick={() => setOpenId(criterion.id)}
                 >
                   {editable ? (filled ? 'Editar' : 'Preencher') : 'Ver'}
                 </button>
@@ -546,50 +535,33 @@ function RubricsCard({
 
 function RubricEditor({
   criterion,
-  max,
   editable,
   onClose,
   onSaved,
 }: {
   criterion: Criterion;
-  max: number | null;
   editable: boolean;
   onClose: () => void;
   onSaved: () => void;
 }) {
   const updateCriterion = useUpdateCriterion();
   const saved = parseRubric(criterion.rubric);
-  const [draft, setDraft] = useState<RubricDraft>(() => rubricToDraft(saved));
-  const [errors, setErrors] = useState<Partial<Record<RubricLevelKey, RubricLevelErrors>>>({});
+  const [levels, setLevels] = useState<Rubric['levels']>(saved.levels);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const filled = filledLevels(draftToRubric('', draft));
+  const filled = filledLevels({ description: '', levels });
 
-  function edit(key: RubricLevelKey, field: 'points' | 'descriptor', value: string) {
-    setDraft({ ...draft, [key]: { ...draft[key], [field]: value } });
-    setErrors({ ...errors, [key]: { ...errors[key], [field]: undefined } });
+  function edit(key: RubricLevelKey, descriptor: string) {
+    setLevels({ ...levels, [key]: { descriptor } });
     setSubmitError(null);
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (updateCriterion.isPending) return;
-    const found = validateRubricDraft(draft, max);
-    setErrors(found);
-    if (Object.keys(found).length > 0) {
-      // O erro pode estar fora da tela, acima do botão: leva o foco até ele (no meio da tela,
-      // longe do cabeçalho fixo).
-      const form = event.currentTarget;
-      setTimeout(() => {
-        const invalid = form.querySelector<HTMLElement>('[aria-invalid="true"]');
-        invalid?.focus({ preventScroll: true });
-        invalid?.scrollIntoView?.({ block: 'center' });
-      });
-      return;
-    }
     try {
       await updateCriterion.mutateAsync({
         criterionId: criterion.id,
-        input: { rubric: serializeRubric(draftToRubric(saved.description, draft)) },
+        input: { rubric: serializeRubric({ description: saved.description, levels }) },
       });
       notify.success(`Rubrica de ${criterion.name} salva.`);
       onSaved();
@@ -621,47 +593,26 @@ function RubricEditor({
         </Badge>
       </div>
       <div className={`${styles.fields} ${styles.row}`}>
-        {RUBRIC_LEVELS.map(({ key, label }) => (
-          <fieldset
-            key={key}
-            style={{
-              border: 0,
-              margin: 0,
-              padding: 0,
-              display: 'grid',
-              gap: 'var(--spacing-3)',
-              minWidth: 0,
-            }}
-          >
-            <legend style={{ fontWeight: 600, marginBottom: 'var(--spacing-3)' }}>{label}</legend>
-            <TextField
-              label={`Pontuação de referência (${label})`}
-              inputMode="decimal"
-              placeholder="0,0"
-              value={draft[key].points}
-              disabled={!editable}
-              error={errors[key]?.points}
-              onChange={(event) => edit(key, 'points', event.target.value)}
-            />
+        {RUBRIC_LEVELS.map((level) => (
+          <fieldset key={level.key} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
+            <legend style={{ fontWeight: 600, marginBottom: 'var(--spacing-3)' }}>
+              {levelTitle(level)}
+            </legend>
             <Textarea
-              label={`Descritor (${label})`}
+              label={`Descritor (${level.label})`}
               placeholder="O que a equipe mostra neste nível"
-              rows={3}
+              rows={4}
+              // O texto do regulamento é longo: o campo cresce para mostrá-lo inteiro.
+              style={{ fieldSizing: 'content' }}
               maxLength={DESCRIPTOR_LIMIT}
-              value={draft[key].descriptor}
+              value={levels[level.key]?.descriptor ?? ''}
               disabled={!editable}
-              error={errors[key]?.descriptor}
-              onChange={(event) => edit(key, 'descriptor', event.target.value)}
+              onChange={(event) => edit(level.key, event.target.value)}
             />
           </fieldset>
         ))}
       </div>
       <div className={styles.actions}>
-        <p className={styles.actionsHint}>
-          {max !== null
-            ? `Pontuação de 0,0 até o peso (${formatPoints(max)}), crescendo de Insuficiente para Excelente.`
-            : 'Pontuação crescendo de Insuficiente para Excelente.'}
-        </p>
         <div className={styles.buttons}>
           <Button type="button" variant="secondary" size="large" onClick={onClose}>
             Fechar

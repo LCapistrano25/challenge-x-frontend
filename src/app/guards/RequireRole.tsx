@@ -1,5 +1,12 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
-import { PROFILE_PATH, needsProfile, useAuth, type Role } from '@/features/auth';
+import {
+  PROFILE_PATH,
+  TERMS_ACCEPT_PATH,
+  needsProfile,
+  needsTerms,
+  useAuth,
+  type Role,
+} from '@/features/auth';
 import { Spinner } from '@/shared/ui';
 
 /**
@@ -21,6 +28,7 @@ export function RequireRole({
   if (!allowedRoles.includes(user.role)) return <Navigate to="/acesso-negado" replace />;
   // Primeiro acesso pendente: nenhuma área do perfil abre antes de concluir o cadastro.
   if (needsProfile(user)) return <Navigate to={PROFILE_PATH} replace />;
+  if (needsTerms(user)) return <Navigate to={TERMS_ACCEPT_PATH} replace />;
 
   return <Outlet />;
 }

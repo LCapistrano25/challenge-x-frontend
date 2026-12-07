@@ -27,17 +27,15 @@ export interface CategoryRef {
   name: string;
 }
 
-/**
- * Dados descritivos opcionais de exibição no frontend.
- */
+/** Dados descritivos do projeto: opcionais para a liderança, "" quando em branco. */
 export interface ProjectDetails {
-  problem?: string | null;
-  methodology?: string | null;
-  target_audience?: string | null;
-  location?: string | null;
-  advisor_name?: string | null;
-  advisor_email?: string | null;
-  reference_url?: string | null;
+  problem: string;
+  methodology: string;
+  target_audience: string;
+  location: string;
+  advisor_name: string;
+  advisor_email: string;
+  reference_url: string;
 }
 
 /** Project — GET /api/teams/{team_id}/project */
@@ -51,10 +49,25 @@ export interface Project extends ProjectDetails {
   summary: string;
   objective: string;
   status: ProjectStatus;
+  /** Quando a liderança aceitou a declaração do projeto (#418); nulo enquanto não houver. */
+  declaration_accepted_at: string | null;
+  /** Até quando os textos podem ser editados; nulo quando fechado. */
+  details_editable_until: string | null;
   courses: CourseSummary[];
   created_at: string;
   updated_at: string;
   updated_by?: { user_id: string; name: string } | null;
+}
+
+/** ProjectTextField — textos que entram no histórico. */
+export type ProjectTextField = 'title' | 'summary' | 'objective' | keyof ProjectDetails;
+
+/** ProjectRevision — item de GET /api/projects/{project_id}/revisions. */
+export interface ProjectRevision {
+  id: number;
+  edited_by: { user_id: string; name: string };
+  created_at: string;
+  changes: { field: ProjectTextField; previous: string; current: string }[];
 }
 
 /** Passo 1: PUT /api/teams/{team_id}/project/challenge (RF29). */
@@ -63,10 +76,12 @@ export interface ProjectChallengeInput {
 }
 
 /** Passo 2: PUT /api/teams/{team_id}/project/details (RF30). */
-export interface ProjectDetailsInput {
+export interface ProjectDetailsInput extends ProjectDetails {
   title: string;
   summary: string;
   objective?: string;
+  /** Obrigatório (`true`) enquanto o projeto não tiver a declaração registrada. */
+  accept_declaration?: boolean;
 }
 
 /** Passo 3: PUT /api/teams/{team_id}/project/category (RF30, RF49). */
@@ -75,7 +90,8 @@ export interface ProjectCategoryInput {
 }
 
 /** Dados combinados do formulário para salvar os passos em ordem. */
-export interface ProjectWrite {
+export interface ProjectWrite extends ProjectDetails {
+  accept_declaration?: boolean;
   challenge_id: number;
   category_id: number;
   title: string;
@@ -83,7 +99,7 @@ export interface ProjectWrite {
   objective: string;
 }
 
-export interface ProjectDraft extends ProjectDetails {
+export interface ProjectDraft extends Partial<ProjectDetails> {
   challenge_id?: number | null;
   category_id?: number | null;
   title?: string | null;
@@ -115,8 +131,18 @@ export type DeliverableFieldType = 'LINK' | 'FILE' | 'CANVAS' | 'SWOT' | 'TEXT';
 /** DeliverableStatus — derivado (RF31, P-27): Não enviada, Enviada, Não entregue. */
 export type DeliverableStatus = 'NOT_SUBMITTED' | 'SUBMITTED' | 'NOT_DELIVERED';
 
-/** CanvasContent — 9 blocos obrigatórios do Business Model Canvas. */
+/** CanvasContent — 6 blocos obrigatórios do Business Model Canvas (envio e leitura). */
 export interface CanvasContent {
+  value_propositions: string;
+  target_audience: string;
+  channels_relationships: string;
+  key_activities_resources: string;
+  key_partnerships: string;
+  costs_sustainability: string;
+}
+
+/** LegacyCanvasContent — formato antigo de 9 blocos: só leitura, de entregas já enviadas. */
+export interface LegacyCanvasContent {
   customer_segments: string;
   value_propositions: string;
   channels: string;
@@ -156,7 +182,7 @@ export interface DeliverableItem {
   file_url: string | null;
   file_name: string | null;
   size_bytes: number | null;
-  content?: CanvasContent | SwotContent | null;
+  content?: CanvasContent | LegacyCanvasContent | SwotContent | null;
   /** Texto do campo TEXT (#399); nulo nos demais tipos. */
   text?: string | null;
 }

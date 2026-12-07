@@ -165,6 +165,12 @@ export const NAV_ITEMS: Record<NavigationProfile, NavItem[]> = {
       group: 'Pessoas',
     },
     {
+      to: '/admin/distribuicao',
+      label: 'Avaliadores dos projetos',
+      icon: <IconUserCheck />,
+      group: 'Pessoas',
+    },
+    {
       to: '/admin/avaliadores',
       label: 'Avaliadores externos',
       icon: <IconUserCheck />,

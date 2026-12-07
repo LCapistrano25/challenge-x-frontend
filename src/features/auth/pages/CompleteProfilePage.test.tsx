@@ -5,7 +5,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { routes } from '@/app/router/routes';
 import { server } from '@/mocks/server';
 import { AuthProvider } from '@/features/auth';
-import { login, simulateMicrosoftLogin } from '../api/auth.api';
+import { fetchCurrentUser, login, simulateMicrosoftLogin } from '../api/auth.api';
 
 /** Abre a sessão como o produto real faria: Microsoft para aluno/professor, senha para o resto. */
 async function renderAs(email: string, path = '/cadastro') {
@@ -126,6 +126,7 @@ describe('primeiro acesso do aluno', () => {
       registration_number: '2026001234',
       course_id: 1,
       term: 4,
+      accepted_terms_version: '1',
     });
   });
 
@@ -155,6 +156,37 @@ describe('primeiro acesso do aluno', () => {
     expect(await screen.findByText('Matrícula já cadastrada.')).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/cadastro');
     expect(screen.getByRole('button', { name: 'Finalizar cadastro' })).toBeEnabled();
+  });
+});
+
+describe('primeiro acesso com os termos trocados', () => {
+  it('mostra a mensagem da API sobre a versão e continua no cadastro', async () => {
+    server.use(
+      // Aba antiga: a sessão traz uma versão que a API já não aceita.
+      http.get('*/api/auth/me', () =>
+        HttpResponse.json({
+          user_id: 8,
+          name: 'Teste',
+          email: 't@exemplo.com',
+          role: 'STUDENT',
+          profile_completed: false,
+          terms_version: '0',
+          terms_pending: false,
+        }),
+      ),
+    );
+    const router = await renderAs('novo.aluno@exemplo.com');
+
+    fireEvent.change(await screen.findByLabelText('Curso'), { target: { value: '1' } });
+    fireEvent.change(screen.getByLabelText('Matrícula'), { target: { value: '2026001234' } });
+    fireEvent.change(screen.getByLabelText('Período'), { target: { value: '4' } });
+    fireEvent.click(termsCheckbox());
+    fireEvent.click(screen.getByRole('button', { name: 'Finalizar cadastro' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Os termos mudaram. Recarregue a página e aceite a versão atual.',
+    );
+    expect(router.state.location.pathname).toBe('/cadastro');
   });
 });
 
@@ -199,7 +231,7 @@ describe('primeiro acesso do professor', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/professor'), {
       timeout: 5000,
     });
-    expect(body).toEqual({ course_ids: [1, 4] });
+    expect(body).toEqual({ course_ids: [1, 4], accepted_terms_version: '1' });
   });
 
   it('redireciona para a home do professor em 409 teacher_profile_exists', async () => {
@@ -264,4 +296,18 @@ describe('guards do primeiro acesso', () => {
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
   });
+});
+
+describe('sair no primeiro acesso', () => {
+  it.each(['novo.aluno@exemplo.com', 'novo.professor@exemplo.com'])(
+    '%s encerra a sessão sem concluir o cadastro',
+    async (email) => {
+      const router = await renderAs(email);
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Sair' }));
+
+      await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
+      expect(await fetchCurrentUser()).toBeNull();
+    },
+  );
 });

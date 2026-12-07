@@ -41,6 +41,12 @@ export type StageType = 'FORMATION' | 'SUBMISSION' | 'FINAL';
 /** Status derivado das datas da etapa (RF44). */
 export type PhaseStatus = 'UPCOMING' | 'OPEN' | 'FINISHED';
 
+/** StageVideo — vídeo de orientação da etapa; o link é http ou https. */
+export interface StageVideo {
+  title: string;
+  url: string;
+}
+
 /** StageSchedule */
 export interface StageSchedule {
   id: number;
@@ -59,6 +65,8 @@ export interface StageSchedule {
   /** Decimal em texto, ex.: "3.00". */
   max_score: string | null;
   phase_status: PhaseStatus;
+  /** Orientações em vídeo; vazia quando não há. */
+  videos: StageVideo[];
 }
 
 /** Error — formato padrão de erro da API (P-37). Regras de negócio violadas respondem 409. */

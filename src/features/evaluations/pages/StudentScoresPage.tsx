@@ -5,6 +5,7 @@ import { formatLongDate, useStudentDashboard } from '@/features/teams';
 import { cn } from '@/shared/lib/cn';
 import { usePageHeader } from '@/shared/lib/page-header';
 import { Alert, Button, ButtonLink, EmptyState, Spinner } from '@/shared/ui';
+import { FinalFeedbackSection } from '../components/FinalFeedbackSection';
 import { useProjectScores } from '../hooks/useProjectScores';
 import {
   SCORE_STATUS_LABEL,
@@ -233,6 +234,8 @@ export function StudentScoresPage() {
           </ul>
         )}
       </section>
+
+      <FinalFeedbackSection projectId={scores.data.project.id} />
     </Page>
   );
 }

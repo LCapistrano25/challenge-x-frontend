@@ -214,6 +214,10 @@ export interface LeadershipRequest {
   decision_justification: string | null;
   created_at: string;
   decided_at: string | null;
+  /** Quem consulta pode decidir (não considera a situação); para aluno é sempre falso. */
+  can_decide: boolean;
+  /** Coordenador ativo do curso do desafio; nulo quando não há. */
+  coordinator_name: string | null;
   /** Fora do contrato: preenchidos no front a partir de GET /api/teacher/projects. */
   project?: { id: number; title: string } | null;
   course?: string | null;

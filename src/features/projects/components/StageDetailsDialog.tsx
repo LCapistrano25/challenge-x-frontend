@@ -1,4 +1,4 @@
-import { Button, Modal, notify } from '@/shared/ui';
+import { Button, Modal, StageVideos, notify } from '@/shared/ui';
 import { downloadAuthenticatedFile } from '@/shared/lib/download';
 import {
   describeRequirements,
@@ -47,6 +47,8 @@ export function StageDetailsDialog({ item, onOpenChange }: StageDetailsDialogPro
               {formatDateAtTime(item.team_ends_at)} · {describeRequirements(item.fields)}
             </p>
           </div>
+
+          <StageVideos videos={item.stage.videos} />
 
           <section aria-labelledby="stage-versions-title" className={styles.fact}>
             <h3 id="stage-versions-title" className={styles.h3}>

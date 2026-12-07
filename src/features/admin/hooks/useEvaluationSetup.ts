@@ -9,11 +9,13 @@ import {
   fetchStage,
   fetchStageCriteria,
   setStageCriteria,
+  setStageVideos,
   updateCriterion,
   updateStage,
 } from '../api/evaluation-setup.api';
 import { sortStages } from '../lib/stages';
 import { selectAdminEdition } from './useAdminEdition';
+import type { StageVideo } from '@/shared/types/api';
 import type {
   CriterionCreate,
   CriterionUpdate,
@@ -95,6 +97,14 @@ export function useUpdateStage() {
   return useMutation({
     mutationFn: ({ stageId, input }: { stageId: number; input: StageUpdate }) =>
       updateStage(stageId, input),
+    onSettled: invalidate,
+  });
+}
+
+export function useSetStageVideos(stageId: number) {
+  const invalidate = useInvalidateSetup();
+  return useMutation({
+    mutationFn: (videos: StageVideo[]) => setStageVideos(stageId, videos),
     onSettled: invalidate,
   });
 }

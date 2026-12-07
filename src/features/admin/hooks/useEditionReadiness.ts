@@ -46,7 +46,7 @@ export function useEditionReadiness(edition: AdminEdition) {
     setup.criteria,
     setup.stages,
     setup.stageCriteria,
-  ).filter((row) => row.stage && !isRubricComplete(row.rubric, row.maxScore)).length;
+  ).filter((row) => row.stage && !isRubricComplete(row.rubric)).length;
 
   return {
     isLoading,

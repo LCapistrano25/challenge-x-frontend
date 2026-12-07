@@ -32,10 +32,17 @@ export interface StageHeaderCardProps {
   /** "Etapa 3 de 4 · AgroConecta · Conexão Verde" */
   context: string;
   status: { label: string; tone: StageTone };
+  /** Falso quando a tela já mostra a descrição em outro bloco. */
+  showDescription?: boolean;
 }
 
 /** Figma: cartão "Identificação da etapa" (586:7716 · 586:8217). */
-export function StageHeaderCard({ item, context, status }: StageHeaderCardProps) {
+export function StageHeaderCard({
+  item,
+  context,
+  status,
+  showDescription = true,
+}: StageHeaderCardProps) {
   return (
     <section className={styles.card} aria-labelledby="delivery-stage-title">
       <div className={styles.stageHeader}>
@@ -44,7 +51,9 @@ export function StageHeaderCard({ item, context, status }: StageHeaderCardProps)
           <h2 id="delivery-stage-title" className={styles.h3}>
             {item.stage.name}
           </h2>
-          {item.stage.description && <p className={styles.text}>{item.stage.description}</p>}
+          {showDescription && item.stage.description && (
+            <p className={styles.text}>{item.stage.description}</p>
+          )}
         </div>
         <div className={styles.stageDeadline}>
           <p className={styles.caption}>Prazo de envio</p>

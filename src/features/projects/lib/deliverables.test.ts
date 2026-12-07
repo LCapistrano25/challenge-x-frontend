@@ -56,6 +56,7 @@ function stage(
       evaluation_ends_at: null,
       max_score: '2.50',
       phase_status: 'OPEN',
+      videos: [],
     },
     fields: [
       {

@@ -938,6 +938,13 @@
   line-height: 1.55;
 }
 
+/* Vídeos da etapa: o componente é do tema claro, então as cores são trocadas só aqui. */
+.stageVideos {
+  margin-top: 16px;
+  --color-text-primary: var(--on-night);
+  --color-primary: var(--on-night);
+}
+
 /* ---------- Projetos ---------- */
 .projects {
   padding: clamp(88px, 11vw, 140px) 0 clamp(64px, 8vw, 100px);

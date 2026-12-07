@@ -42,6 +42,11 @@
   gap: var(--space-4);
   padding: var(--space-5) var(--space-5) var(--space-3);
 }
+/* Texto longo sem espaços (e-mail) quebra em vez de empurrar o botão de fechar para fora. */
+.header > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .title {
   margin: 0;
   font-size: 1.25rem;

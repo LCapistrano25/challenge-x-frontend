@@ -5,6 +5,7 @@ import { motion } from 'motion/react';
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import type { PhaseStatus, StageSchedule } from '@/shared/types/api';
+import { StageVideos } from '@/shared/ui';
 import { reveal } from '../motion';
 import styles from '../Landing.module.css';
 
@@ -149,6 +150,9 @@ export function HowItWorksSection({
                   <time dateTime={stage.ends_at}>{formatDate(stage.ends_at)}</time>
                 </p>
                 {stage.description && <p className={styles.stageText}>{stage.description}</p>}
+                <div className={styles.stageVideos}>
+                  <StageVideos title={`Orientações: ${stage.name}`} videos={stage.videos} />
+                </div>
               </li>
             ))}
           </ol>

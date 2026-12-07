@@ -1,121 +1,94 @@
+import { DEFAULT_CRITERIA } from '@/mocks/fixtures/edition-defaults';
 import {
-  draftToRubric,
   filledLevels,
-  isLevelOverMax,
   isRubricComplete,
   joinList,
-  levelText,
   parseRubric,
-  rubricToDraft,
+  rubricStatusLabel,
   serializeRubric,
-  validateRubricDraft,
-  validateRubricLevel,
 } from './rubric';
 
-const TEXT = `Apresenta problema, solução e resultados.
-
-Insuficiente (0,0): Sem sequência compreensível.
-Em desenvolvimento (0,3): Ideias dispersas; conexão parcial.
-Adequado (0,6): Sequência clara com pequenas lacunas.
-Excelente (0,8): Síntese clara do problema, solução e impacto.`;
+/** Como a API grava o critério 2 do Quadro 1 em toda edição nova. */
+const OFFICIAL = `Insatisfatório (0 a 2,5): Não atendeu à temática proposta.
+Regular (2,6 a 5,0): Elaborou o projeto parcialmente.
+Bom (5,1 a 7,4): Elaborou o projeto, mas não resultou em ação aplicável.
+Excelente (7,5 a 10): O projeto possui aplicação prática.`;
 
 describe('rubrica em texto', () => {
-  it('lê descrição e níveis', () => {
-    const rubric = parseRubric(TEXT);
-    expect(rubric.description).toBe('Apresenta problema, solução e resultados.');
-    expect(rubric.levels.DEVELOPING).toEqual({
-      points: 0.3,
-      descriptor: 'Ideias dispersas; conexão parcial.',
+  it('o texto oficial preenche os quatro níveis e fica "Revisada"', () => {
+    const rubric = parseRubric(OFFICIAL);
+    expect(rubric.description).toBe('');
+    expect(filledLevels(rubric)).toBe(4);
+    expect(rubric.levels.ADEQUATE).toEqual({
+      descriptor: 'Elaborou o projeto, mas não resultou em ação aplicável.',
     });
-    expect(isRubricComplete(rubric)).toBe(true);
-    expect(levelText(rubric.levels.EXCELLENT)).toBe(
-      '0,8 • Síntese clara do problema, solução e impacto.',
-    );
-  });
-
-  it('nível acima do máximo do critério deixa a rubrica "A revisar"', () => {
-    const rubric = parseRubric(TEXT);
-    expect(isRubricComplete(rubric, 0.8)).toBe(true);
-    expect(isRubricComplete(rubric, 0.7)).toBe(false);
-    expect(isLevelOverMax(rubric.levels.EXCELLENT, 0.7)).toBe(true);
-    expect(joinList(['A', 'B', 'C'])).toBe('A, B e C');
-    expect(joinList(['A', 'B'])).toBe('A e B');
+    expect(rubricStatusLabel(rubric)).toBe('Revisada');
   });
 
   it('volta ao mesmo texto ao serializar', () => {
-    expect(serializeRubric(parseRubric(TEXT))).toBe(TEXT);
+    expect(serializeRubric(parseRubric(OFFICIAL))).toBe(OFFICIAL);
   });
 
-  it('texto livre vira descrição; rubrica incompleta fica "A revisar"', () => {
-    const rubric = parseRubric('Avalia o grau de originalidade da solução...');
-    expect(rubric).toEqual({
-      description: 'Avalia o grau de originalidade da solução...',
-      levels: {},
-    });
-    expect(isRubricComplete(rubric)).toBe(false);
-    expect(levelText(undefined)).toBe('Não definido');
-    expect(serializeRubric({ description: '', levels: {} })).toBeNull();
-  });
-});
-
-describe('validateRubricLevel', () => {
-  const rubric = parseRubric(TEXT);
-
-  it('respeita o intervalo de 0 ao máximo do critério', () => {
-    expect(
-      validateRubricLevel(rubric, 'EXCELLENT', { points: '0,9', descriptor: 'x' }, 0.8).points,
-    ).toBe('Use um valor de 0,0 a 0,8.');
-    expect(
-      validateRubricLevel(rubric, 'EXCELLENT', { points: '0,8', descriptor: 'x' }, 0.8),
-    ).toEqual({});
-  });
-
-  it('mantém a ordem dos níveis e exige descritor', () => {
-    const errors = validateRubricLevel(rubric, 'ADEQUATE', { points: '0,2', descriptor: ' ' }, 0.8);
-    expect(errors.points).toBe('Não pode ser menor que o nível Em desenvolvimento (0,3).');
-    expect(errors.descriptor).toBe('Descreva o desempenho esperado no nível.');
-  });
-});
-
-describe('rubrica inteira de uma vez', () => {
-  const empty = { points: '', descriptor: '' };
-
-  it('salva aos poucos: nível em branco não é validado nem gravado', () => {
-    const draft = {
-      INSUFFICIENT: { points: '2', descriptor: 'Não funciona.' },
-      DEVELOPING: { points: '5', descriptor: 'Funciona em parte.' },
-      ADEQUATE: empty,
-      EXCELLENT: empty,
-    };
-    expect(validateRubricDraft(draft, 10)).toEqual({});
-    const rubric = draftToRubric('Avalia a viabilidade.', draft);
-    expect(filledLevels(rubric)).toBe(2);
+  it('formato antigo entra no nível equivalente e é salvo com nome e faixa oficiais', () => {
+    const rubric = parseRubric(
+      `Insuficiente (0,0): Sem sequência.
+Em desenvolvimento (0,3): Ideias dispersas.
+Adequado (0,6): Sequência clara.
+Excelente (0,8): Síntese clara.`,
+    );
+    expect(rubric.description).toBe('');
     expect(serializeRubric(rubric)).toBe(
-      'Avalia a viabilidade.\n\nInsuficiente (2,0): Não funciona.\nEm desenvolvimento (5,0): Funciona em parte.',
+      `Insatisfatório (0 a 2,5): Sem sequência.
+Regular (2,6 a 5,0): Ideias dispersas.
+Bom (5,1 a 7,4): Sequência clara.
+Excelente (7,5 a 10): Síntese clara.`,
     );
   });
 
-  it('acusa nível pela metade, acima do peso ou fora de ordem', () => {
-    const errors = validateRubricDraft(
-      {
-        INSUFFICIENT: { points: '6', descriptor: 'x' },
-        DEVELOPING: { points: '5', descriptor: 'y' },
-        ADEQUATE: { points: '', descriptor: 'z' },
-        EXCELLENT: { points: '11', descriptor: 'w' },
-      },
-      10,
+  it('linha fora do padrão continua na descrição', () => {
+    const rubric = parseRubric(
+      'Avalia a originalidade.\nBom (ver anexo): detalhe.\n\nAdequado (0,6): Sequência clara.',
     );
-    expect(errors.INSUFFICIENT?.points).toBe(
-      'Não pode ser maior que o nível Em desenvolvimento (5,0).',
+    expect(rubric.description).toBe('Avalia a originalidade.\nBom (ver anexo): detalhe.');
+    expect(serializeRubric(rubric)).toBe(
+      'Avalia a originalidade.\nBom (ver anexo): detalhe.\n\nBom (5,1 a 7,4): Sequência clara.',
     );
-    expect(errors.ADEQUATE?.points).toBe('Informe a pontuação do nível.');
-    expect(errors.EXCELLENT?.points).toBe('Use um valor de 0,0 a 10,0.');
   });
 
-  it('rascunho parte do que está salvo', () => {
-    expect(rubricToDraft(parseRubric(TEXT)).DEVELOPING).toEqual({
-      points: '0,3',
-      descriptor: 'Ideias dispersas; conexão parcial.',
-    });
+  it('nível repetido (nome antigo e novo) não apaga o primeiro texto', () => {
+    const rubric = parseRubric('Adequado (0,6): Primeiro.\nBom (5,1 a 7,4): Segundo.');
+    expect(rubric.levels.ADEQUATE).toEqual({ descriptor: 'Primeiro.' });
+    expect(rubric.description).toBe('Bom (5,1 a 7,4): Segundo.');
+  });
+
+  it('descritor com quebra de linha é gravado em uma linha só', () => {
+    expect(
+      serializeRubric({ description: '', levels: { ADEQUATE: { descriptor: 'Um.\nDois.' } } }),
+    ).toBe('Bom (5,1 a 7,4): Um. Dois.');
+  });
+
+  it('salva aos poucos: nível em branco não é gravado e a rubrica fica "A revisar"', () => {
+    const rubric = {
+      description: '',
+      levels: { INSUFFICIENT: { descriptor: 'Não funciona.' }, EXCELLENT: { descriptor: ' ' } },
+    };
+    expect(isRubricComplete(rubric)).toBe(false);
+    expect(serializeRubric(rubric)).toBe('Insatisfatório (0 a 2,5): Não funciona.');
+    expect(serializeRubric(parseRubric(null))).toBeNull();
+  });
+
+  it('junta listas em português', () => {
+    expect(joinList(['A', 'B', 'C'])).toBe('A, B e C');
+    expect(joinList(['A', 'B'])).toBe('A e B');
+  });
+});
+
+describe('rubricas oficiais da edição nova', () => {
+  it.each(DEFAULT_CRITERIA)('%s é lida inteira e volta igual', (_, __, text) => {
+    const rubric = parseRubric(text);
+
+    expect(rubric.description).toBe('');
+    expect(filledLevels(rubric)).toBe(4);
+    expect(serializeRubric(rubric)).toBe(text);
   });
 });

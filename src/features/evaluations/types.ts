@@ -73,6 +73,13 @@ export interface StageScoreDetail {
   }[];
 }
 
+/** FinalFeedback — parecer final de um avaliador externo; `reviewer_name` só vai para o admin. */
+export interface FinalFeedback {
+  comment: string;
+  finalized_at: string;
+  reviewer_name: string | null;
+}
+
 /** ProjectScores */
 export interface ProjectScores {
   project: { id: number; title: string };

@@ -12,7 +12,7 @@ import {
   useCurrentEdition,
   usePublicProjects,
 } from '@/features/public-panel';
-import { Alert, Button, EmptyState, Spinner } from '@/shared/ui';
+import { Alert, Button, EmptyState, Spinner, StageVideos } from '@/shared/ui';
 import { LandingPage } from '../landing/LandingPage';
 import styles from './PublicHomePage.module.css';
 
@@ -98,6 +98,15 @@ function SignedInHome() {
             Cronograma da edição
           </h2>
           <StageTimeline stages={stages} />
+          {[...stages]
+            .sort((a, b) => a.order - b.order)
+            .map((stage) => (
+              <StageVideos
+                key={stage.id}
+                title={`Orientações: ${stage.name}`}
+                videos={stage.videos}
+              />
+            ))}
         </section>
       )}
 
