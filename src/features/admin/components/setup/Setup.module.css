@@ -75,8 +75,12 @@
 }
 
 .edition select {
-  width: 11.5625rem;
+  /* Cresce com o texto mais longo ('Desafio X • 2028/1') para a setinha não cobri-lo. */
+  width: auto;
+  min-width: 11.5625rem;
+  max-width: 100%;
   min-height: 48px;
+  text-overflow: ellipsis;
 }
 
 .edition > div {
