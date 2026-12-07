@@ -74,3 +74,63 @@ describe('NightBackdrop', () => {
     expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true');
   });
 });
+
+describe('NightBackdrop: bordas', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    webgl.supported = true;
+    mockMedia([]);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('pergunta pelas duas condições de coluna única e só monta em viewport larga', async () => {
+    mockMedia([]);
+    render(<NightBackdrop />);
+    await afterFirstPaint();
+
+    const asked = vi.mocked(window.matchMedia).mock.calls.map(([query]) => query);
+    expect(asked).toEqual(
+      expect.arrayContaining(['(prefers-reduced-motion: reduce)', '(max-width: 56rem)']),
+    );
+    expect(screen.getByTestId('cena')).toBeInTheDocument();
+  });
+
+  it('com movimento reduzido E viewport estreita juntos, não monta a cena', async () => {
+    mockMedia(['prefers-reduced-motion', 'max-width']);
+    render(<NightBackdrop />);
+    await afterFirstPaint();
+
+    expect(screen.queryByTestId('cena')).not.toBeInTheDocument();
+  });
+
+  it('sem matchMedia (navegador antigo) a cena ainda monta com WebGL', async () => {
+    // @ts-expect-error simula ambiente sem matchMedia
+    window.matchMedia = undefined;
+    render(<NightBackdrop />);
+    await afterFirstPaint();
+
+    expect(screen.getByTestId('cena')).toBeInTheDocument();
+  });
+
+  it('ao sair antes dos 120 ms, cancela o timer e não monta a cena nem avisa de estado', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { unmount } = render(<NightBackdrop />);
+
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
+    await afterFirstPaint();
+
+    expect(screen.queryByTestId('cena')).not.toBeInTheDocument();
+    expect(error).not.toHaveBeenCalled();
+    error.mockRestore();
+  });
+
+  it('sem WebGL nem chega a agendar o timer da cena', () => {
+    webgl.supported = false;
+    render(<NightBackdrop />);
+
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});
