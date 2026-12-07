@@ -1,3 +1,4 @@
+import { lazy } from 'react';
 export { PublicHomePage } from './pages/PublicHomePage';
 export { ProjectShowcasePage } from './pages/ProjectShowcasePage';
 export { HistoricArchivePage } from './pages/HistoricArchivePage';
@@ -50,3 +51,7 @@ export { publicSiteClasses } from './landing/site-classes';
 export { PublicPageHero } from './landing/PublicPageHero';
 export { projectCardLayout } from './components/project-card-layout';
 export { BRAND_X_PATH } from './landing/BrandMark';
+export { BrandMark } from './landing/BrandMark';
+export { supportsWebGL } from './landing/scene/supportsWebGL';
+// Three.js fica num chunk próprio: quem usa a cena a carrega só quando precisa.
+export const ConstellationScene = lazy(() => import('./landing/scene/ConstellationScene'));
