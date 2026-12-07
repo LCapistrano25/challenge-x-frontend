@@ -60,12 +60,12 @@ describe('NightBackdrop', () => {
     expect(screen.getByTestId('x-estatico')).toBeInTheDocument();
   });
 
-  it('não monta a cena em coluna única (celular e tablet)', async () => {
+  it('também monta a cena em coluna única (celular e tablet): a marca animada não some', async () => {
     mockMedia(['max-width']);
     render(<NightBackdrop />);
     await afterFirstPaint();
 
-    expect(screen.queryByTestId('cena')).not.toBeInTheDocument();
+    expect(screen.getByTestId('cena')).toBeInTheDocument();
   });
 
   it('é decorativo: fica escondido de leitores de tela', () => {
@@ -85,15 +85,13 @@ describe('NightBackdrop: bordas', () => {
     vi.useRealTimers();
   });
 
-  it('pergunta pelas duas condições de coluna única e só monta em viewport larga', async () => {
+  it('só consulta movimento reduzido, não a largura da tela', async () => {
     mockMedia([]);
     render(<NightBackdrop />);
     await afterFirstPaint();
 
     const asked = vi.mocked(window.matchMedia).mock.calls.map(([query]) => query);
-    expect(asked).toEqual(
-      expect.arrayContaining(['(prefers-reduced-motion: reduce)', '(max-width: 56rem)']),
-    );
+    expect(asked).toEqual(['(prefers-reduced-motion: reduce)']);
     expect(screen.getByTestId('cena')).toBeInTheDocument();
   });
 

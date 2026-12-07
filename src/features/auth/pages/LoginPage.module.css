@@ -48,6 +48,9 @@
 }
 
 .kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
   margin: 0;
   padding: 0.5rem 0.875rem;
   border: 1px solid var(--line-night);
@@ -67,6 +70,39 @@
   line-height: 1;
   letter-spacing: -0.045em;
   text-wrap: balance;
+}
+
+/*
+ * Símbolo oficial no lugar do "X" escrito, colado à palavra como uma letra. A cor
+ * segue o fundo de cada área: branco no nome, azul-claro no selo e o violeta-claro
+ * do fim do degradê no título (continua o "Desafio" em neon sem perder contraste).
+ */
+.brandMark,
+.kickerMark,
+.titleMark {
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+  /* O desenho tem respiro à esquerda no viewBox: aproxima o símbolo da palavra. */
+  margin-left: -0.18em;
+}
+
+.brandMark {
+  color: var(--on-night);
+}
+
+.kickerMark {
+  color: var(--link-night);
+}
+
+.titleMark {
+  display: inline-block;
+  vertical-align: -0.16em;
+  color: color-mix(in srgb, var(--color-neon-violet) 55%, white);
+}
+
+.brand {
+  gap: 0.3em;
 }
 
 .accent {
@@ -353,6 +389,63 @@
   width: 1rem;
   height: 1rem;
   accent-color: var(--color-neon-blue);
+}
+
+/*
+ * ---- Tela larga: três colunas ----
+ * Apresentação à esquerda, cartão compacto (23rem) no centro e a terceira coluna livre para o
+ * X do NightBackdrop, que usa as mesmas medidas (grade, cartão e espaço entre colunas) para
+ * cair exatamente nela. Mudou aqui, mude lá.
+ */
+@media (min-width: 75rem) {
+  .stage {
+    grid-template-columns: minmax(0, 1fr) 23rem minmax(0, 1fr);
+    align-items: center;
+    column-gap: 4rem;
+    width: min(100%, 84rem);
+  }
+
+  .stage > * {
+    grid-column: auto;
+    width: 100%;
+  }
+
+  /* Um pouco acima do centro do cartão: a margem de baixo empurra o bloco para cima. */
+  .copy {
+    gap: 1rem;
+    max-width: 26rem;
+    margin-bottom: clamp(2rem, 12vh, 7rem);
+  }
+
+  .brand {
+    margin-bottom: 0.25rem;
+  }
+
+  .title {
+    font-size: clamp(2.5rem, 3.4vw, 3.5rem);
+  }
+
+  .lead {
+    font-size: var(--font-size-body);
+  }
+
+  /* Cartão compacto: menos respiro interno, mesmos controles e alvos de toque. */
+  .card {
+    gap: 1rem;
+    padding: 1.5rem;
+  }
+
+  .card form {
+    gap: var(--spacing-3);
+  }
+
+  .academic {
+    gap: 0.75rem;
+  }
+
+  .academic + form {
+    padding-top: 1rem;
+  }
 }
 
 /* Duas colunas em janela baixa: texto mais compacto para o formulário caber sem rolar. */
