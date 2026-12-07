@@ -1,13 +1,13 @@
 # Fluxo 06: Avaliação acadêmica
 
-| Item | Descrição |
-|---|---|
-| Objetivo | Professores do curso do desafio avaliam cada entrega pela rubrica; o sistema consolida a nota da etapa |
-| Atores | Professor, Administrador (retificação), Sistema (cálculo e nota zero), Acadêmico (consulta) |
-| Gatilho | Fim do prazo de entrega da equipe (prazo efetivo) |
+| Item          | Descrição                                                                                                  |
+| ------------- | ---------------------------------------------------------------------------------------------------------- |
+| Objetivo      | Professores do curso do desafio avaliam cada entrega pela rubrica; o sistema consolida a nota da etapa     |
+| Atores        | Professor, Administrador (retificação), Sistema (cálculo e nota zero), Acadêmico (consulta)                |
+| Gatilho       | Fim do prazo de entrega da equipe (prazo efetivo)                                                          |
 | Pré-condições | Etapa `SUBMISSION` pontuada; professor com vínculo ativo no curso do desafio; entrega válida; equipe ativa |
-| Pós-condição | Nota da etapa `DEFINITIVE` ao atingir `min_evaluations`; feedback visível para a equipe |
-| Requisitos | RF37, RF38, RF32, RF14 (retificação) · RN-PRO-03 a 07, 10 · RN-ADM-19, 25, 26 · RN-ACA-43, 44 |
+| Pós-condição  | Nota da etapa `DEFINITIVE` ao atingir `min_evaluations`; feedback visível para a equipe                    |
+| Requisitos    | RF37, RF38, RF32, RF14 (retificação) · RN-PRO-03 a 07, 10 · RN-ADM-19, 25, 26 · RN-ACA-43, 44              |
 
 ## Fórmula (D-02, RN-ADM-26) **[DEC][REQ][IMP]**
 
@@ -77,20 +77,20 @@ sequenceDiagram
 
 ## Regras
 
-| Regra | Fonte | Erro |
-|---|---|---|
-| Professor só vê e avalia projetos dos cursos com vínculo ativo | RN-PRO-02, RF36.1 | `403 teacher_not_in_course` |
-| Uma avaliação por professor, projeto e etapa | RN-PRO-03 | (edita o rascunho existente) |
-| Só etapa `SUBMISSION` pontuada | RF38 | 404 no GET |
-| Pontos entre 0 e o máximo do critério | RN-PRO-04 | `400 points_out_of_range` |
-| Só entrega válida (versão até o prazo efetivo) de equipe ativa | RF38 r8, #304 | `400 validation_error` |
-| `FINALIZED` exige todos os critérios e só depois do prazo de entrega da equipe | RF38 r7, P11 | `400 validation_error` |
-| `FINALIZED` até `evaluation_ends_at` | RN-PRO-05, 06, P-19 | `400 validation_error` |
-| Finalizada é imutável para o professor | A3, P7, RN-PRO-05 | `400 validation_error` |
-| Rascunho não conta; professor desligado: finalizadas continuam valendo | P5 | — |
-| Abaixo de `min_evaluations`: status `PENDING`, valor e feedback ocultos | RN-ACA-44, RN-ADM-25 | — |
-| Retificação: só finalizada, justificativa, valor diferente, dentro da faixa; vale após o prazo de avaliação; não em edição encerrada | RF14, P-21 | `400 validation_error`, `edition_closed` |
-| Avaliação externa não aparece nas notas acadêmicas | RN-ACA-45 | — |
+| Regra                                                                                                                                | Fonte                | Erro                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------ | -------------------- | ---------------------------------------- |
+| Professor só vê e avalia projetos dos cursos com vínculo ativo                                                                       | RN-PRO-02, RF36.1    | `403 teacher_not_in_course`              |
+| Uma avaliação por professor, projeto e etapa                                                                                         | RN-PRO-03            | (edita o rascunho existente)             |
+| Só etapa `SUBMISSION` pontuada                                                                                                       | RF38                 | 404 no GET                               |
+| Pontos entre 0 e o máximo do critério                                                                                                | RN-PRO-04            | `400 points_out_of_range`                |
+| Só entrega válida (versão até o prazo efetivo) de equipe ativa                                                                       | RF38 r8, #304        | `400 validation_error`                   |
+| `FINALIZED` exige todos os critérios e só depois do prazo de entrega da equipe                                                       | RF38 r7, P11         | `400 validation_error`                   |
+| `FINALIZED` até `evaluation_ends_at`                                                                                                 | RN-PRO-05, 06, P-19  | `400 validation_error`                   |
+| Finalizada é imutável para o professor                                                                                               | A3, P7, RN-PRO-05    | `400 validation_error`                   |
+| Rascunho não conta; professor desligado: finalizadas continuam valendo                                                               | P5                   | —                                        |
+| Abaixo de `min_evaluations`: status `PENDING`, valor e feedback ocultos                                                              | RN-ACA-44, RN-ADM-25 | —                                        |
+| Retificação: só finalizada, justificativa, valor diferente, dentro da faixa; vale após o prazo de avaliação; não em edição encerrada | RF14, P-21           | `400 validation_error`, `edition_closed` |
+| Avaliação externa não aparece nas notas acadêmicas                                                                                   | RN-ACA-45            | —                                        |
 
 ## Painel do professor (`GET /api/teacher/projects`)
 
@@ -101,18 +101,18 @@ sequenceDiagram
 
 ## Situação dos requisitos
 
-| Req. | Situação | Observação |
-|---|---|---|
-| RF37 | ✅ | — |
-| RF38 | ✅ | Conforme D-02, A3, P-19 |
-| RF32 | ✅ | Feedback sem autor (P-44) |
-| RF14 (retificação) | ✅ | Não há "reabrir avaliação" (A3); a revisão 09 já retirou esse item |
+| Req.               | Situação | Observação                                                         |
+| ------------------ | -------- | ------------------------------------------------------------------ |
+| RF37               | ✅       | —                                                                  |
+| RF38               | ✅       | Conforme D-02, A3, P-19                                            |
+| RF32               | ✅       | Feedback sem autor (P-44)                                          |
+| RF14 (retificação) | ✅       | Não há "reabrir avaliação" (A3); a revisão 09 já retirou esse item |
 
 ## Casos atípicos relevantes **[DEC]**
 
-| Caso | Comportamento |
-|---|---|
-| P4: curso sem professor ativo | Nota fica pendente; admin vincula outro professor |
-| P6: `min_evaluations` maior que professores | Impedido na publicação (pendência `teachers`, #304) |
-| P9: equipe desclassificada avaliada | Recusado desde #304 |
-| P11: nova versão após rascunho | Rascunho continua; finalização só após o prazo, sobre a versão válida |
+| Caso                                        | Comportamento                                                         |
+| ------------------------------------------- | --------------------------------------------------------------------- |
+| P4: curso sem professor ativo               | Nota fica pendente; admin vincula outro professor                     |
+| P6: `min_evaluations` maior que professores | Impedido na publicação (pendência `teachers`, #304)                   |
+| P9: equipe desclassificada avaliada         | Recusado desde #304                                                   |
+| P11: nova versão após rascunho              | Rascunho continua; finalização só após o prazo, sobre a versão válida |

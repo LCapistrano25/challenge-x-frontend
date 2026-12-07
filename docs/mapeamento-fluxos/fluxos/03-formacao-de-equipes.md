@@ -1,13 +1,13 @@
 # Fluxo 03: Formação de equipes
 
-| Item | Descrição |
-|---|---|
-| Objetivo | Acadêmicos formam equipes dentro dos limites da edição |
-| Atores | Acadêmico (futuro Líder), Acadêmico convidado ou solicitante, Sistema |
-| Gatilho | Abertura da etapa `FORMATION` da edição `PUBLISHED` |
-| Pré-condições | Acadêmico com cadastro completo, sem equipe ativa na edição |
-| Pós-condição | Ao fim do prazo, equipe classificada `COMPLETE` ou `INCOMPLETE`; convites e pedidos pendentes cancelados |
-| Requisitos | RF20, RF21, RF22, RF23, RF24, RF25, RF26, RF51 · RN-ACA-04 a 07, 10, 11, 12, 14, 16, 26, 37, 38 |
+| Item          | Descrição                                                                                                |
+| ------------- | -------------------------------------------------------------------------------------------------------- |
+| Objetivo      | Acadêmicos formam equipes dentro dos limites da edição                                                   |
+| Atores        | Acadêmico (futuro Líder), Acadêmico convidado ou solicitante, Sistema                                    |
+| Gatilho       | Abertura da etapa `FORMATION` da edição `PUBLISHED`                                                      |
+| Pré-condições | Acadêmico com cadastro completo, sem equipe ativa na edição                                              |
+| Pós-condição  | Ao fim do prazo, equipe classificada `COMPLETE` ou `INCOMPLETE`; convites e pedidos pendentes cancelados |
+| Requisitos    | RF20, RF21, RF22, RF23, RF24, RF25, RF26, RF51 · RN-ACA-04 a 07, 10, 11, 12, 14, 16, 26, 37, 38          |
 
 ## Visão geral
 
@@ -108,30 +108,30 @@ sequenceDiagram
 
 ## Regras
 
-| Regra | Fonte | Erro |
-|---|---|---|
-| Só durante a etapa `FORMATION` (ou janela extra de 48h) | RN-ACA-11 **[REQ][IMP]** | `409 formation_closed` |
-| Uma equipe ativa por aluno na edição | RN-ACA-07 | `student_already_in_team` |
-| Nome único na edição (desfeita libera); 1–150 caracteres; líder pode renomear na formação | RF21 rev. 09 | `team_name_taken` |
-| Criação exige de mín−1 a máx−1 convites (nunca menos de 1); falha de um convite desfaz tudo | RF21 rev. 09 **[REQ][IMP]** | `400 team_invitations_required` |
-| Convite: equipe com vaga; convidado ativo, com e-mail confirmado, sem equipe; sem convite pendente repetido | RF22 | `team_full`, `request_already_pending`, 404 |
-| Busca de convidáveis: mínimo 3 caracteres, sem filtro de curso | RF22 rev. 09 | `400 validation_error` |
-| Responder convite/pedido: só `PENDING` e na formação | RF23, RF25 | `invitation_not_pending` |
-| Um pedido pendente por aluno e equipe | RF24 | `request_already_pending` |
-| Equipe sem vaga não aparece na busca | RF24 **[IMP]** | — |
-| Cancelamento automático ao entrar em equipe, ao lotar, ao desfazer e no fim da formação | RN-ACA-37, S9 | — |
-| Abaixo do mínimo ao fim → `INCOMPLETE`, sem entregas | RN-ACA-26, RF51 | `team_incomplete` |
+| Regra                                                                                                       | Fonte                       | Erro                                        |
+| ----------------------------------------------------------------------------------------------------------- | --------------------------- | ------------------------------------------- |
+| Só durante a etapa `FORMATION` (ou janela extra de 48h)                                                     | RN-ACA-11 **[REQ][IMP]**    | `409 formation_closed`                      |
+| Uma equipe ativa por aluno na edição                                                                        | RN-ACA-07                   | `student_already_in_team`                   |
+| Nome único na edição (desfeita libera); 1–150 caracteres; líder pode renomear na formação                   | RF21 rev. 09                | `team_name_taken`                           |
+| Criação exige de mín−1 a máx−1 convites (nunca menos de 1); falha de um convite desfaz tudo                 | RF21 rev. 09 **[REQ][IMP]** | `400 team_invitations_required`             |
+| Convite: equipe com vaga; convidado ativo, com e-mail confirmado, sem equipe; sem convite pendente repetido | RF22                        | `team_full`, `request_already_pending`, 404 |
+| Busca de convidáveis: mínimo 3 caracteres, sem filtro de curso                                              | RF22 rev. 09                | `400 validation_error`                      |
+| Responder convite/pedido: só `PENDING` e na formação                                                        | RF23, RF25                  | `invitation_not_pending`                    |
+| Um pedido pendente por aluno e equipe                                                                       | RF24                        | `request_already_pending`                   |
+| Equipe sem vaga não aparece na busca                                                                        | RF24 **[IMP]**              | —                                           |
+| Cancelamento automático ao entrar em equipe, ao lotar, ao desfazer e no fim da formação                     | RN-ACA-37, S9               | —                                           |
+| Abaixo do mínimo ao fim → `INCOMPLETE`, sem entregas                                                        | RN-ACA-26, RF51             | `team_incomplete`                           |
 
 Saída e janela de 48h estão no [fluxo 07](07-integrantes-e-lideranca.md).
 
 ## Situação dos requisitos
 
-| Req. | Situação | Observação |
-|---|---|---|
-| RF20 | ✅ | Só para a edição `PUBLISHED` (decisão DUV-010-1) |
-| RF21 | ✅ | Revisão 09 confirma convites obrigatórios |
-| RF22, RF23, RF24, RF25 | ✅ | — |
-| RF51 | 🟡 | Depende do comando `classify_team_status`, sem agendamento ([INC-02](../06-inconsistencias.md#inc-02)) |
+| Req.                   | Situação | Observação                                                                                             |
+| ---------------------- | -------- | ------------------------------------------------------------------------------------------------------ |
+| RF20                   | ✅       | Só para a edição `PUBLISHED` (decisão DUV-010-1)                                                       |
+| RF21                   | ✅       | Revisão 09 confirma convites obrigatórios                                                              |
+| RF22, RF23, RF24, RF25 | ✅       | —                                                                                                      |
+| RF51                   | 🟡       | Depende do comando `classify_team_status`, sem agendamento ([INC-02](../06-inconsistencias.md#inc-02)) |
 
 ## Inconsistências relacionadas
 

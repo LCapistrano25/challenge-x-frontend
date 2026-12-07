@@ -1,13 +1,13 @@
 # Fluxo 04: Cadastro do projeto
 
-| Item | Descrição |
-|---|---|
-| Objetivo | O Líder escolhe o desafio (com ODS e curso herdados), a categoria e os dados do projeto |
-| Ator | Líder da equipe |
-| Gatilho | Equipe criada, prazo de formação aberto |
-| Pré-condições | Equipe `ACTIVE`; ao menos um integrante ativo do curso do desafio |
-| Pós-condição | Projeto `IN_PROGRESS` completo (desafio, categoria, título, resumo, objetivo), congelado no fim da formação |
-| Requisitos | RF29, RF30, RF50 · RN-ACA-01, 02, 03, 09, 15, 16, 35, 41 |
+| Item          | Descrição                                                                                                   |
+| ------------- | ----------------------------------------------------------------------------------------------------------- |
+| Objetivo      | O Líder escolhe o desafio (com ODS e curso herdados), a categoria e os dados do projeto                     |
+| Ator          | Líder da equipe                                                                                             |
+| Gatilho       | Equipe criada, prazo de formação aberto                                                                     |
+| Pré-condições | Equipe `ACTIVE`; ao menos um integrante ativo do curso do desafio                                           |
+| Pós-condição  | Projeto `IN_PROGRESS` completo (desafio, categoria, título, resumo, objetivo), congelado no fim da formação |
+| Requisitos    | RF29, RF30, RF50 · RN-ACA-01, 02, 03, 09, 15, 16, 35, 41                                                    |
 
 Tudo acontece **dentro do prazo de formação**: depois dele, desafio, categoria e dados ficam congelados (`409 formation_closed`). **[REQ][IMP]**
 
@@ -68,23 +68,23 @@ sequenceDiagram
 
 ## Regras
 
-| Regra | Fonte | Erro |
-|---|---|---|
-| Só o Líder altera o projeto | RN-ACA-09 | `not_team_leader` |
-| Só na formação (ou janela de 48h) | RN-ACA-15, 16 | `409 formation_closed` |
-| Desafio ativo da edição e de curso de integrante ativo | RN-ACA-41 | `400 challenge_not_eligible` |
-| ODS e curso vêm do desafio (uma ODS por desafio) | D-03 | — |
-| Categoria exige projeto já criado | RF50 | `409 project_not_found` |
-| Categoria ativa da edição; pode trocar, não pode limpar | RF50, D-06 | `400 category_not_available` |
-| Dados exigem desafio escolhido | RF30 | `409 challenge_not_selected` |
-| Título único na edição, ignorando maiúsculas e espaços extras | RN-ACA-03 | `project_title_taken` |
-| Projeto completo = desafio + categoria + título + resumo | RN-ACA-02, D-06 | (bloqueia entrega) |
-| Acesso ao projeto só para a própria equipe (e admin) | RN-ACA-33 | `project_access_denied` |
+| Regra                                                         | Fonte           | Erro                         |
+| ------------------------------------------------------------- | --------------- | ---------------------------- |
+| Só o Líder altera o projeto                                   | RN-ACA-09       | `not_team_leader`            |
+| Só na formação (ou janela de 48h)                             | RN-ACA-15, 16   | `409 formation_closed`       |
+| Desafio ativo da edição e de curso de integrante ativo        | RN-ACA-41       | `400 challenge_not_eligible` |
+| ODS e curso vêm do desafio (uma ODS por desafio)              | D-03            | —                            |
+| Categoria exige projeto já criado                             | RF50            | `409 project_not_found`      |
+| Categoria ativa da edição; pode trocar, não pode limpar       | RF50, D-06      | `400 category_not_available` |
+| Dados exigem desafio escolhido                                | RF30            | `409 challenge_not_selected` |
+| Título único na edição, ignorando maiúsculas e espaços extras | RN-ACA-03       | `project_title_taken`        |
+| Projeto completo = desafio + categoria + título + resumo      | RN-ACA-02, D-06 | (bloqueia entrega)           |
+| Acesso ao projeto só para a própria equipe (e admin)          | RN-ACA-33       | `project_access_denied`      |
 
 ## Situação dos requisitos
 
-| Req. | Situação | Observação |
-|---|---|---|
-| RF29 | ✅ | ODS e curso herdados automaticamente (revisão 09) |
-| RF30 | ✅ | Inclui "objetivo" (revisão 09) |
-| RF50 | ✅ | Categoria obrigatória (D-06) |
+| Req. | Situação | Observação                                        |
+| ---- | -------- | ------------------------------------------------- |
+| RF29 | ✅       | ODS e curso herdados automaticamente (revisão 09) |
+| RF30 | ✅       | Inclui "objetivo" (revisão 09)                    |
+| RF50 | ✅       | Categoria obrigatória (D-06)                      |

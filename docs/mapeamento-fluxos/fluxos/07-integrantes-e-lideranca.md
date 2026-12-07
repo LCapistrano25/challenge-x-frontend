@@ -1,10 +1,10 @@
 # Fluxo 07: Gestão de integrantes e liderança
 
-| Item | Descrição |
-|---|---|
-| Objetivo | Saída de integrantes, troca de líder, pedidos de liderança e observações sigilosas |
-| Atores | Líder, Integrante, Professor do curso do desafio, Administrador (Django admin) |
-| Requisitos | RF26, RF27, RF28, RF33, RF39, RF40 · RN-ACA-08, 38, 39, 40, 46 · RN-PRO-08, 09 |
+| Item       | Descrição                                                                          |
+| ---------- | ---------------------------------------------------------------------------------- |
+| Objetivo   | Saída de integrantes, troca de líder, pedidos de liderança e observações sigilosas |
+| Atores     | Líder, Integrante, Professor do curso do desafio, Administrador (Django admin)     |
+| Requisitos | RF26, RF27, RF28, RF33, RF39, RF40 · RN-ACA-08, 38, 39, 40, 46 · RN-PRO-08, 09     |
 
 ## Saída da equipe (RF26)
 
@@ -100,24 +100,24 @@ sequenceDiagram
 
 ## Regras
 
-| Regra | Fonte | Erro |
-|---|---|---|
-| Saída só por ação própria e na formação | RN-ACA-38 | `409 formation_closed` |
-| Líder transfere antes de sair, salvo se sozinho (equipe desfeita) | RN-ACA-39, rev. 09 | `leader_must_transfer` |
-| Abaixo do mínimo pede confirmação; demais avisados | RF26 r6 | `409 leave_below_minimum` |
-| Janela extra de 48h, uma vez, se a saída for nas últimas 24h | RF26 r6, S1 | — |
-| Pedido de liderança: sem líder ativo, com desafio, um pendente por vez | RF28, #285 | `team_has_leader`, `challenge_not_selected`, `leadership_request_pending_exists` |
-| Decide só professor com vínculo ativo no curso do desafio | RN-PRO-08 | `403` |
-| Recusa mantém a equipe sem líder; novo pedido pode ser feito | RF40 | — |
-| Observação: integrante da equipe; não é consultável pelo líder nem pelos alunos | RN-ACA-46 | — |
-| Leitura das observações: professor do curso ou admin | RN-PRO-09 | `403` |
+| Regra                                                                           | Fonte              | Erro                                                                             |
+| ------------------------------------------------------------------------------- | ------------------ | -------------------------------------------------------------------------------- |
+| Saída só por ação própria e na formação                                         | RN-ACA-38          | `409 formation_closed`                                                           |
+| Líder transfere antes de sair, salvo se sozinho (equipe desfeita)               | RN-ACA-39, rev. 09 | `leader_must_transfer`                                                           |
+| Abaixo do mínimo pede confirmação; demais avisados                              | RF26 r6            | `409 leave_below_minimum`                                                        |
+| Janela extra de 48h, uma vez, se a saída for nas últimas 24h                    | RF26 r6, S1        | —                                                                                |
+| Pedido de liderança: sem líder ativo, com desafio, um pendente por vez          | RF28, #285         | `team_has_leader`, `challenge_not_selected`, `leadership_request_pending_exists` |
+| Decide só professor com vínculo ativo no curso do desafio                       | RN-PRO-08          | `403`                                                                            |
+| Recusa mantém a equipe sem líder; novo pedido pode ser feito                    | RF40               | —                                                                                |
+| Observação: integrante da equipe; não é consultável pelo líder nem pelos alunos | RN-ACA-46          | —                                                                                |
+| Leitura das observações: professor do curso ou admin                            | RN-PRO-09          | `403`                                                                            |
 
 ## Situação dos requisitos
 
-| Req. | Situação | Observação |
-|---|---|---|
-| RF26 | ✅ | Com janela de 48h (S1, revisão 09) |
-| RF27 | ✅ | — |
-| RF28, RF40 | 🟡 | Implementados, mas a pré-condição "equipe sem líder" não é alcançável pela aplicação ([INC-04](../06-inconsistencias.md#inc-04)) — aceito como limitação (DUV-007-1) |
-| RF33 | ✅ | Líder não relê o que registrou ([INC-25](../06-inconsistencias.md#inc-25)) |
-| RF39 | ✅ | — |
+| Req.       | Situação | Observação                                                                                                                                                           |
+| ---------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| RF26       | ✅       | Com janela de 48h (S1, revisão 09)                                                                                                                                   |
+| RF27       | ✅       | —                                                                                                                                                                    |
+| RF28, RF40 | 🟡       | Implementados, mas a pré-condição "equipe sem líder" não é alcançável pela aplicação ([INC-04](../06-inconsistencias.md#inc-04)) — aceito como limitação (DUV-007-1) |
+| RF33       | ✅       | Líder não relê o que registrou ([INC-25](../06-inconsistencias.md#inc-25))                                                                                           |
+| RF39       | ✅       | —                                                                                                                                                                    |

@@ -1,12 +1,12 @@
 # Fluxo 09: Avaliação externa
 
-| Item | Descrição |
-|---|---|
-| Objetivo | Avaliadores externos avaliam os finalistas da sua abrangência pelo formulário da etapa final |
-| Atores | Avaliador Externo; Administrador (preparação) |
+| Item          | Descrição                                                                                          |
+| ------------- | -------------------------------------------------------------------------------------------------- |
+| Objetivo      | Avaliadores externos avaliam os finalistas da sua abrangência pelo formulário da etapa final       |
+| Atores        | Avaliador Externo; Administrador (preparação)                                                      |
 | Pré-condições | Avaliador ativo, vinculado à edição `PUBLISHED`; formulário final publicado; finalistas escolhidos |
-| Pós-condição | Avaliações `EVALUATED` que alimentam só o pódio |
-| Requisitos | RF11, RF12, RF41, RF42, RF43 · RN-AVA-01 a 11 · RN-ADM-28 |
+| Pós-condição  | Avaliações `EVALUATED` que alimentam só o pódio                                                    |
+| Requisitos    | RF11, RF12, RF41, RF42, RF43 · RN-AVA-01 a 11 · RN-ADM-28                                          |
 
 ## Preparação pelo administrador
 
@@ -54,25 +54,25 @@ sequenceDiagram
 
 ## Regras
 
-| Regra | Fonte | Erro |
-|---|---|---|
-| Login só com vínculo à edição `PUBLISHED` | RN-AVA-02, P-41 | `403 reviewer_not_in_current_edition` |
-| Uma abrangência por avaliador e edição | RF11 | `evaluator_already_linked` |
-| Painel só com formulário publicado e edição não encerrada | RF42 | `final_form_not_published` |
-| Só finalistas da abrangência | RN-AVA-03 | `404 not_found` |
-| Sem acesso a notas internas | RN-AVA-05 | — |
-| Uma avaliação por finalista | RN-AVA-06 | — |
-| SCORE: valor entre 0 e o máximo; CONCEPT e TEXT: texto | RF43 | `400 validation_error` |
-| `EVALUATED` exige todas as respostas e fica imutável | RN-AVA-07, rev. 09 | `final_evaluation_already_finalized` |
-| Não altera a nota acadêmica | RN-AVA-08 | — |
-| Formulário: não publica vazio, não republica, não muda com respostas | RF12 | `final_form_empty`, `final_form_already_published`, `final_form_has_answers` |
-| Após o encerramento o avaliador não acessa | RN-AVA-11 rev. 09 | `403` no login |
+| Regra                                                                | Fonte              | Erro                                                                         |
+| -------------------------------------------------------------------- | ------------------ | ---------------------------------------------------------------------------- |
+| Login só com vínculo à edição `PUBLISHED`                            | RN-AVA-02, P-41    | `403 reviewer_not_in_current_edition`                                        |
+| Uma abrangência por avaliador e edição                               | RF11               | `evaluator_already_linked`                                                   |
+| Painel só com formulário publicado e edição não encerrada            | RF42               | `final_form_not_published`                                                   |
+| Só finalistas da abrangência                                         | RN-AVA-03          | `404 not_found`                                                              |
+| Sem acesso a notas internas                                          | RN-AVA-05          | —                                                                            |
+| Uma avaliação por finalista                                          | RN-AVA-06          | —                                                                            |
+| SCORE: valor entre 0 e o máximo; CONCEPT e TEXT: texto               | RF43               | `400 validation_error`                                                       |
+| `EVALUATED` exige todas as respostas e fica imutável                 | RN-AVA-07, rev. 09 | `final_evaluation_already_finalized`                                         |
+| Não altera a nota acadêmica                                          | RN-AVA-08          | —                                                                            |
+| Formulário: não publica vazio, não republica, não muda com respostas | RF12               | `final_form_empty`, `final_form_already_published`, `final_form_has_answers` |
+| Após o encerramento o avaliador não acessa                           | RN-AVA-11 rev. 09  | `403` no login                                                               |
 
 ## Situação dos requisitos
 
-| Req. | Situação | Observação |
-|---|---|---|
-| RF11, RF12 | ✅ | — |
-| RF41, RF42, RF43 | ✅ | — |
-| RN-AVA-10 | 🟡 | O painel indica pendentes, mas nada obriga a concluir antes de homologar (aceito, DUV-018) |
-| RN-AVA-11 | 🟡 | Login bloqueado após encerrar; uma sessão já aberta ainda mostra o formulário editável ([INC-09](../06-inconsistencias.md#inc-09)) |
+| Req.             | Situação | Observação                                                                                                                         |
+| ---------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| RF11, RF12       | ✅       | —                                                                                                                                  |
+| RF41, RF42, RF43 | ✅       | —                                                                                                                                  |
+| RN-AVA-10        | 🟡       | O painel indica pendentes, mas nada obriga a concluir antes de homologar (aceito, DUV-018)                                         |
+| RN-AVA-11        | 🟡       | Login bloqueado após encerrar; uma sessão já aberta ainda mostra o formulário editável ([INC-09](../06-inconsistencias.md#inc-09)) |

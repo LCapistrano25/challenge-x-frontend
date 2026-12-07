@@ -4,15 +4,15 @@ Base para automação com Cypress. Cada cenário aponta o requisito, o fluxo e o
 
 ## Estratégia
 
-| Item | Recomendação |
-|---|---|
-| Ambiente | API e front locais (`docker-compose.yaml` da API + `npm run dev` do front), com banco próprio. **Não** rodar cenários de escrita na homologação: o banco é compartilhado |
-| Massa | Comandos `seed_users` e `seed_homologacao` da API; preparação extra por `cy.request` direto na API |
+| Item             | Recomendação                                                                                                                                                                                                                                    |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ambiente         | API e front locais (`docker-compose.yaml` da API + `npm run dev` do front), com banco próprio. **Não** rodar cenários de escrita na homologação: o banco é compartilhado                                                                        |
+| Massa            | Comandos `seed_users` e `seed_homologacao` da API; preparação extra por `cy.request` direto na API                                                                                                                                              |
 | Login nos testes | Admin e avaliador: `POST /api/auth/sessions/password`. Aluno e professor: só Microsoft em produção; em ambiente local usar a flag `ALLOW_PASSWORD_LOGIN_FOR_ALL_ROLES` **apenas no ambiente de teste** ([INC-20](06-inconsistencias.md#inc-20)) |
-| CSRF | Toda escrita por `cy.request` precisa do cookie de sessão + cabeçalho `X-CSRFToken` (obtido em `GET /api/auth/csrf`) |
-| Tempo | Prazos de etapa ajustados pela própria API (etapas em edição `SETUP`) ou adiamento (A1); evitar depender do relógio real |
-| Processos | Rodar `classify_team_status` e `apply_zero_scores` explicitamente (`cy.exec`) quando o cenário depender deles ([INC-02](06-inconsistencias.md#inc-02)) |
-| Asserções | Validar o `error.code` da resposta, não a mensagem |
+| CSRF             | Toda escrita por `cy.request` precisa do cookie de sessão + cabeçalho `X-CSRFToken` (obtido em `GET /api/auth/csrf`)                                                                                                                            |
+| Tempo            | Prazos de etapa ajustados pela própria API (etapas em edição `SETUP`) ou adiamento (A1); evitar depender do relógio real                                                                                                                        |
+| Processos        | Rodar `classify_team_status` e `apply_zero_scores` explicitamente (`cy.exec`) quando o cenário depender deles ([INC-02](06-inconsistencias.md#inc-02))                                                                                          |
+| Asserções        | Validar o `error.code` da resposta, não a mensagem                                                                                                                                                                                              |
 
 Etiquetas: `@smoke` caminho feliz crítico · `@regra` regra de negócio · `@seguranca` permissão · `@defeito` cenário que hoje falha (com o ID da inconsistência) · `@api` só por requisição · `@e2e` pela tela.
 
@@ -527,17 +527,17 @@ Funcionalidade: Vitrine, acervo e encerramento (RF44–RF47)
 
 ## Cobertura
 
-| Fluxo | Cenários | @smoke | @defeito |
-|---|---|---|---|
-| F01 | 8 | 1 | 2 |
-| F02 | 11 | 1 | 3 |
-| F03 | 7 | 1 | 0 |
-| F04 | 6 | 1 | 0 |
-| F05 | 7 | 1 | 1 |
-| F06 | 8 | 1 | 0 |
-| F07 | 6 | 0 | 0 |
-| F08–F09 | 8 | 1 | 0 |
-| F10–F11 | 7 | 2 | 2 |
-| **Total** | **68** | **9** | **8** |
+| Fluxo     | Cenários | @smoke | @defeito |
+| --------- | -------- | ------ | -------- |
+| F01       | 8        | 1      | 2        |
+| F02       | 11       | 1      | 3        |
+| F03       | 7        | 1      | 0        |
+| F04       | 6        | 1      | 0        |
+| F05       | 7        | 1      | 1        |
+| F06       | 8        | 1      | 0        |
+| F07       | 6        | 0      | 0        |
+| F08–F09   | 8        | 1      | 0        |
+| F10–F11   | 7        | 2      | 2        |
+| **Total** | **68**   | **9**  | **8**    |
 
 Os cenários `@defeito` documentam o comportamento esperado e hoje falham; servem de teste de regressão para as correções de [06-inconsistencias.md](06-inconsistencias.md).

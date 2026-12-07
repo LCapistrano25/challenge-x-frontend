@@ -2,9 +2,9 @@
 
 Cobre autenticação de todos os atores, autocadastro do acadêmico, configuração do professor, sessão, chamados cadastrais e notificações.
 
-| Item | Descrição |
-|---|---|
-| Atores | Acadêmico, Professor, Administrador, Avaliador Externo |
+| Item       | Descrição                                                                                                                |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Atores     | Acadêmico, Professor, Administrador, Avaliador Externo                                                                   |
 | Requisitos | RF01, RF18, RF19, RF36, RF36.1, RF41, RF52, RF53–RF57 · RN-ADM-01, RN-ADM-02, RN-PRO-01, RN-PRO-02, RN-AVA-01, RN-AVA-02 |
 
 ## Quem entra por onde
@@ -104,17 +104,17 @@ sequenceDiagram
 
 ## Regras
 
-| Regra | Fonte |
-|---|---|
-| Só contas do tenant da instituição; `code` inválido/expirado/reutilizado → `401 invalid_credentials` | OpenAPI `authCreateMicrosoftSession` **[IMP]** |
-| Papel pelo domínio ativo cadastrado (RF02); domínio sem papel de aluno/professor → `403 domain_role_mismatch` | `accounts/rules.py` (`ensure_microsoft_domain`) **[IMP]** |
-| 1º acesso cria o usuário sem senha e sem perfil; e-mail ligado a outra identidade Microsoft → `409 microsoft_identity_mismatch` | **[IMP]** |
-| Conta inativa → `403 inactive_account`; desativação derruba sessões abertas (checagem a cada requisição) | **[IMP]** |
-| Senha só para `ADMIN` e `EXTERNAL_REVIEWER`, exceto com `ALLOW_PASSWORD_LOGIN_FOR_ALL_ROLES` ligada | **[IMP]** ([INC-20](../06-inconsistencias.md#inc-20)) |
-| Autocadastro: curso ativo, matrícula única (`registration_number_taken`), período 1..`term_count`, perfil único (`student_profile_exists`) | RF19 **[REQ][IMP]** |
-| Professor: cursos existentes e ativos (`registration_rejected`); escolha única (`teacher_profile_exists`); vínculo ativo na hora | RF36.1, P-04 **[DEC][IMP]** |
-| Sessão expira em 30 min de inatividade | P-03 **[IMP]** |
-| Recuperação de senha: não existe | Fora do escopo (DUV-024) ➖ |
+| Regra                                                                                                                                      | Fonte                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
+| Só contas do tenant da instituição; `code` inválido/expirado/reutilizado → `401 invalid_credentials`                                       | OpenAPI `authCreateMicrosoftSession` **[IMP]**            |
+| Papel pelo domínio ativo cadastrado (RF02); domínio sem papel de aluno/professor → `403 domain_role_mismatch`                              | `accounts/rules.py` (`ensure_microsoft_domain`) **[IMP]** |
+| 1º acesso cria o usuário sem senha e sem perfil; e-mail ligado a outra identidade Microsoft → `409 microsoft_identity_mismatch`            | **[IMP]**                                                 |
+| Conta inativa → `403 inactive_account`; desativação derruba sessões abertas (checagem a cada requisição)                                   | **[IMP]**                                                 |
+| Senha só para `ADMIN` e `EXTERNAL_REVIEWER`, exceto com `ALLOW_PASSWORD_LOGIN_FOR_ALL_ROLES` ligada                                        | **[IMP]** ([INC-20](../06-inconsistencias.md#inc-20))     |
+| Autocadastro: curso ativo, matrícula única (`registration_number_taken`), período 1..`term_count`, perfil único (`student_profile_exists`) | RF19 **[REQ][IMP]**                                       |
+| Professor: cursos existentes e ativos (`registration_rejected`); escolha única (`teacher_profile_exists`); vínculo ativo na hora           | RF36.1, P-04 **[DEC][IMP]**                               |
+| Sessão expira em 30 min de inatividade                                                                                                     | P-03 **[IMP]**                                            |
+| Recuperação de senha: não existe                                                                                                           | Fora do escopo (DUV-024) ➖                               |
 
 ## Chamados de correção cadastral (RF57 → RF52)
 
@@ -151,13 +151,13 @@ Eventos que geram notificação **[IMP]**: convite recebido; pedido de entrada r
 
 ## Situação dos requisitos
 
-| Req. | Situação | Observação |
-|---|---|---|
-| RF01 | ✅ | — |
-| RF18 | ✅ | — |
-| RF19 | 🟡 | Funciona; `/me` sem `profile_completed` ([INC-01](../06-inconsistencias.md#inc-01)); período até 10 mesmo para curso de 8 ([INC-14](../06-inconsistencias.md#inc-14)) |
-| RF36, RF36.1 | ✅ | Conforme P-04 |
-| RF41 | ✅ | Bloqueio pós-encerramento conforme RN-AVA-11 |
-| RF52 | ✅ | — |
-| RF53, RF54, RF55, RF56 | ✅ | — |
-| RF57 | 🟡 | Acadêmico ✅; professor só pela API ([INC-10](../06-inconsistencias.md#inc-10)) |
+| Req.                   | Situação | Observação                                                                                                                                                            |
+| ---------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| RF01                   | ✅       | —                                                                                                                                                                     |
+| RF18                   | ✅       | —                                                                                                                                                                     |
+| RF19                   | 🟡       | Funciona; `/me` sem `profile_completed` ([INC-01](../06-inconsistencias.md#inc-01)); período até 10 mesmo para curso de 8 ([INC-14](../06-inconsistencias.md#inc-14)) |
+| RF36, RF36.1           | ✅       | Conforme P-04                                                                                                                                                         |
+| RF41                   | ✅       | Bloqueio pós-encerramento conforme RN-AVA-11                                                                                                                          |
+| RF52                   | ✅       | —                                                                                                                                                                     |
+| RF53, RF54, RF55, RF56 | ✅       | —                                                                                                                                                                     |
+| RF57                   | 🟡       | Acadêmico ✅; professor só pela API ([INC-10](../06-inconsistencias.md#inc-10))                                                                                       |

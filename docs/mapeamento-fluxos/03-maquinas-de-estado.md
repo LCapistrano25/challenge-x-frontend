@@ -14,14 +14,14 @@ stateDiagram-v2
     CLOSED --> [*]
 ```
 
-| Transição | Regra | Erro |
-|---|---|---|
-| criar | ano/semestre único (RN-ADM-05) | `edition_exists` |
-| excluir | só `SETUP` e sem uso | `edition_in_use` |
-| publicar | só `SETUP`; pré-condições do RF09 (`GET .../publication-readiness`) | `edition_not_in_setup`, `publication_requirements_not_met` |
-| alterar config publicada | limites e etapa travados (só Django admin) | `edition_published`, `team_limits_locked` |
-| encerrar | só `PUBLISHED`; irreversível (A5) | `edition_not_published`, `edition_already_closed` |
-| escrever em `CLOSED` | sempre bloqueado | `edition_closed` |
+| Transição                | Regra                                                               | Erro                                                       |
+| ------------------------ | ------------------------------------------------------------------- | ---------------------------------------------------------- |
+| criar                    | ano/semestre único (RN-ADM-05)                                      | `edition_exists`                                           |
+| excluir                  | só `SETUP` e sem uso                                                | `edition_in_use`                                           |
+| publicar                 | só `SETUP`; pré-condições do RF09 (`GET .../publication-readiness`) | `edition_not_in_setup`, `publication_requirements_not_met` |
+| alterar config publicada | limites e etapa travados (só Django admin)                          | `edition_published`, `team_limits_locked`                  |
+| encerrar                 | só `PUBLISHED`; irreversível (A5)                                   | `edition_not_published`, `edition_already_closed`          |
+| escrever em `CLOSED`     | sempre bloqueado                                                    | `edition_closed`                                           |
 
 ## Etapa (`StageKind` e fase calculada)
 
@@ -100,11 +100,11 @@ O projeto completo (para entregar) exige desafio, categoria, título e resumo (R
 
 ## Entrega por etapa (`DeliveryStatus`)
 
-| Status | Quando |
-|---|---|
-| `NOT_SUBMITTED` | Etapa aberta ou futura, sem versão |
-| `SUBMITTED` | Há ao menos uma versão válida; vale a última antes do prazo efetivo |
-| `NOT_DELIVERED` | Prazo efetivo venceu sem versão |
+| Status          | Quando                                                              |
+| --------------- | ------------------------------------------------------------------- |
+| `NOT_SUBMITTED` | Etapa aberta ou futura, sem versão                                  |
+| `SUBMITTED`     | Há ao menos uma versão válida; vale a última antes do prazo efetivo |
+| `NOT_DELIVERED` | Prazo efetivo venceu sem versão                                     |
 
 Prazo efetivo = maior entre o fim da etapa (com adiamentos gerais, A1) e a prorrogação da equipe (A2). **[DEC]**
 

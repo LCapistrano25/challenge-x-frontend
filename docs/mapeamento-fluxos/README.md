@@ -4,22 +4,24 @@ Mapeamento da plataforma Desafio X (API Django + front React): atores, fluxos, i
 
 ## Referência congelada
 
-| Fonte | Versão usada |
-|---|---|
-| `challenge-x-api` | branch `developer`, commit `d48605b` (02/12/2026) |
-| `challenge-x-frontend` | branch `developer`, commit `c00364d` (02/12/2026) |
-| Documento de Requisitos | revisão 09 (02/12/2026), "Alinhamento às decisões D-01 a D-10" |
+| Fonte                   | Versão usada                                                                           |
+| ----------------------- | -------------------------------------------------------------------------------------- |
+| `challenge-x-api`       | branch `developer`, commit `d48605b` (02/12/2026)                                      |
+| `challenge-x-frontend`  | branch `developer`, commit `c00364d` (02/12/2026)                                      |
+| Documento de Requisitos | revisão 09 (02/12/2026), "Alinhamento às decisões D-01 a D-10"                         |
 | Decisões do repositório | `docs/decisoes-regulamento.md`, `docs/api/api-pendencias.md`, `docs/casos-atipicos.md` |
-| Contrato | `docs/api/openapi.yaml` da API (132 operações) |
+| Contrato                | `docs/api/openapi.yaml` da API (132 operações)                                         |
+
+> **Defasagem (07/12/2026):** depois de 02/12 a `developer` recebeu os planos de 05/12 e de 07/12 (campos do projeto, aceites, aulas por etapa, ODS, pré-carga dos critérios e categorias, edição do projeto, coordenador do curso, sorteio dos avaliadores, parecer final, desempate, canvas de seis blocos, avisos, perfil do aluno e cursos procurados). A API passou de 132 para 144 operações. Os documentos `04`, `05` e `06` ainda descrevem a referência acima: inconsistências abertas aqui (por exemplo INC-03 e INC-05) podem já ter sido resolvidas e precisam ser reconferidas antes de virarem tarefa.
 
 A homologação não foi consultada. Todo o comportamento descrito vem do código e dos documentos acima.
 
 ## Materiais para leitura fora do GitHub
 
-| Arquivo | Uso |
-|---|---|
+| Arquivo                                                                      | Uso                                                                                                                                                                |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | [`Desafio-X-Mapeamento-de-Fluxos.docx`](Desafio-X-Mapeamento-de-Fluxos.docx) | Documento Word com todo o conteúdo, os diagramas renderizados e sumário (no Word, clique com o botão direito no sumário → Atualizar campo para numerar as páginas) |
-| [`excalidraw/`](excalidraw/README.md) | Diagramas editáveis no Excalidraw: arquitetura, fluxos de ponta a ponta, resultado e pódio, estados e atores |
+| [`excalidraw/`](excalidraw/README.md)                                        | Diagramas editáveis no Excalidraw: arquitetura, fluxos de ponta a ponta, resultado e pódio, estados e atores                                                       |
 
 ## Hierarquia de fontes (decisão confirmada)
 
@@ -29,53 +31,53 @@ A homologação não foi consultada. Todo o comportamento descrito vem do códig
 
 ## Como ler cada afirmação
 
-| Marca | Significado |
-|---|---|
-| **[REQ]** | Está no Documento de Requisitos (revisão 09) |
-| **[IMP]** | Está implementado no código (com caminho do arquivo) |
+| Marca     | Significado                                                       |
+| --------- | ----------------------------------------------------------------- |
+| **[REQ]** | Está no Documento de Requisitos (revisão 09)                      |
+| **[IMP]** | Está implementado no código (com caminho do arquivo)              |
 | **[DEC]** | Decisão confirmada no repositório (código D-xx, P-xx, Ax, Px, Sx) |
-| **[INF]** | Inferência minha, não confirmada por fonte |
+| **[INF]** | Inferência minha, não confirmada por fonte                        |
 
-| Situação | Significado |
-|---|---|
-| ✅ Implementado | Código atende ao requisito |
-| 🟡 Parcial | Atende em parte ou depende de processo externo |
-| ⚠️ Divergente | Código faz diferente do requisito |
-| ❌ Não implementado | Requisito vigente sem implementação |
-| ➖ Fora do escopo | Requisito removido ou adiado por decisão |
+| Situação            | Significado                                    |
+| ------------------- | ---------------------------------------------- |
+| ✅ Implementado     | Código atende ao requisito                     |
+| 🟡 Parcial          | Atende em parte ou depende de processo externo |
+| ⚠️ Divergente       | Código faz diferente do requisito              |
+| ❌ Não implementado | Requisito vigente sem implementação            |
+| ➖ Fora do escopo   | Requisito removido ou adiado por decisão       |
 
 Os códigos seguem a revisão 09: `RF01`…`RF57`, `RN-ADM-xx`, `RN-ACA-xx`, `RN-PRO-xx`, `RN-AVA-xx`, `RN-PUB-xx`. Nenhum código foi renumerado aqui.
 
 ## Índice
 
-| Documento | Conteúdo |
-|---|---|
-| [01-visao-geral-e-arquitetura.md](01-visao-geral-e-arquitetura.md) | Contexto, arquitetura do back e do front, camadas, autenticação |
-| [02-atores-e-permissoes.md](02-atores-e-permissoes.md) | Atores, autenticação, telas, permissões e o que cada um vê |
-| [03-maquinas-de-estado.md](03-maquinas-de-estado.md) | Estados de edição, equipe, convite, projeto, avaliação, nota, resultado e chamado |
-| [fluxos/](fluxos/) | Os 11 fluxos de ponta a ponta, com diagramas de sequência |
-| [04-integracoes-front-back.md](04-integracoes-front-back.md) | As 132 operações da API e quem as consome no front |
-| [05-matriz-rastreabilidade.md](05-matriz-rastreabilidade.md) | RF01 a RF57 → endpoint → tela → situação |
-| [06-inconsistencias.md](06-inconsistencias.md) | Divergências e defeitos, com evidência e sugestão |
-| [07-decisoes-e-duvidas.md](07-decisoes-e-duvidas.md) | Decisões confirmadas e dúvidas resolvidas |
-| [08-historias-de-usuario.md](08-historias-de-usuario.md) | Histórias de usuário por ator, com critérios de aceite |
-| [09-cenarios-de-teste.md](09-cenarios-de-teste.md) | Cenários de teste (Gherkin) como base para o Cypress |
+| Documento                                                          | Conteúdo                                                                          |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
+| [01-visao-geral-e-arquitetura.md](01-visao-geral-e-arquitetura.md) | Contexto, arquitetura do back e do front, camadas, autenticação                   |
+| [02-atores-e-permissoes.md](02-atores-e-permissoes.md)             | Atores, autenticação, telas, permissões e o que cada um vê                        |
+| [03-maquinas-de-estado.md](03-maquinas-de-estado.md)               | Estados de edição, equipe, convite, projeto, avaliação, nota, resultado e chamado |
+| [fluxos/](fluxos/)                                                 | Os 11 fluxos de ponta a ponta, com diagramas de sequência                         |
+| [04-integracoes-front-back.md](04-integracoes-front-back.md)       | As 132 operações da API e quem as consome no front                                |
+| [05-matriz-rastreabilidade.md](05-matriz-rastreabilidade.md)       | RF01 a RF57 → endpoint → tela → situação                                          |
+| [06-inconsistencias.md](06-inconsistencias.md)                     | Divergências e defeitos, com evidência e sugestão                                 |
+| [07-decisoes-e-duvidas.md](07-decisoes-e-duvidas.md)               | Decisões confirmadas e dúvidas resolvidas                                         |
+| [08-historias-de-usuario.md](08-historias-de-usuario.md)           | Histórias de usuário por ator, com critérios de aceite                            |
+| [09-cenarios-de-teste.md](09-cenarios-de-teste.md)                 | Cenários de teste (Gherkin) como base para o Cypress                              |
 
 ### Fluxos
 
-| # | Fluxo | Atores principais |
-|---|---|---|
-| 01 | [Preparação da edição](fluxos/01-preparacao-da-edicao.md) | Administrador |
-| 02 | [Entrada do acadêmico e do professor](fluxos/02-entrada-na-plataforma.md) | Acadêmico, Professor |
-| 03 | [Formação de equipes](fluxos/03-formacao-de-equipes.md) | Acadêmico, Sistema |
-| 04 | [Cadastro do projeto](fluxos/04-cadastro-do-projeto.md) | Líder |
-| 05 | [Entregas das etapas](fluxos/05-entregas.md) | Líder, Administrador |
-| 06 | [Avaliação acadêmica](fluxos/06-avaliacao-academica.md) | Professor, Administrador, Sistema |
-| 07 | [Gestão de integrantes e liderança](fluxos/07-integrantes-e-lideranca.md) | Líder, Integrante, Professor |
-| 08 | [Resultado, finalistas e pódio](fluxos/08-resultado-finalistas-podio.md) | Administrador |
-| 09 | [Avaliação externa](fluxos/09-avaliacao-externa.md) | Avaliador Externo |
-| 10 | [Divulgação pública](fluxos/10-divulgacao-publica.md) | Público |
-| 11 | [Encerramento da edição](fluxos/11-encerramento.md) | Administrador |
+| #   | Fluxo                                                                     | Atores principais                 |
+| --- | ------------------------------------------------------------------------- | --------------------------------- |
+| 01  | [Preparação da edição](fluxos/01-preparacao-da-edicao.md)                 | Administrador                     |
+| 02  | [Entrada do acadêmico e do professor](fluxos/02-entrada-na-plataforma.md) | Acadêmico, Professor              |
+| 03  | [Formação de equipes](fluxos/03-formacao-de-equipes.md)                   | Acadêmico, Sistema                |
+| 04  | [Cadastro do projeto](fluxos/04-cadastro-do-projeto.md)                   | Líder                             |
+| 05  | [Entregas das etapas](fluxos/05-entregas.md)                              | Líder, Administrador              |
+| 06  | [Avaliação acadêmica](fluxos/06-avaliacao-academica.md)                   | Professor, Administrador, Sistema |
+| 07  | [Gestão de integrantes e liderança](fluxos/07-integrantes-e-lideranca.md) | Líder, Integrante, Professor      |
+| 08  | [Resultado, finalistas e pódio](fluxos/08-resultado-finalistas-podio.md)  | Administrador                     |
+| 09  | [Avaliação externa](fluxos/09-avaliacao-externa.md)                       | Avaliador Externo                 |
+| 10  | [Divulgação pública](fluxos/10-divulgacao-publica.md)                     | Público                           |
+| 11  | [Encerramento da edição](fluxos/11-encerramento.md)                       | Administrador                     |
 
 Fluxos de apoio (chamados, notificações, cadastros) estão no [fluxo 02](fluxos/02-entrada-na-plataforma.md) e na [matriz](05-matriz-rastreabilidade.md).
 

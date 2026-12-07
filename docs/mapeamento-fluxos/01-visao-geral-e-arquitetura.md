@@ -49,15 +49,15 @@ flowchart TB
 
 ## Back-end (`challenge-x-api`)
 
-| Item | Como é |
-|---|---|
-| Stack | Django 6.1, Django REST Framework, PostgreSQL, gerenciado com `uv`. Deploy com Docker e Caddy (`deploy/`) **[IMP]** |
-| Apps | `core`, `accounts`, `editions`, `teams`, `projects`, `evaluations`, `results`, `public`, `notifications`, `support` (em `apps/`) **[IMP]** |
-| Autenticação | Sessão por cookie + CSRF (`GET /api/auth/csrf`, cabeçalho `X-CSRFToken`). Sessão expira após 30 min de inatividade (`SESSION_COOKIE_AGE=1800`, renovada a cada requisição) **[IMP]** |
-| Login | Aluno e professor: Microsoft (`POST /api/auth/sessions/microsoft`, OAuth `code`). Admin e avaliador: e-mail e senha (`POST /api/auth/sessions/password`). A flag `ALLOW_PASSWORD_LOGIN_FOR_ALL_ROLES` (`config/settings/base.py`) libera senha para todos, usada na homologação **[IMP]** |
-| Permissões | `IsAuthenticated` por padrão. Papéis por `HasRole`: `IsAdmin`, `IsStudent`, `IsTeacher`, `IsExternalReviewer`, que também exigem perfil completo. `IsStudentAccount` e `IsTeacherAccount` só para concluir o cadastro **[IMP]** |
-| Erro padrão | `{"error": {"code", "message", "details"}}` (P-37). Regra violada → `409` com `code` estável (ex.: `formation_closed`) **[IMP][DEC]** |
-| Contrato | `docs/api/openapi.yaml` gerado por `gen_openapi.py`; DBML gerado das models; ambos conferidos no CI **[IMP]** |
+| Item         | Como é                                                                                                                                                                                                                                                                                    |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Stack        | Django 6.1, Django REST Framework, PostgreSQL, gerenciado com `uv`. Deploy com Docker e Caddy (`deploy/`) **[IMP]**                                                                                                                                                                       |
+| Apps         | `core`, `accounts`, `editions`, `teams`, `projects`, `evaluations`, `results`, `public`, `notifications`, `support` (em `apps/`) **[IMP]**                                                                                                                                                |
+| Autenticação | Sessão por cookie + CSRF (`GET /api/auth/csrf`, cabeçalho `X-CSRFToken`). Sessão expira após 30 min de inatividade (`SESSION_COOKIE_AGE=1800`, renovada a cada requisição) **[IMP]**                                                                                                      |
+| Login        | Aluno e professor: Microsoft (`POST /api/auth/sessions/microsoft`, OAuth `code`). Admin e avaliador: e-mail e senha (`POST /api/auth/sessions/password`). A flag `ALLOW_PASSWORD_LOGIN_FOR_ALL_ROLES` (`config/settings/base.py`) libera senha para todos, usada na homologação **[IMP]** |
+| Permissões   | `IsAuthenticated` por padrão. Papéis por `HasRole`: `IsAdmin`, `IsStudent`, `IsTeacher`, `IsExternalReviewer`, que também exigem perfil completo. `IsStudentAccount` e `IsTeacherAccount` só para concluir o cadastro **[IMP]**                                                           |
+| Erro padrão  | `{"error": {"code", "message", "details"}}` (P-37). Regra violada → `409` com `code` estável (ex.: `formation_closed`) **[IMP][DEC]**                                                                                                                                                     |
+| Contrato     | `docs/api/openapi.yaml` gerado por `gen_openapi.py`; DBML gerado das models; ambos conferidos no CI **[IMP]**                                                                                                                                                                             |
 
 ### Camadas (não há camada Repository)
 
@@ -75,11 +75,11 @@ flowchart LR
 
 ### Processos fora das requisições
 
-| Comando | O que faz | Agendamento |
-|---|---|---|
-| `classify_team_status` | No fim da formação: classifica a equipe em COMPLETE/INCOMPLETE, cancela convites e pedidos pendentes (S9) | Não versionado ([INC-02](06-inconsistencias.md#inc-02)) |
-| `apply_zero_scores` | No fim do prazo de entrega: grava nota zero para projeto sem entrega válida (RN-ADM-24) | Não versionado |
-| `seed_users`, `seed_homologacao` | Carga de usuários e massa de homologação | Manual |
+| Comando                          | O que faz                                                                                                 | Agendamento                                             |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `classify_team_status`           | No fim da formação: classifica a equipe em COMPLETE/INCOMPLETE, cancela convites e pedidos pendentes (S9) | Não versionado ([INC-02](06-inconsistencias.md#inc-02)) |
+| `apply_zero_scores`              | No fim do prazo de entrega: grava nota zero para projeto sem entrega válida (RN-ADM-24)                   | Não versionado                                          |
+| `seed_users`, `seed_homologacao` | Carga de usuários e massa de homologação                                                                  | Manual                                                  |
 
 ### Canal administrativo secundário: Django admin **[DEC]**
 
@@ -93,14 +93,14 @@ Por decisão (A5, A6, A7, P1, P2, P8, S2, S6), algumas correções só existem e
 
 ## Front-end (`challenge-x-frontend`)
 
-| Item | Como é |
-|---|---|
-| Stack | React 19, Vite, TypeScript, React Router 7 (rotas lazy), TanStack Query, axios, Radix UI, sonner. Mocks com MSW (`VITE_ENABLE_MOCKS`) **[IMP]** |
-| Organização | `src/features/<domínio>/{api,hooks,pages,components,lib,types}` e `src/app/{router,guards,layouts,config}` **[IMP]** |
-| Cliente HTTP | `src/shared/lib/http.ts`: `withCredentials`, CSRF e interceptador de 401 **[IMP]** |
-| Rotas | `src/app/router/routes.tsx` |
-| Menus | `src/app/config/navigation.tsx` |
-| Papel | A API devolve `EXTERNAL_REVIEWER`; o front converte para `EXTERNAL_EVALUATOR` (`features/auth/api/auth.api.ts`) **[IMP]** |
+| Item         | Como é                                                                                                                                          |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Stack        | React 19, Vite, TypeScript, React Router 7 (rotas lazy), TanStack Query, axios, Radix UI, sonner. Mocks com MSW (`VITE_ENABLE_MOCKS`) **[IMP]** |
+| Organização  | `src/features/<domínio>/{api,hooks,pages,components,lib,types}` e `src/app/{router,guards,layouts,config}` **[IMP]**                            |
+| Cliente HTTP | `src/shared/lib/http.ts`: `withCredentials`, CSRF e interceptador de 401 **[IMP]**                                                              |
+| Rotas        | `src/app/router/routes.tsx`                                                                                                                     |
+| Menus        | `src/app/config/navigation.tsx`                                                                                                                 |
+| Papel        | A API devolve `EXTERNAL_REVIEWER`; o front converte para `EXTERNAL_EVALUATOR` (`features/auth/api/auth.api.ts`) **[IMP]**                       |
 
 ### Guards
 
@@ -123,13 +123,13 @@ O guard "cadastro pendente" depende de `profile_completed`, que **não vem** em 
 
 ### Áreas e telas
 
-| Área | Rotas |
-|---|---|
-| Pública | `/`, `/projetos`, `/projetos/:projectId`, `/acervo`, `/termos`, `/privacidade` (as duas últimas são placeholder) |
-| Autenticação | `/login`, `/admin/login`, `/auth/microsoft/callback`, `/cadastro` |
-| Acadêmico | `/academico`, `/academico/equipe`, `/academico/equipe/buscar`, `/academico/projeto/novo`, `/academico/projeto`, `/academico/projeto/entrega`, `/academico/projeto/entrega/confirmacao`, `/academico/avaliacao-membro`, `/academico/notas`, `/academico/duvidas` |
-| Professor | `/professor`, `/professor/lideranca`, `/professor/integrantes`, `/professor/projetos/:projectId/etapas/:stageId` |
-| Avaliador | `/avaliador`, `/avaliador/projetos/:projectId`, `/avaliador/projetos/:projectId/avaliar`, `/avaliador/avaliacoes` |
+| Área          | Rotas                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Pública       | `/`, `/projetos`, `/projetos/:projectId`, `/acervo`, `/termos`, `/privacidade` (as duas últimas são placeholder)                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Autenticação  | `/login`, `/admin/login`, `/auth/microsoft/callback`, `/cadastro`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Acadêmico     | `/academico`, `/academico/equipe`, `/academico/equipe/buscar`, `/academico/projeto/novo`, `/academico/projeto`, `/academico/projeto/entrega`, `/academico/projeto/entrega/confirmacao`, `/academico/avaliacao-membro`, `/academico/notas`, `/academico/duvidas`                                                                                                                                                                                                                                                                                        |
+| Professor     | `/professor`, `/professor/lideranca`, `/professor/integrantes`, `/professor/projetos/:projectId/etapas/:stageId`                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Avaliador     | `/avaliador`, `/avaliador/projetos/:projectId`, `/avaliador/projetos/:projectId/avaliar`, `/avaliador/avaliacoes`                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | Administrador | `/admin`, `/admin/edicoes`, `/admin/edicoes/:editionId`, `/admin/preparar-edicao`, `/admin/ods-desafios`, `/admin/etapas`, `/admin/etapas/nova`, `/admin/etapas/:stageId`, `/admin/criterios-rubricas`, `/admin/criterios-rubricas/rubricas`, `/admin/criterios-rubricas/pontuacoes`, `/admin/cursos-professores`, `/admin/professores`, `/admin/usuarios`, `/admin/equipes`, `/admin/equipes/:teamId`, `/admin/avaliadores`, `/admin/avaliadores/novo`, `/admin/avaliadores/:linkId`, `/admin/avaliacao-final`, `/admin/resultado`, `/admin/chamados` |
 
 ## Integração em números
