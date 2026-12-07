@@ -197,6 +197,29 @@ describe('LoginPage: avaliador externo', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('E-mail ou senha incorretos.');
   });
+
+  it('com e-mail ou senha vazios avisa o que falta e não chama a API', async () => {
+    const onLogin = vi.fn();
+    server.use(
+      http.post('*/api/auth/sessions/password', () => {
+        onLogin();
+        return HttpResponse.json({});
+      }),
+    );
+    renderLogin();
+    fireEvent.click(await screen.findByRole('button', { name: 'Avaliador externo' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Informe o e-mail e a senha.');
+
+    fireEvent.change(screen.getByLabelText('E-mail'), {
+      target: { value: 'avaliador@exemplo.com' },
+    });
+    fireEvent.change(screen.getByLabelText('Senha'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Informe a senha.');
+    expect(onLogin).not.toHaveBeenCalled();
+  });
 });
 
 describe('LoginPage: administrador', () => {
