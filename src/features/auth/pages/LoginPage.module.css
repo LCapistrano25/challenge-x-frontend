@@ -3,13 +3,17 @@
  * vidro escuro à direita, sobre o fundo e a cena do AuthLayout. Em tela estreita vira uma
  * coluna, com o texto acima do cartão. Cores e brilhos vêm de tokens/immersive.css.
  */
-.stage {
+/* Também no .card: o retorno da Microsoft usa o cartão sem o .stage em volta. */
+.stage,
+.card {
   --on-night: var(--color-text-on-dark);
   --on-night-soft: color-mix(in srgb, var(--color-text-on-dark) 78%, transparent);
   --line-night: color-mix(in srgb, var(--color-text-on-dark) 14%, transparent);
   --link-night: color-mix(in srgb, var(--color-neon-blue) 55%, white);
   --danger-night: color-mix(in srgb, var(--color-danger) 45%, white);
+}
 
+.stage {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
   align-items: center;
@@ -133,10 +137,16 @@
   font-weight: var(--font-weight-semibold);
 }
 
-.card [role='alert'] {
+/* Só o erro em <p>: o Alert compartilhado (div) tem fundo claro e cores próprias. */
+.card p[role='alert'] {
   margin: 0;
   color: var(--danger-night);
   font-size: var(--font-size-small);
+}
+
+/* Spinner do retorno da Microsoft: o cinza padrão some no vidro escuro. */
+.card [role='status'][aria-live] {
+  color: var(--on-night-soft);
 }
 
 /* Foco visível sobre o escuro, em todos os controles do cartão e da marca. */
