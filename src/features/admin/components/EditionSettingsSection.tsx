@@ -246,7 +246,6 @@ export function EditionSettingsSection({ edition }: { edition: Edition }) {
             value={minMembers}
             onChange={(e) => setMinMembers(e.target.value)}
             error={errors.min_members}
-            hint={limitsLocked ? 'Congelado após a publicação.' : undefined}
           />
           <TextField
             label="Máximo de integrantes"
@@ -261,6 +260,11 @@ export function EditionSettingsSection({ edition }: { edition: Edition }) {
             Salvar dados
           </Button>
         </fieldset>
+        {limitsLocked && (
+          <p className={styles.lockedNote}>
+            Mínimo e máximo de integrantes: congelados após a publicação.
+          </p>
+        )}
       </form>
 
       <ConfirmDialog

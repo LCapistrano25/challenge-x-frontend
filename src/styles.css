@@ -832,7 +832,7 @@
 }
 
 .app-header:not(.app-header--brand) {
-  overflow: hidden;
+  /* Sem overflow: hidden, senão o painel de notificações (abaixo do sino) é cortado pelo cabeçalho. */
   background: var(--gradient-header);
   box-shadow: 0 1px 0 color-mix(in srgb, var(--color-neon-violet) 30%, transparent);
   color: var(--color-text-on-dark);
