@@ -45,7 +45,9 @@ describe('rotas e layouts', () => {
     expect(
       await screen.findByRole('heading', { name: 'Bem-vindo ao Desafio X' }),
     ).toBeInTheDocument();
-    expect(screen.getAllByRole('banner')).toHaveLength(1);
+    // Sem barra superior: a marca e a ajuda ficam dentro do próprio cartão.
+    expect(screen.queryByRole('banner')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Precisa de ajuda?' })).toBeInTheDocument();
     expect(screen.getAllByRole('contentinfo')).toHaveLength(1);
   });
 
