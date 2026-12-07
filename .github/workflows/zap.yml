@@ -1,0 +1,46 @@
+name: DAST (OWASP ZAP)
+
+# Scan de linha de base do front (cabeçalhos, cookies, CSP, arquivos expostos) contra a
+# imagem de produção (nginx) subida no runner. É passivo e não toca em nenhum ambiente.
+# O scan ativo da API fica no repositório da API (.zap/run.sh).
+# Fora das PRs: roda toda segunda e sob demanda.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 6 * * 1' # segunda, 03h em Brasília
+
+permissions:
+  contents: read
+
+jobs:
+  zap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sobe o front
+        run: |
+          docker build -q -t desafiox-front:zap .
+          docker run -d --name desafiox-front-zap -p 8080:80 desafiox-front:zap
+          for _ in $(seq 1 30); do curl -fsS -o /dev/null http://localhost:8080/ && break; sleep 1; done
+
+      - name: Scan
+        run: |
+          mkdir -p zap-out && chmod 777 zap-out
+          # Sem -I: alerta de nível WARN falha o job; o relatório sai de qualquer jeito.
+          docker run --rm --network host -v "$PWD/zap-out:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t http://localhost:8080 -r report.html -w report.md -J report.json
+
+      - name: Relatório
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zap-report
+          path: zap-out/
+          if-no-files-found: warn
+
+      - name: Resumo
+        if: always()
+        run: test -f zap-out/report.md && cat zap-out/report.md >> "$GITHUB_STEP_SUMMARY" || true
