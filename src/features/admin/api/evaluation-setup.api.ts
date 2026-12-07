@@ -1,4 +1,5 @@
 import { http } from '@/shared/lib/http';
+import type { StageVideo } from '@/shared/types/api';
 import type {
   AdminEdition,
   Criterion,
@@ -9,6 +10,8 @@ import type {
   StageCriteriaItem,
   StageCriterion,
   StageUpdate,
+  Tiebreak,
+  TiebreakResult,
 } from '../types';
 
 /**
@@ -46,6 +49,12 @@ export async function createStage(editionId: number, input: StageCreate): Promis
  */
 export async function updateStage(stageId: number, input: StageUpdate): Promise<Stage> {
   const { data } = await http.patch<Stage>(`/api/admin/stages/${stageId}`, input);
+  return data;
+}
+
+/** PUT /api/admin/stages/{stage_id}/videos — substitui a lista; [] limpa. */
+export async function setStageVideos(stageId: number, videos: StageVideo[]): Promise<Stage> {
+  const { data } = await http.put<Stage>(`/api/admin/stages/${stageId}/videos`, { videos });
   return data;
 }
 
@@ -94,6 +103,23 @@ export async function setStageCriteria(
 ): Promise<StageCriterion[]> {
   const { data } = await http.put<StageCriterion[]>(`/api/admin/stages/${stageId}/criteria`, {
     items,
+  });
+  return data;
+}
+
+/** GET /api/admin/editions/{edition_id}/tiebreak — critérios de desempate e histórico. */
+export async function fetchTiebreak(editionId: number): Promise<Tiebreak> {
+  const { data } = await http.get<Tiebreak>(`/api/admin/editions/${editionId}/tiebreak`);
+  return data;
+}
+
+/** PUT /api/admin/editions/{edition_id}/tiebreak — troca a ordem inteira; `[]` limpa. */
+export async function setTiebreak(
+  editionId: number,
+  criterionIds: number[],
+): Promise<TiebreakResult> {
+  const { data } = await http.put<TiebreakResult>(`/api/admin/editions/${editionId}/tiebreak`, {
+    criterion_ids: criterionIds,
   });
   return data;
 }

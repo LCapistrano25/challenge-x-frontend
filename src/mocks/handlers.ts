@@ -1,4 +1,5 @@
 import { http, HttpResponse } from 'msw';
+import { roleNotifications } from './fixtures/notifications';
 import {
   buildCurrentEdition,
   buildEditionNotifications,
@@ -52,7 +53,12 @@ import {
 } from './fixtures/admin-teams';
 import { adminEditionHandlers, resetAdminEditionsMock } from './admin-editions';
 import { adminTeacherHandlers, resetAdminTeachersMock } from './admin-teachers';
-import { TAKEN_PROJECT_TITLES, buildProject, buildProjectOptions } from './fixtures/project';
+import {
+  EMPTY_DETAILS,
+  TAKEN_PROJECT_TITLES,
+  buildProject,
+  buildProjectOptions,
+} from './fixtures/project';
 import {
   PROJECT_LEADER_MEMBER_ID,
   PROJECT_MEMBER_ID,
@@ -60,14 +66,20 @@ import {
   SEEDED_PROJECT_ID,
   buildDeliverables,
   buildProjectTeam,
+  buildSeededRevisions,
   buildSeededProject,
 } from './fixtures/deliverables';
 import type {
   DeliverableItem,
   DeliverableVersion,
   Project,
+  ProjectDetails,
+  ProjectDetailsInput,
   StageDeliverable,
+  ProjectRevision,
+  ProjectTextField,
 } from '@/features/projects';
+import type { StageVideo } from '@/shared/types/api';
 import type { DeliverableSubmissionItem, EvaluationWrite } from '@/features/deliveries';
 import { buildMemberNotes, type MockMemberNote } from './fixtures/member-notes';
 import { buildProjectScores } from './fixtures/scores';
@@ -95,6 +107,7 @@ import { adminCatalogHandlers, resetCatalogMock } from './fixtures/admin-catalog
 import { adminFinalPhaseHandlers, resetFinalPhaseMock } from './fixtures/admin-final-phase';
 import type { MemberNoteCreate } from '@/features/evaluations';
 import { adminOpsHandlers, resetAdminOpsMock } from './admin-ops';
+import { adminAssignmentHandlers, resetAdminAssignmentsMock } from './admin-assignments';
 import type { SupportTicket, SupportTicketCreate } from '@/features/support';
 import type {
   Invitation,
@@ -134,7 +147,35 @@ type MockUser = {
   email: string;
   role: string;
   profileComplete?: boolean;
+  termsPending?: boolean;
 };
+
+/** Versão atual dos Termos e da Privacidade (`TERMS_VERSION` da API). */
+const TERMS_VERSION = '1';
+
+/** SessionResponse: o usuário simulado mais os campos do aceite (#418). */
+const sessionBody = (user: MockUser) => ({
+  ...user,
+  terms_version: TERMS_VERSION,
+  terms_pending: user.termsPending === true,
+});
+
+/** Texto "Sobre mim" do aluno simulado (volta a vazio em resetMockSession). */
+let myAbout = '';
+
+const myProfile = () => ({
+  name: session?.name ?? 'Ana Silva',
+  email: session?.email ?? 'academico@exemplo.com',
+  registration_number: '20261234',
+  course: { id: 1, name: 'Engenharia de Software' },
+  term: 3,
+  about: myAbout,
+});
+
+const termsVersionError = () =>
+  validationError({
+    accepted_terms_version: ['Os termos mudaram. Recarregue a página e aceite a versão atual.'],
+  });
 
 const EVALUATOR_WITHOUT_PANEL = 'avaliador.sem-banca@exemplo.com';
 
@@ -173,7 +214,8 @@ const initialUsers: Record<string, MockUser> = {
   },
   // Minha equipe (task #11): participante com líder e participante de equipe sem líder.
   'participante@exemplo.com': {
-    id: '6',
+    // Mesmo user_id do vínculo 102 (João Silva) na Equipe Aurora: a tela reconhece a pessoa.
+    id: '00000000-0000-4000-8000-00000000102',
     name: 'João Silva',
     email: 'participante@exemplo.com',
     role: 'STUDENT',
@@ -216,6 +258,14 @@ const initialUsers: Record<string, MockUser> = {
     email: 'novo.professor@exemplo.com',
     role: 'TEACHER',
     profileComplete: false,
+  },
+  // Já fez o primeiro acesso, mas não aceitou a versão atual dos termos (#418).
+  'aceite.pendente@exemplo.com': {
+    id: '12',
+    name: 'Paula Pendente',
+    email: 'aceite.pendente@exemplo.com',
+    role: 'STUDENT',
+    termsPending: true,
   },
 };
 
@@ -264,10 +314,30 @@ resetMyTeams();
 let teamProjects = new Map<number, Project>();
 // Projeto da equipe (task #13): entregas por etapa de cada projeto.
 let projectDeliverables = new Map<number, StageDeliverable[]>();
+let projectRevisions = new Map<number, ProjectRevision[]>();
+
+/** Como na API: o primeiro cadastro e salvar sem mudança não entram no histórico. */
+function recordRevision(before: Project, after: Project) {
+  if (!before.title && !before.summary) return;
+  const fields = ['title', 'summary', 'objective', ...Object.keys(EMPTY_DETAILS)];
+  const changes = (fields as ProjectTextField[])
+    .filter((field) => before[field] !== after[field])
+    .map((field) => ({ field, previous: before[field], current: after[field] }));
+  if (changes.length === 0) return;
+  const list = projectRevisions.get(after.id) ?? [];
+  const revision = {
+    id: nextId++,
+    edited_by: after.updated_by!,
+    created_at: after.updated_at,
+    changes,
+  };
+  projectRevisions.set(after.id, [revision, ...list]);
+}
 
 function resetProjects() {
   teamProjects = new Map([[PROJECT_TEAM_ID, buildSeededProject()]]);
   projectDeliverables = new Map([[SEEDED_PROJECT_ID, buildDeliverables({ seeded: true })]]);
+  projectRevisions = new Map([[SEEDED_PROJECT_ID, buildSeededRevisions()]]);
 }
 resetProjects();
 
@@ -400,6 +470,14 @@ const adminOnly = () =>
     : null;
 
 /** A configuração congela após a publicação do edital. */
+const tiebreakTaken = (editionId: number, order: number | null | undefined, exceptId?: number) =>
+  order != null &&
+  evaluationSetup.criteria.some(
+    (c) => c.edition_id === editionId && c.id !== exceptId && c.tiebreak_order === order,
+  );
+const tiebreakError = () =>
+  apiError(409, 'tiebreak_order_taken', 'Já existe critério nesta posição de desempate.');
+
 function frozenEdition(editionId: number) {
   const edition = evaluationSetup.editions.find((e) => e.id === editionId);
   if (!edition) return apiError(404, 'not_found', 'Edição não encontrada.');
@@ -508,7 +586,7 @@ export const handlers = [
     }
 
     session = user;
-    return HttpResponse.json(user);
+    return HttpResponse.json(sessionBody(user));
   }),
 
   http.post('*/auth/microsoft/mock', async ({ request }) => {
@@ -546,13 +624,15 @@ export const handlers = [
       email: user.email,
       role: user.role,
       profile_completed: user.profileComplete !== false,
+      terms_version: TERMS_VERSION,
+      terms_pending: user.termsPending === true,
     });
   }),
 
   // Consulta da sessão atual.
   http.get('*/api/auth/me', () =>
     session
-      ? HttpResponse.json(session)
+      ? HttpResponse.json(sessionBody(session))
       : HttpResponse.json({ message: 'Não autenticado' }, { status: 401 }),
   ),
 
@@ -573,7 +653,9 @@ export const handlers = [
       course_id?: number;
       registration_number?: string;
       term?: number;
+      accepted_terms_version?: string;
     };
+    if (body.accepted_terms_version !== TERMS_VERSION) return termsVersionError();
     const valid =
       courses.some((course) => course.id === body.course_id) &&
       /^[A-Z0-9]{6,11}$/.test(body.registration_number ?? '') &&
@@ -594,7 +676,11 @@ export const handlers = [
     if (session.profileComplete !== false) {
       return apiError(409, 'teacher_profile_exists', 'O cadastro já foi concluído.');
     }
-    const body = (await request.json()) as { course_ids?: number[] };
+    const body = (await request.json()) as {
+      course_ids?: number[];
+      accepted_terms_version?: string;
+    };
+    if (body.accepted_terms_version !== TERMS_VERSION) return termsVersionError();
     const valid =
       Array.isArray(body.course_ids) &&
       body.course_ids.length > 0 &&
@@ -606,6 +692,26 @@ export const handlers = [
     users[updated.email] = updated;
     session = updated;
     return HttpResponse.json({ teacher: { user_id: Number(updated.id) } }, { status: 201 });
+  }),
+
+  http.post('*/api/auth/terms-acceptance', async ({ request }) => {
+    if (!session) {
+      return apiError(401, 'not_authenticated', 'Não autenticado.');
+    }
+    if (
+      (session.role !== 'STUDENT' && session.role !== 'TEACHER') ||
+      session.profileComplete === false
+    ) {
+      return apiError(403, 'forbidden', 'Seu perfil não aceita os termos por aqui.');
+    }
+    const { accepted_terms_version } = (await request.json()) as {
+      accepted_terms_version?: string;
+    };
+    if (accepted_terms_version !== TERMS_VERSION) return termsVersionError();
+    const updated = { ...session, termsPending: false };
+    users[updated.email] = updated;
+    session = updated;
+    return new HttpResponse(null, { status: 204 });
   }),
 
   // Home do acadêmico (task #9) — formatos de docs/api/openapi.yaml.
@@ -652,6 +758,9 @@ export const handlers = [
     }
     const found = teacherLeadershipRequests.find((r) => r.id === Number(params.id));
     if (!found) return apiError(404, 'not_found', 'Solicitação não encontrada.');
+    if (!found.can_decide) {
+      return apiError(403, 'not_course_coordinator', 'Somente o coordenador do curso decide.');
+    }
     if (found.status !== 'PENDING') {
       return apiError(409, 'leadership_request_not_pending', 'A solicitação não está pendente.');
     }
@@ -685,6 +794,16 @@ export const handlers = [
   }),
   // Avaliador externo: finalistas e avaliação final.
   ...buildFinalistsMock(() => session?.role === 'EXTERNAL_EVALUATOR'),
+  http.get('*/api/me/profile', () => HttpResponse.json(myProfile())),
+  http.patch('*/api/me/profile', async ({ request }) => {
+    const body = (await request.json()) as { about?: unknown };
+    const keys = Object.keys(body);
+    if (typeof body.about !== 'string' || keys.length !== 1 || body.about.length > 500) {
+      return validationError({ about: ['Texto inválido.'] });
+    }
+    myAbout = body.about.trim();
+    return HttpResponse.json(myProfile());
+  }),
   http.get('*/api/me/dashboard', () => {
     const dashboard = buildStudentDashboard();
     const viewer = currentViewer();
@@ -774,6 +893,7 @@ export const handlers = [
       disqualified_at: null,
       disqualified_by: null,
       disqualified_by_name: null,
+      wanted_courses: [],
       members: [
         {
           id: nextId++,
@@ -788,7 +908,9 @@ export const handlers = [
     myTeams.set(createdTeam.id, createdTeam);
     return HttpResponse.json(createdTeam, { status: 201 });
   }),
-  http.post('*/api/teams/:teamId/join-requests', ({ params }) => {
+  http.post('*/api/teams/:teamId/join-requests', async ({ params, request }) => {
+    const text = await request.text();
+    const message = text ? ((JSON.parse(text) as { message?: string }).message ?? '').trim() : '';
     const team = mockTeams.find((t) => t.id === Number(params.teamId));
     if (!team) return apiError(404, 'not_found', 'Equipe não encontrada.');
     if (createdTeam) {
@@ -810,9 +932,10 @@ export const handlers = [
     }
     const joinRequest: JoinRequest = {
       id: nextId++,
-      team: { id: team.id, name: team.name, code: team.code },
+      team: { id: team.id, name: team.name, code: team.code, project: team.project },
       student: { ...STUDENT_WITHOUT_TEAM, name: session?.name ?? STUDENT_WITHOUT_TEAM.name },
       status: 'PENDING',
+      message: message,
       created_at: new Date().toISOString(),
       responded_at: null,
     };
@@ -856,6 +979,7 @@ export const handlers = [
         disqualified_at: null,
         disqualified_by: null,
         disqualified_by_name: null,
+        wanted_courses: team.wanted_courses,
         members: [
           {
             id: nextId++,
@@ -897,7 +1021,7 @@ export const handlers = [
     const found = viewerTeam(params.teamId);
     return 'error' in found ? found.error : HttpResponse.json(found.team);
   }),
-  // PROPOSTA (ainda não está no openapi): o líder edita nome e apresentação.
+  // O líder edita o nome e os cursos procurados (wanted_course_ids omitido mantém).
   http.patch('*/api/teams/:teamId', async ({ params, request }) => {
     const found = viewerTeam(params.teamId, { leader: true });
     if ('error' in found) return found.error;
@@ -918,9 +1042,19 @@ export const handlers = [
     if (mockTeams.some((team) => normalize(team.name) === normalize(name))) {
       return apiError(409, 'team_name_taken', 'Já existe equipe com este nome na edição.');
     }
+    const wantedIds = body.wanted_course_ids;
+    const wanted = wantedIds
+      ? [...new Set(wantedIds)].map((id) => courses.find((course) => course.id === id))
+      : null;
+    if (wanted?.includes(undefined)) {
+      return validationError({ wanted_course_ids: ['Curso inexistente.'] });
+    }
     const team = saveTeam({
       ...found.team,
       name,
+      wanted_courses: wanted
+        ? wanted.map((course) => ({ id: course!.id, name: course!.name }))
+        : found.team.wanted_courses,
     });
     return HttpResponse.json(team);
   }),
@@ -933,6 +1067,16 @@ export const handlers = [
         (i) => i.team.id === found.team.id && (!status || i.status === status),
       ),
     );
+  }),
+  // Busca antes de criar a equipe (#399): mesma lista, para quem ainda não tem equipe.
+  http.get('*/api/me/invitable-students', ({ request }) => {
+    const search = normalize(new URL(request.url).searchParams.get('search') ?? '');
+    if (search.length < 3) return setupValidationError('search', 'Digite ao menos 3 letras.');
+    const results = [
+      { id: 42, name: 'Maria Souza', course: { id: 1, name: 'Engenharia de Software' } },
+      { id: 43, name: 'Mariana Lima', course: { id: 2, name: 'Direito' } },
+    ].filter((student) => normalize(student.name).includes(search));
+    return HttpResponse.json({ count: results.length, next: null, previous: null, results });
   }),
   http.get('*/api/teams/:teamId/invitable-students', ({ params, request }) => {
     const found = viewerTeam(params.teamId, { leader: true });
@@ -947,7 +1091,11 @@ export const handlers = [
   http.post('*/api/teams/:teamId/invitations', async ({ params, request }) => {
     const found = viewerTeam(params.teamId, { leader: true });
     if ('error' in found) return found.error;
-    const body = (await request.json()) as { email?: string; student_id?: number };
+    const body = (await request.json()) as {
+      email?: string;
+      student_id?: number;
+      message?: string;
+    };
     const email = body.email?.trim().toLowerCase();
     if (!email && !body.student_id) {
       return HttpResponse.json(
@@ -980,6 +1128,7 @@ export const handlers = [
       team: teamRef(found.team),
       student: { user_id: String(nextId), name: email ?? 'Estudante convidado' },
       status: 'PENDING',
+      message: body.message?.trim() ?? '',
       created_at: new Date().toISOString(),
       responded_at: null,
       leader: null,
@@ -1113,6 +1262,8 @@ export const handlers = [
       decision_justification: null,
       created_at: new Date().toISOString(),
       decided_at: null,
+      can_decide: false,
+      coordinator_name: null,
     };
     leadershipRequests = [...leadershipRequests, leadershipRequest];
     return HttpResponse.json(leadershipRequest, { status: 201 });
@@ -1165,6 +1316,7 @@ export const handlers = [
               title: '',
               summary: '',
               objective: '',
+              ...EMPTY_DETAILS,
             },
             nextId++,
           ),
@@ -1177,21 +1329,18 @@ export const handlers = [
   http.put('*/api/teams/:teamId/project/details', async ({ params, request }) => {
     const found = viewerTeam(params.teamId, { leader: true });
     if ('error' in found) return found.error;
-    const formation = buildStudentDashboard().stages.find(
-      (item) => item.stage.kind === 'FORMATION' && item.stage.phase_status === 'OPEN',
-    );
-    if (!formation) {
-      return apiError(409, 'formation_closed', 'O prazo de formação de equipes está encerrado.');
-    }
     const existing = teamProjects.get(found.team.id);
     if (!existing || !existing.challenge) {
       return apiError(409, 'challenge_not_selected', 'Selecione um desafio antes dos dados.');
     }
-    const input = (await request.json()) as {
-      title?: string;
-      summary?: string;
-      objective?: string;
-    };
+    if (!existing.details_editable_until) {
+      return apiError(
+        409,
+        'project_editing_closed',
+        'O prazo para editar o projeto está encerrado.',
+      );
+    }
+    const input = (await request.json()) as Partial<ProjectDetailsInput>;
     if (!input.title?.trim() || !input.summary?.trim()) {
       return apiError(400, 'validation_error', 'Título e resumo são obrigatórios.');
     }
@@ -1199,16 +1348,39 @@ export const handlers = [
     if (TAKEN_PROJECT_TITLES.some((taken) => normalize(taken) === normalizedTitle)) {
       return apiError(409, 'project_title_taken', 'Já existe projeto com título equivalente.');
     }
+    if (!existing.declaration_accepted_at && input.accept_declaration !== true) {
+      return validationError({ accept_declaration: ['Aceite a declaração para salvar.'] });
+    }
     const project: Project = {
       ...existing,
+      declaration_accepted_at: existing.declaration_accepted_at ?? new Date().toISOString(),
       title: input.title.trim(),
       summary: input.summary.trim(),
       objective: (input.objective ?? '').trim(),
+      // Como na API: campo omitido apaga o que estava salvo.
+      ...(Object.fromEntries(
+        Object.keys(EMPTY_DETAILS).map((key) => [
+          key,
+          (input[key as keyof ProjectDetails] ?? '').trim(),
+        ]),
+      ) as unknown as ProjectDetails),
       updated_at: new Date().toISOString(),
       updated_by: { user_id: found.member.student.user_id, name: found.member.student.name },
     };
     teamProjects.set(found.team.id, project);
+    recordRevision(existing, project);
     return HttpResponse.json(project);
+  }),
+  // Histórico dos textos: integrantes, professores do curso e admin.
+  http.get('*/api/projects/:projectId/revisions', ({ params }) => {
+    const id = Number(params.projectId);
+    if (session?.role !== 'TEACHER' && session?.role !== 'ADMIN') {
+      const found = viewerProject(id);
+      if ('error' in found) {
+        return apiError(403, 'project_access_denied', 'Sem acesso a este projeto.');
+      }
+    }
+    return HttpResponse.json(projectRevisions.get(id) ?? []);
   }),
   http.put('*/api/teams/:teamId/project/category', async ({ params, request }) => {
     const found = viewerTeam(params.teamId, { leader: true });
@@ -1254,6 +1426,22 @@ export const handlers = [
     return HttpResponse.json(
       found.project.id === SEEDED_PROJECT_ID ? scores : { ...scores, stages: [] },
     );
+  }),
+  // Parecer final (RF43): a equipe só lê depois da homologação, sem nome; o admin lê com o nome.
+  http.get('*/api/projects/:projectId/final-feedback', ({ params }) => {
+    const admin = session?.role === 'ADMIN';
+    if (!admin) {
+      const found = viewerProject(params.projectId);
+      if ('error' in found) return found.error;
+      if (found.project.id !== SEEDED_PROJECT_ID) return HttpResponse.json([]);
+    }
+    return HttpResponse.json([
+      {
+        comment: 'Projeto consistente e bem validado com a comunidade.',
+        finalized_at: '2026-10-22T16:00:00Z',
+        reviewer_name: admin ? 'Ana Ribeiro' : null,
+      },
+    ]);
   }),
   // PROPOSTA: qualquer integrante ativo envia (o contrato hoje exige o LEADER).
   http.post('*/api/projects/:projectId/stages/:stageId/versions', async ({ params, request }) => {
@@ -1331,6 +1519,25 @@ export const handlers = [
             size_bytes: file.size,
           });
         }
+      } else if (field.kind === 'TEXT' && 'text' in entry) {
+        items.push({
+          id: nextId++,
+          field_id: field.id,
+          type: 'TEXT',
+          link: null,
+          file_url: null,
+          file_name: null,
+          size_bytes: null,
+          content: null,
+          text: entry.text,
+        });
+      } else if (
+        field.kind === 'CANVAS' &&
+        'content' in entry &&
+        'customer_segments' in entry.content
+      ) {
+        // Como a API: o formato antigo de 9 blocos não é mais aceito em envio novo.
+        details.items = ['O canvas tem 6 blocos. O formato de 9 blocos não é mais aceito.'];
       } else if ((field.kind === 'CANVAS' || field.kind === 'SWOT') && 'content' in entry) {
         items.push({
           id: nextId++,
@@ -1440,6 +1647,7 @@ export const handlers = [
       status: 'OPEN',
       priority: 'MEDIUM',
       support_response: null,
+      responded_at: null,
       created_at: now,
       updated_at: now,
       resolved_at: null,
@@ -1509,7 +1717,9 @@ export const handlers = [
   }),
   http.get('*/api/notifications', ({ request }) => {
     const url = new URL(request.url);
-    const source = currentViewer() ? buildNotifications() : buildEditionNotifications();
+    const source = currentViewer()
+      ? buildNotifications()
+      : (roleNotifications[session?.role ?? ''] ?? buildEditionNotifications());
     const all = source.map((n) =>
       readNotifications.has(n.id) ? { ...n, read_at: n.read_at ?? new Date().toISOString() } : n,
     );
@@ -1518,7 +1728,9 @@ export const handlers = [
   }),
   http.post('*/api/notifications/:notificationId/read', ({ params }) => {
     const id = String(params.notificationId);
-    const notification = buildNotifications().find((n) => n.id === id);
+    const notification = [...buildNotifications(), ...Object.values(roleNotifications).flat()].find(
+      (n) => n.id === id,
+    );
     if (!notification) {
       return HttpResponse.json(
         { error: { code: 'not_found', message: 'Notificação não encontrada.', details: null } },
@@ -1634,6 +1846,7 @@ export const handlers = [
       id: nextSetupId++,
       edition_id: editionId,
       min_evaluations: 1,
+      videos: [],
       submission_fields: withFieldIds(submission_fields),
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
@@ -1666,6 +1879,22 @@ export const handlers = [
     };
     const invalid = checkStage(updated);
     if (invalid) return invalid;
+    evaluationSetup.stages = evaluationSetup.stages.map((s) => (s.id === updated.id ? updated : s));
+    return HttpResponse.json(updated);
+  }),
+  http.put('*/api/admin/stages/:stageId/videos', async ({ params, request }) => {
+    const denied = adminOnly();
+    if (denied) return denied;
+    const existing = evaluationSetup.stages.find((s) => s.id === Number(params.stageId));
+    if (!existing) return apiError(404, 'not_found', 'Etapa não encontrada.');
+    if (evaluationSetup.editions.find((e) => e.id === existing.edition_id)?.status === 'CLOSED') {
+      return apiError(409, 'edition_closed', 'A edição está encerrada e não pode ser alterada.');
+    }
+    const { videos } = (await request.json()) as { videos: StageVideo[] };
+    if (videos.length > 10 || videos.some((v) => !v.title || !/^https?:\/\//i.test(v.url))) {
+      return setupValidationError('videos', 'Vídeos inválidos.');
+    }
+    const updated = { ...existing, videos, updated_at: new Date().toISOString() };
     evaluationSetup.stages = evaluationSetup.stages.map((s) => (s.id === updated.id ? updated : s));
     return HttpResponse.json(updated);
   }),
@@ -1705,6 +1934,7 @@ export const handlers = [
       (c) => c.edition_id === editionId && normalize(c.name) === normalize(name),
     );
     if (taken) return apiError(409, 'criterion_name_taken', 'Já existe critério com este nome.');
+    if (tiebreakTaken(editionId, body.tiebreak_order)) return tiebreakError();
     const created = {
       id: nextSetupId++,
       edition_id: editionId,
@@ -1735,6 +1965,8 @@ export const handlers = [
     ) {
       return apiError(409, 'criterion_name_taken', 'Já existe critério com este nome.');
     }
+    if (tiebreakTaken(existing.edition_id, body.tiebreak_order, existing.id))
+      return tiebreakError();
     const updated = {
       ...existing,
       ...body,
@@ -1914,6 +2146,7 @@ export const handlers = [
 
   ...adminEditionHandlers({ setup: () => evaluationSetup, courses, deny: adminOnly }),
   ...adminTeacherHandlers({ courses, deny: adminOnly }),
+  ...adminAssignmentHandlers(adminOnly),
   ...adminFinalPhaseHandlers(adminOnly),
   // Por último: as rotas genéricas /api/admin/{kind} não podem cobrir as específicas.
   ...adminOpsHandlers,
@@ -1922,6 +2155,7 @@ export const handlers = [
 /** Usado nos testes para isolar a sessão simulada entre os casos. */
 export function resetMockSession() {
   session = null;
+  myAbout = '';
   resetTeacherMock();
   resetFinalists();
   resetFinalPhaseMock();
@@ -1940,6 +2174,7 @@ export function resetMockSession() {
   resetRegistry();
   resetAdminEditionsMock();
   resetAdminTeachersMock();
+  resetAdminAssignmentsMock();
   resetAdminOpsMock();
   resetMyTeams();
   resetProjects();

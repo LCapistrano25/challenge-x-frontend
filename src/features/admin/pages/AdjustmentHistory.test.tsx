@@ -43,6 +43,7 @@ const STAGE = {
   max_score: '10.00',
   min_evaluations: 1,
   submission_fields: [],
+  videos: [],
 };
 
 function useTeam(extra: object = {}) {
@@ -102,6 +103,26 @@ describe('Retificação de nota e histórico de ajustes', () => {
     expect(
       await screen.findByText('Desclassificada em 10/09/2026 por Ana Admin.'),
     ).toBeInTheDocument();
+  });
+
+  it('mostra o parecer final da banca com o nome do avaliador', async () => {
+    useTeam();
+    server.use(
+      mswHttp.get('*/api/projects/55/final-feedback', () =>
+        HttpResponse.json([
+          {
+            comment: 'Projeto consistente.',
+            finalized_at: '2026-10-22T16:00:00Z',
+            reviewer_name: 'Ana Ribeiro',
+          },
+        ]),
+      ),
+    );
+    renderAt('/admin/equipes/9');
+
+    const section = await screen.findByRole('region', { name: 'Parecer final da banca' });
+    expect(within(section).getByText('Projeto consistente.')).toBeInTheDocument();
+    expect(within(section).getByText('Ana Ribeiro')).toBeInTheDocument();
   });
 
   it('retifica a nota de um critério, só com valor novo dentro do máximo', async () => {
@@ -264,5 +285,20 @@ describe('Retificação de nota e histórico de ajustes', () => {
 
     expect(await screen.findByRole('button', { name: 'Adiar prazo da etapa' })).toBeInTheDocument();
     expect(screen.queryByText('Etapa não encontrada')).not.toBeInTheDocument();
+  });
+});
+
+describe('Detalhe da equipe: histórico do projeto', () => {
+  it('mostra o histórico de alterações do projeto', async () => {
+    await http.post('/api/auth/sessions/password', {
+      email: 'admin@exemplo.com',
+      password: '123456',
+    });
+    useTeam();
+    server.use(mswHttp.get('*/api/projects/55/revisions', () => HttpResponse.json([])));
+    renderAt('/admin/equipes/9');
+
+    const history = within(await screen.findByRole('region', { name: 'Histórico de alterações' }));
+    expect(await history.findByText('Nenhuma alteração registrada.')).toBeInTheDocument();
   });
 });

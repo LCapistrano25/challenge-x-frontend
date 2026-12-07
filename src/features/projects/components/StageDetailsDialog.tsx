@@ -1,4 +1,4 @@
-import { Button, Modal, notify } from '@/shared/ui';
+import { Button, Modal, StageVideos, notify } from '@/shared/ui';
 import { downloadAuthenticatedFile } from '@/shared/lib/download';
 import {
   describeRequirements,
@@ -41,12 +41,14 @@ export function StageDetailsDialog({ item, onOpenChange }: StageDetailsDialogPro
         <div className={styles.dialogBody}>
           <div className={`${styles.notice} ${styles.noticePrimary}`}>
             <p className={styles.noticeTitle}>O que entregar nesta etapa</p>
-            <p>{item.guidance ?? item.description ?? 'Consulte o edital para as orientações.'}</p>
+            <p>{item.stage.description || 'Consulte o edital para as orientações.'}</p>
             <p>
               Envio de {formatDateAtTime(item.stage.starts_at)} a{' '}
               {formatDateAtTime(item.team_ends_at)} · {describeRequirements(item.fields)}
             </p>
           </div>
+
+          <StageVideos videos={item.stage.videos} />
 
           <section aria-labelledby="stage-versions-title" className={styles.fact}>
             <h3 id="stage-versions-title" className={styles.h3}>

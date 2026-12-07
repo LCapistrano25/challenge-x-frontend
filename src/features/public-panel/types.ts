@@ -76,9 +76,10 @@ export interface ProjectCanvasBlock {
 }
 
 /**
- * PublicProjectDetail — GET /api/public/projects/{id}. O contrato retorna o mesmo PublicProject;
- * os campos abaixo são PROPOSTA (Figma "Detalhe do Projeto"): descrição expandida, objetivo,
- * código, etapa, situação, orientação, tecnologias, arquivos e Business Model Canvas.
+ * PublicProjectDetail — GET /api/public/projects/{id}. O contrato traz o PublicProject, o objetivo
+ * e os dados descritivos ("" quando em branco; o e-mail da orientação nunca vem). Os campos
+ * opcionais são PROPOSTA (Figma "Detalhe do Projeto"): descrição expandida, código, etapa,
+ * situação, tecnologias, arquivos e Business Model Canvas.
  */
 export interface PublicProjectDetail extends PublicProject {
   /** Equipe responsável, quando conhecida (ex.: "Equipe Aurora"). */
@@ -87,15 +88,19 @@ export interface PublicProjectDetail extends PublicProject {
   /** Texto longo de "Sobre o projeto" (pode ter parágrafos separados por \n\n). */
   about?: string | null;
   /** "Objetivo e resultados". */
-  objective?: string | null;
+  objective: string;
+  problem: string;
+  methodology: string;
+  target_audience: string;
+  location: string;
+  advisor_name: string;
+  reference_url: string;
   /** Código do projeto, ex.: "DX-2026-014". */
   code?: string | null;
   /** Etapa atual, ex.: "Etapa final". */
   stage_label?: string | null;
   /** Situação exibida como selo, ex.: "Em preenchimento". */
   status_label?: string | null;
-  /** Nome da orientação, ex.: "Prof.ª Juliana Ribeiro". */
-  advisor?: string | null;
   /** Tecnologias usadas, exibidas como selos. */
   technologies?: string[];
   /** Momento do envio dos arquivos (ISO), ex.: "2026-10-20T14:32:00". */

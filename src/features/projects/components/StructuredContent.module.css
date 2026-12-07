@@ -122,36 +122,40 @@
 /* Formato de quadro (5 colunas em cima, custos e receita embaixo) só onde as colunas
    ficam legíveis; em larguras médias, como no diálogo, são duas colunas. */
 @container (min-width: 48rem) {
-  .canvas {
+  .six {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .legacy {
     grid-template-columns: repeat(10, minmax(0, 1fr));
     grid-template-rows: minmax(8rem, auto) minmax(8rem, auto) auto;
   }
 
-  .key_partnerships {
+  .legacy .key_partnerships {
     grid-area: 1 / 1 / span 2 / span 2;
   }
-  .key_activities {
+  .legacy .key_activities {
     grid-area: 1 / 3 / span 1 / span 2;
   }
-  .key_resources {
+  .legacy .key_resources {
     grid-area: 2 / 3 / span 1 / span 2;
   }
-  .value_propositions {
+  .legacy .value_propositions {
     grid-area: 1 / 5 / span 2 / span 2;
   }
-  .customer_relationships {
+  .legacy .customer_relationships {
     grid-area: 1 / 7 / span 1 / span 2;
   }
-  .channels {
+  .legacy .channels {
     grid-area: 2 / 7 / span 1 / span 2;
   }
-  .customer_segments {
+  .legacy .customer_segments {
     grid-area: 1 / 9 / span 2 / span 2;
   }
-  .cost_structure {
+  .legacy .cost_structure {
     grid-area: 3 / 1 / span 1 / span 5;
   }
-  .revenue_streams {
+  .legacy .revenue_streams {
     grid-area: 3 / 6 / span 1 / span 5;
   }
 }

@@ -16,6 +16,7 @@ import {
   TableHeader,
   TableRow,
   TextField,
+  ButtonLink,
 } from '@/shared/ui';
 import { useAdminEdition } from '../hooks/useAdminEdition';
 import { useAdminTeams } from '../hooks/useAdminTeams';
@@ -215,9 +216,9 @@ function TeamRow({ team }: { team: AdminTeamListItem }) {
         </span>
       </TableCell>
       <TableCell>
-        <Link className={styles.detailLink} to={`/admin/equipes/${team.id}`}>
+        <ButtonLink to={`/admin/equipes/${team.id}`} variant="secondary" size="small">
           Ver detalhes
-        </Link>
+        </ButtonLink>
       </TableCell>
     </TableRow>
   );

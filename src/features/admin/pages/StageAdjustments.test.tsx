@@ -45,6 +45,7 @@ const STAGE = {
   max_score: '10.00',
   min_evaluations: 1,
   submission_fields: [],
+  videos: [],
 };
 
 const fill = (label: string, value: string) =>
@@ -142,7 +143,7 @@ describe('Ajustes de etapas, critérios e prazos', () => {
     );
     const user = renderAt('/admin/criterios-rubricas');
 
-    await user.click(await screen.findByRole('button', { name: 'Adicionar critério' }));
+    await user.click(await screen.findByRole('button', { name: 'Novo critério' }));
     await user.type(screen.getByLabelText('Nome do critério *'), 'Relevância');
     await user.click(screen.getByRole('button', { name: 'Salvar critério' }));
 

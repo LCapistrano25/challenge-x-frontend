@@ -97,7 +97,7 @@ Variáveis `VITE_*` entram no bundle público. **Nunca coloque segredos aqui.**
 
 ## CI
 
-`.github/workflows/ci.yml` roda em todo PR e em pushes para `main` e `dev`: lint + formatação + tipos, testes com cobertura, build e auditoria de dependências. Para o CI realmente proteger a `main`, ative a proteção de branch exigindo esses checks (_Settings → Branches / Rulesets_).
+`.github/workflows/ci.yml` roda em todo PR e em pushes para `main` e `developer`: lint + formatação + tipos, testes com cobertura, build e auditoria de dependências. Para o CI realmente proteger a `main`, ative a proteção de branch exigindo esses checks (_Settings → Branches / Rulesets_).
 
 ## Integração com o Back-end\n\nConsulte [`docs/API-INTEGRATION.md`](docs/API-INTEGRATION.md) para o mapeamento das features com a API, convenções e pendências de contrato. A cópia do contrato recebido está em [`docs/api/openapi.yaml`](docs/api/openapi.yaml). Os perfis técnicos do Front-end seguem os enums da API: `STUDENT`, `TEACHER`, `EXTERNAL_EVALUATOR` e `ADMIN`.\n\n**Atenção:** o login MSW atual é somente demonstrativo e ainda não reproduz o contrato real de autenticação. Não conecte a tela de login à API real antes de alinhar recuperação de perfil, expiração/renovação e logout com o Back-end.\n\n## Decisões de arquitetura
 

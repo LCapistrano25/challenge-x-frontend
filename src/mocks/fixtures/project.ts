@@ -3,7 +3,14 @@
  * cursos da Equipe Aurora (Engenharia de Software e Agronomia) e categorias da edição.
  * Não são contrato: servem ao desenvolvimento e aos testes.
  */
-import type { EligibleChallenge, Project, ProjectOptions, ProjectWrite } from '@/features/projects';
+import { buildStudentDashboard } from './academic-home';
+import type {
+  EligibleChallenge,
+  Project,
+  ProjectDetails,
+  ProjectOptions,
+  ProjectWrite,
+} from '@/features/projects';
 import type { Team } from '@/features/teams';
 import type { CourseSummary } from '@/shared/types/api';
 
@@ -50,14 +57,33 @@ export function buildProjectOptions(): ProjectOptions {
   };
 }
 
+/** Dados descritivos em branco, como a API devolve. */
+export const EMPTY_DETAILS: ProjectDetails = {
+  problem: '',
+  methodology: '',
+  target_audience: '',
+  location: '',
+  advisor_name: '',
+  advisor_email: '',
+  reference_url: '',
+};
+
 /** Títulos já usados por outras equipes da edição (409 project_title_taken). */
 export const TAKEN_PROJECT_TITLES = ['Monitoramento inteligente do consumo de água'];
 
+/** Como na API: o maior prazo entre a formação e as entregas. */
+export const detailsEditableUntil = () =>
+  buildStudentDashboard()
+    .stages.map((item) => item.stage.ends_at)
+    .sort()
+    .at(-1)!;
+
 /** Projeto que a API devolveria ao cadastrar pelos 3 passos. */
 export function buildProject(team: Team, input: ProjectWrite, id: number): Project {
+  const { challenge_id, category_id, accept_declaration, ...data } = input;
   const options = buildProjectOptions();
-  const challenge = options.challenges.find((item) => item.id === input.challenge_id) ?? null;
-  const category = options.categories.find((item) => item.id === input.category_id) ?? null;
+  const challenge = options.challenges.find((item) => item.id === challenge_id) ?? null;
+  const category = options.categories.find((item) => item.id === category_id) ?? null;
   const courses = [
     ...new Map(team.members.map((m) => [m.student.course.id, m.student.course])).values(),
   ];
@@ -68,10 +94,10 @@ export function buildProject(team: Team, input: ProjectWrite, id: number): Proje
     edition_id: team.edition_id,
     challenge,
     category: category ? { id: category.id, name: category.name } : null,
-    title: input.title,
-    summary: input.summary,
-    objective: input.objective ?? '',
+    ...data,
     status: 'IN_PROGRESS',
+    declaration_accepted_at: accept_declaration ? now : null,
+    details_editable_until: detailsEditableUntil(),
     courses,
     created_at: now,
     updated_at: now,

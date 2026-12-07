@@ -24,6 +24,7 @@ function stage(
     edition_id: 7,
     order,
     name,
+    description: '',
     kind: 'SUBMISSION',
     starts_at: startOfDayIso(start),
     ends_at: endOfDayIso(end),
@@ -32,6 +33,7 @@ function stage(
     max_score: maxScore,
     min_evaluations: 1,
     submission_fields: [],
+    videos: [],
     created_at: '',
     updated_at: '',
   };
@@ -57,13 +59,13 @@ const all = [ideation, development, delivery, presentation];
 
 const form = (overrides: Partial<StageFormValues> = {}): StageFormValues => ({
   name: 'Entrega',
+  description: '',
   order: '3',
   kind: 'SUBMISSION',
   startDay: '2027-05-03',
   endDay: '2027-05-14',
   evaluationDay: '2027-05-28',
   maxScore: '3,0',
-  criterionIds: ['703'],
   fields: [],
   ...overrides,
 });
@@ -150,20 +152,17 @@ describe('validateStageForm', () => {
     );
   });
 
-  it('exige posição livre, nome e critérios', () => {
-    const result = validateStageForm(form({ order: '2', name: ' ', criterionIds: [] }), {
-      others,
-    });
+  it('exige posição livre e nome; critérios ficam na avaliação da etapa', () => {
+    const result = validateStageForm(form({ order: '2', name: ' ' }), { others });
     expect(result.errors.order).toBe('A posição 2 já é da etapa Desenvolvimento.');
     expect(result.errors.name).toBe('Informe o nome da etapa.');
-    expect(result.errors.criterionIds).toBe('Selecione ao menos um critério.');
+    expect(result.errors).not.toHaveProperty('criterionIds');
   });
 
   it('etapa FINAL dispensa pontuação, critérios e prazo de avaliação', () => {
-    const result = validateStageForm(
-      form({ kind: 'FINAL', maxScore: '', criterionIds: [], evaluationDay: '' }),
-      { others },
-    );
+    const result = validateStageForm(form({ kind: 'FINAL', maxScore: '', evaluationDay: '' }), {
+      others,
+    });
     expect(result.errors).toEqual({});
   });
 });
@@ -173,6 +172,7 @@ describe('formToStagePayload', () => {
     expect(formToStagePayload(form())).toEqual({
       order: 3,
       name: 'Entrega',
+      description: '',
       kind: 'SUBMISSION',
       starts_at: '2027-05-03T03:00:00.000Z',
       ends_at: '2027-05-15T02:59:00.000Z',
@@ -181,6 +181,12 @@ describe('formToStagePayload', () => {
       max_score: '3.00',
       submission_fields: [],
     });
+    expect(formToStagePayload(form({ description: '  Vídeo de 2 a 5 min.  ' }))).toMatchObject({
+      description: 'Vídeo de 2 a 5 min.',
+    });
+    expect(stageToForm({ ...delivery, description: 'Resumo da ideia.' }).description).toBe(
+      'Resumo da ideia.',
+    );
     expect(formToStagePayload(form({ kind: 'FINAL' }))).toMatchObject({
       scored: false,
       max_score: null,
@@ -253,7 +259,7 @@ describe('campos de entrega', () => {
       ],
     };
 
-    expect(stageToForm(saved, []).fields).toEqual([
+    expect(stageToForm(saved).fields).toEqual([
       { id: 9, kind: 'FILE', label: 'PDF', required: true, formats: 'pdf', maxSizeMb: '2' },
     ]);
   });
@@ -262,13 +268,13 @@ describe('campos de entrega', () => {
 describe('etapa de formação (não pontuada)', () => {
   const values = {
     name: 'Formação de equipes',
+    description: '',
     order: '1',
     kind: 'FORMATION' as const,
     startDay: '2027-01-01',
     endDay: '2027-01-31',
     evaluationDay: '',
     maxScore: '',
-    criterionIds: [],
     fields: [],
   };
 

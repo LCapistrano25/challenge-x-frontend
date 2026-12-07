@@ -48,6 +48,7 @@ function stage(
       id,
       order: id,
       name: `Etapa ${id}`,
+      description: '',
       kind: 'SUBMISSION',
       starts_at: starts,
       ends_at: ends,
@@ -55,6 +56,7 @@ function stage(
       evaluation_ends_at: null,
       max_score: '2.50',
       phase_status: 'OPEN',
+      videos: [],
     },
     fields: [
       {

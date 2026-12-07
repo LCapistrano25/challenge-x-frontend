@@ -8,6 +8,12 @@
   padding: var(--spacing-2);
 }
 
+/* Formulário dentro de uma .page, quando há blocos fora dele. */
+.stack {
+  display: grid;
+  gap: var(--spacing-6);
+}
+
 /* --- Contexto e ação: trilha, orientação e ação principal --- */
 .context {
   display: flex;
@@ -172,42 +178,20 @@
   line-height: 1.6;
 }
 
-/* Abas de texto do bloco "Critérios da edição" (Critérios / Rubricas / Pontuações). */
-.sections {
-  display: flex;
-  flex-wrap: wrap;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-small);
-  line-height: 1.6;
-}
-
-.sections li + li::before {
-  content: '/';
-  padding: 0 0.3em;
-}
-
-.sections a {
-  color: inherit;
-  text-decoration: none;
-}
-
-.sections a:hover,
-.sections a[aria-current='page'] {
-  color: var(--color-primary);
-}
-
 /* --- Campos (Figma: inputs de 48px, rótulo Medium 14px) --- */
 .fields {
   display: grid;
   gap: var(--spacing-5);
 }
 
+/* Sem isto o fieldset assume a largura do conteúdo e passa da tela estreita. */
+fieldset.fields {
+  min-inline-size: 0;
+}
+
 .row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
   gap: var(--spacing-6);
   align-items: start;
 }
@@ -334,41 +318,6 @@
   font-size: var(--font-size-caption);
 }
 
-/* Matriz da rubrica: cada nível é um botão que leva ao formulário. */
-.levelCell {
-  display: block;
-  width: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.levelCell:hover {
-  text-decoration: underline;
-}
-
-.levelCell:disabled {
-  cursor: default;
-  text-decoration: none;
-}
-
-.levelSelected {
-  color: var(--color-primary);
-}
-
-.levelOver {
-  color: var(--color-danger);
-}
-
-.levelEmpty {
-  color: var(--color-text-secondary);
-  font-style: italic;
-}
-
 /* --- Mensagem de orientação --- */
 .notice {
   display: flex;
@@ -480,4 +429,22 @@
   .situation {
     display: none;
   }
+}
+
+/* Tema imersivo: contorno lilás e brilho neon (tokens em styles/tokens/immersive.css). */
+.card {
+  border-color: var(--color-card-border);
+  box-shadow: var(--glow-card-rest);
+  transition: box-shadow 200ms ease;
+}
+
+.card:hover {
+  box-shadow: var(--glow-card);
+}
+
+/* Ações da linha da tabela como botões lado a lado. */
+.rowActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
 }

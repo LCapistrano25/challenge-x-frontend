@@ -23,6 +23,8 @@ export interface TeamMember {
     user_id: string;
     name: string;
     course: CourseSummary;
+    /** Apresentação do aluno; vazia quando não há. Só liderança e integrantes recebem. */
+    about?: string;
   };
   role: MemberRole;
   joined_at: string;
@@ -42,6 +44,8 @@ export interface Team {
   /** Preenchido só para o administrador. */
   disqualified_by_name: string | null;
   formation_extended_until?: string | null;
+  /** Cursos que a equipe procura (informativo). */
+  wanted_courses: CourseSummary[];
   members: TeamMember[];
   created_at: string;
   updated_at: string;
@@ -108,6 +112,21 @@ export interface TeamRef {
   code: string;
 }
 
+/** TeamProjectSummary — resumo do projeto na busca e nos pedidos; sem e-mails, entregas ou notas. */
+export interface TeamProjectSummary {
+  /** Vazio até a liderança cadastrar os dados. */
+  title: string;
+  summary: string;
+  objective: string;
+  challenge: { id: number; description: string; course: CourseSummary; sdg: SdgSummary };
+  category: { id: number; name: string } | null;
+}
+
+/** JoinRequestTeam — equipe de um pedido de entrada; `project` é nulo sem desafio escolhido. */
+export interface JoinRequestTeam extends TeamRef {
+  project: TeamProjectSummary | null;
+}
+
 /** TeamCreate — POST /api/teams */
 export interface TeamCreate {
   /** Contrato: maxLength 150. O Figma limita a 60 caracteres na tela. */
@@ -124,7 +143,9 @@ export interface TeamListing {
   member_count: number;
   available_slots: number;
   courses: CourseSummary[];
+  wanted_courses: CourseSummary[];
   leader: TeamLeader | null;
+  project: TeamProjectSummary | null;
 }
 
 export type RequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
@@ -132,13 +153,17 @@ export type RequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
 /** JoinRequest — solicitação de entrada em equipe. */
 export interface JoinRequest {
   id: number;
-  team: TeamRef;
+  team: JoinRequestTeam;
   student: {
     user_id: string;
     name: string;
     course: CourseSummary;
+    /** Apresentação do aluno; vazia quando não há. Visível só à liderança. */
+    about?: string;
   };
   status: RequestStatus;
+  /** Recado do aluno para o líder; vazio quando não há (#399). */
+  message: string;
   created_at: string;
   responded_at: string | null;
 }
@@ -161,7 +186,10 @@ export interface UserSummary {
 }
 
 /** InvitationCreate — informe exatamente um entre student_id e email institucional. */
-export type InvitationCreate = { student_id: number } | { email: string };
+export type InvitationCreate = ({ student_id: number } | { email: string }) & {
+  /** Recado opcional para o convidado, até 300 caracteres (#399). */
+  message?: string;
+};
 
 /** InvitableStudent — sem e-mail, matrícula ou período (LGPD). */
 export interface InvitableStudent {
@@ -176,6 +204,8 @@ export interface Invitation {
   team: TeamRef;
   student: UserSummary;
   status: InvitationStatus;
+  /** Recado do líder para o convidado; vazio quando não há (#399). */
+  message: string;
   created_at: string;
   responded_at: string | null;
   leader: TeamLeader | null;
@@ -207,6 +237,10 @@ export interface LeadershipRequest {
   decision_justification: string | null;
   created_at: string;
   decided_at: string | null;
+  /** Quem consulta pode decidir (não considera a situação); para aluno é sempre falso. */
+  can_decide: boolean;
+  /** Coordenador ativo do curso do desafio; nulo quando não há. */
+  coordinator_name: string | null;
   /** Fora do contrato: preenchidos no front a partir de GET /api/teacher/projects. */
   project?: { id: number; title: string } | null;
   course?: string | null;
@@ -247,7 +281,11 @@ export interface TeacherProjectRow {
   my_evaluation_status: string;
 }
 
-/** TeamUpdate — PATCH /api/teams/{team_id}: só o nome, pelo líder, na formação. */
+/**
+ * TeamUpdate — PATCH /api/teams/{team_id}, pela liderança e na formação. `name` é obrigatório;
+ * `wanted_course_ids` omitido mantém os cursos, `[]` limpa.
+ */
 export interface TeamUpdate {
   name: string;
+  wanted_course_ids?: number[];
 }

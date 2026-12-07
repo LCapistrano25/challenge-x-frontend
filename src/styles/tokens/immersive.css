@@ -1,0 +1,31 @@
+/* Tema imersivo das áreas logadas: mesma linguagem do Painel Público (neon azul → roxo). */
+:root {
+  --font-family-display: 'Inter Tight', var(--font-family-primary);
+  --color-shell-deep: #000d1f;
+  --color-neon-blue: #2f8bff;
+  --color-neon-violet: #a855ff;
+  --gradient-neon: linear-gradient(90deg, var(--color-neon-blue), var(--color-neon-violet));
+  --gradient-neon-soft: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--color-neon-blue) 34%, transparent),
+    color-mix(in srgb, var(--color-neon-violet) 22%, transparent)
+  );
+  --gradient-header: radial-gradient(
+    120% 220% at 88% 0%,
+    #2b2a8f 0%,
+    #04173a 55%,
+    var(--color-shell-deep) 100%
+  );
+  --glow-neon: 0 0 18px color-mix(in srgb, #7b5cff 55%, transparent);
+  --glow-card:
+    0 0 0 1px color-mix(in srgb, var(--color-neon-violet) 14%, transparent),
+    0 12px 32px color-mix(in srgb, #5b6cff 22%, transparent);
+}
+
+:root {
+  /* Cards das áreas logadas: contorno lilás e brilho neon suave (mais forte no hover). */
+  --color-card-border: #dcd8ff;
+  --glow-card-rest:
+    0 0 0 1px color-mix(in srgb, var(--color-neon-violet) 8%, transparent),
+    0 8px 24px color-mix(in srgb, #5b6cff 10%, transparent);
+}

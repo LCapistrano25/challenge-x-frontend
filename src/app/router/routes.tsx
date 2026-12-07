@@ -1,9 +1,16 @@
 import type { ComponentType } from 'react';
-import type { RouteObject } from 'react-router-dom';
-import { CompleteProfilePage, LoginPage, MicrosoftCallbackPage } from '@/features/auth';
+import { Navigate, type RouteObject } from 'react-router-dom';
+import {
+  CompleteProfilePage,
+  LoginPage,
+  MicrosoftCallbackPage,
+  TERMS_ACCEPT_PATH,
+  TermsAcceptancePage,
+} from '@/features/auth';
 import { RequireOpenEdition } from '../guards/RequireOpenEdition';
 import { RequireProfilePending } from '../guards/RequireProfilePending';
 import { RequireRole } from '../guards/RequireRole';
+import { RequireTermsPending } from '../guards/RequireTermsPending';
 import { AppLayout } from '../layouts/AppLayout';
 import { AuthLayout } from '../layouts/AuthLayout';
 import { PublicLayout } from '../layouts/PublicLayout';
@@ -21,6 +28,7 @@ function lazyPage<M extends Record<string, unknown>>(load: () => Promise<M>, nam
   return async () => ({ Component: (await load())[name] as ComponentType });
 }
 
+const auth = () => import('@/features/auth');
 const projects = () => import('@/features/projects');
 const teams = () => import('@/features/teams');
 const deliveries = () => import('@/features/deliveries');
@@ -41,8 +49,8 @@ const authRoutes: RouteObject = {
 };
 
 /**
- * Primeiro acesso de aluno e professor após o login Microsoft. Obrigatório e único:
- * o guard só deixa passar quem ainda não concluiu o cadastro.
+ * Primeiro acesso de aluno e professor após o login Microsoft (obrigatório e único) e aceite
+ * dos termos de quem já fez o cadastro. Cada guard só deixa passar quem tem a pendência.
  */
 const profileRoutes: RouteObject = {
   element: <AuthLayout variant="photo" />,
@@ -50,6 +58,10 @@ const profileRoutes: RouteObject = {
     {
       element: <RequireProfilePending />,
       children: [{ path: '/cadastro', element: <CompleteProfilePage /> }],
+    },
+    {
+      element: <RequireTermsPending />,
+      children: [{ path: TERMS_ACCEPT_PATH, element: <TermsAcceptancePage /> }],
     },
   ],
 };
@@ -103,6 +115,7 @@ const roleRoutes: RouteObject[] = [
               { path: '/academico/notas', lazy: lazyPage(evaluations, 'StudentScoresPage') },
             ],
           },
+          { path: '/academico/perfil', lazy: lazyPage(auth, 'ProfilePage') },
           { path: '/academico/duvidas', lazy: lazyPage(support, 'HelpCenterPage') },
         ],
       },
@@ -167,9 +180,21 @@ const roleRoutes: RouteObject[] = [
           { path: '/admin/etapas', lazy: lazyPage(admin, 'StagesPage') },
           { path: '/admin/etapas/nova', lazy: lazyPage(admin, 'StageFormPage') },
           { path: '/admin/etapas/:stageId', lazy: lazyPage(admin, 'StageFormPage') },
+          {
+            path: '/admin/etapas/:stageId/avaliacao',
+            lazy: lazyPage(admin, 'StageEvaluationPage'),
+          },
           { path: '/admin/criterios-rubricas', lazy: lazyPage(admin, 'CriteriaRubricsPage') },
-          { path: '/admin/criterios-rubricas/rubricas', lazy: lazyPage(admin, 'RubricsPage') },
-          { path: '/admin/criterios-rubricas/pontuacoes', lazy: lazyPage(admin, 'ScoresPage') },
+          // Rubricas e pontuações passaram para Etapas (avaliação de cada etapa).
+          {
+            path: '/admin/criterios-rubricas/rubricas',
+            element: <Navigate to="/admin/etapas" replace />,
+          },
+          {
+            path: '/admin/criterios-rubricas/pontuacoes',
+            element: <Navigate to="/admin/etapas" replace />,
+          },
+          { path: '/admin/distribuicao', lazy: lazyPage(admin, 'ProjectEvaluatorsPage') },
           { path: '/admin/avaliadores', lazy: lazyPage(admin, 'EvaluatorsPage') },
           { path: '/admin/avaliacao-final', lazy: lazyPage(admin, 'FinalFormPage') },
           { path: '/admin/resultado', lazy: lazyPage(admin, 'ResultsPage') },

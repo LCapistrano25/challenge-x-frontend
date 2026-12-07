@@ -48,6 +48,28 @@ describe('Formulário de avaliação final', () => {
     expect(screen.queryByText('Revisão da avaliação')).not.toBeInTheDocument();
   });
 
+  it('exige o parecer final para revisar, mas não para salvar o rascunho', async () => {
+    const user = userEvent.setup({ delay: null });
+    await renderEvaluator('/avaliador/projetos/40/avaliar');
+
+    await screen.findByRole('button', { name: 'Revisar avaliação' }, { timeout: 5000 });
+    await user.type(field(...PITCH), '7');
+    await user.type(field('Conceito geral do projeto', 'Conceito *'), 'Bom');
+    await user.type(field('Pontos fortes e sugestões', 'Resposta *'), 'Ok.');
+    await user.type(screen.getByLabelText('Parecer final *'), '   ');
+    await user.click(screen.getByRole('button', { name: 'Revisar avaliação' }));
+
+    expect(await screen.findByText('Escreva o parecer final.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Parecer final *')).toHaveFocus();
+    expect(screen.queryByText('Revisão da avaliação')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Salvar rascunho' }));
+    await waitFor(async () => {
+      const { data } = await http.get('/api/evaluator/finalists/40/final-evaluation');
+      expect(data.evaluation).toMatchObject({ status: 'PENDING', comment: null });
+    });
+  });
+
   it('recusa nota acima do máximo', async () => {
     const user = userEvent.setup({ delay: null });
     await renderEvaluator('/avaliador/projetos/40/avaliar');
@@ -71,6 +93,7 @@ describe('Formulário de avaliação final', () => {
 
     await user.type(field('Conceito geral do projeto', 'Conceito *'), 'Muito bom');
     await user.type(field('Pontos fortes e sugestões', 'Resposta *'), 'Boa validação.');
+    await user.type(screen.getByLabelText('Parecer final *'), 'Projeto bem validado.');
     await user.click(screen.getByRole('button', { name: 'Revisar avaliação' }));
 
     // Etapa 2: revisão com confirmação obrigatória.
@@ -94,6 +117,7 @@ describe('Formulário de avaliação final', () => {
     await user.type(field(...PITCH), '7');
     await user.type(field('Conceito geral do projeto', 'Conceito *'), 'Bom');
     await user.type(field('Pontos fortes e sugestões', 'Resposta *'), 'Ok.');
+    await user.type(screen.getByLabelText('Parecer final *'), 'Parecer.');
     await user.click(screen.getByRole('button', { name: 'Revisar avaliação' }));
     await user.click(await screen.findByRole('button', { name: 'Voltar e corrigir' }));
 

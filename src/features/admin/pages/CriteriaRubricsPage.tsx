@@ -1,20 +1,8 @@
 import { useRef, useState, type FormEvent } from 'react';
-import {
-  Button,
-  ConfirmDialog,
-  EmptyState,
-  Pagination,
-  Select,
-  TextField,
-  notify,
-} from '@/shared/ui';
-import {
-  EvaluationSections,
-  Notice,
-  SetupCard,
-  SetupContext,
-  SetupFooter,
-} from '../components/setup/SetupParts';
+import { Link } from 'react-router-dom';
+import { Button, ConfirmDialog, EmptyState, Pagination, TextField, notify } from '@/shared/ui';
+import { TiebreakSection } from '../components/TiebreakSection';
+import { Notice, SetupCard, SetupContext, SetupFooter } from '../components/setup/SetupParts';
 import styles from '../components/setup/Setup.module.css';
 import { setupStateView } from '../components/setup/SetupState';
 import { useAdminEdition } from '../hooks/useAdminEdition';
@@ -23,46 +11,40 @@ import {
   useCreateCriterion,
   useDeleteCriterion,
   useEvaluationSetup,
-  useSetStageCriteria,
   useUpdateCriterion,
 } from '../hooks/useEvaluationSetup';
 import {
-  buildCriterionRows,
+  buildCatalogRows,
   emptyCriterionForm,
-  filterCriterionRows,
-  planCriterionLink,
   rowToCriterionForm,
+  searchCatalog,
   validateCriterionForm,
+  type CatalogRow,
   type CriterionFormErrors,
   type CriterionFormValues,
-  type CriterionRow,
 } from '../lib/criteria';
 import { isEditionEditable, lockedReason } from '../lib/editions';
 import { describeSetupError, setupErrorCode } from '../lib/errors';
-import { parseRubric, rubricStatusLabel, serializeRubric } from '../lib/rubric';
-import { formatPoints, parsePoints } from '../lib/score';
+import { parseRubric, serializeRubric } from '../lib/rubric';
 
 const PAGE_SIZE = 10;
-type Mode = { kind: 'create' } | { kind: 'edit'; row: CriterionRow } | null;
+type Mode = { kind: 'create' } | { kind: 'edit'; row: CatalogRow } | null;
 
 /**
- * Critérios de avaliação da edição (Figma: 04 - Administrador › "Avaliações - critérios").
- * O vínculo com a etapa e a pontuação máxima vêm da matriz de cada etapa (RF08); a descrição
- * fica na rubrica do critério (RF06).
+ * Catálogo de critérios da edição: nome e descrição. Em que etapa o critério entra, com que
+ * peso e com qual rubrica fica na avaliação de cada etapa (/admin/etapas/:id/avaliacao).
  */
 export function CriteriaRubricsPage() {
-  useSetupHeader('Critérios de avaliação', 'AVALIAÇÕES');
+  useSetupHeader('Catálogo de critérios', 'AVALIAÇÕES');
   const editionState = useAdminEdition();
   const { edition } = editionState;
   const setup = useEvaluationSetup(edition?.id);
   const createCriterion = useCreateCriterion(edition?.id);
   const updateCriterion = useUpdateCriterion();
-  const setStageCriteria = useSetStageCriteria();
   const deleteCriterion = useDeleteCriterion();
-  const [removing, setRemoving] = useState<CriterionRow | null>(null);
+  const [removing, setRemoving] = useState<CatalogRow | null>(null);
 
   const [search, setSearch] = useState('');
-  const [stageFilter, setStageFilter] = useState('');
   const [page, setPage] = useState(1);
   const [mode, setMode] = useState<Mode>(null);
   const [values, setValues] = useState<CriterionFormValues>(emptyCriterionForm);
@@ -73,21 +55,13 @@ export function CriteriaRubricsPage() {
   const blocked = setupStateView(editionState, setup);
   const editable = isEditionEditable(edition);
   const { stages, criteria, stageCriteria } = setup;
-  const scoredStages = stages.filter((stage) => stage.scored);
 
-  const rows = buildCriterionRows(criteria, stages, stageCriteria);
-  const filtered = filterCriterionRows(rows, search, stageFilter);
+  const rows = buildCatalogRows(criteria, stages, stageCriteria);
+  const filtered = searchCatalog(rows, search);
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const current = Math.min(page, pageCount);
   const visible = filtered.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
-  const saving =
-    createCriterion.isPending || updateCriterion.isPending || setStageCriteria.isPending;
-
-  const stageOptions = [
-    { value: '', label: 'Todas as etapas' },
-    ...scoredStages.map((stage) => ({ value: String(stage.id), label: stage.name })),
-    { value: 'none', label: 'Sem etapa' },
-  ];
+  const saving = createCriterion.isPending || updateCriterion.isPending;
 
   function open(next: Mode) {
     setMode(next);
@@ -112,7 +86,6 @@ export function CriteriaRubricsPage() {
     const editingRow = mode.kind === 'edit' ? mode.row : null;
     const found = validateCriterionForm(values, {
       criteria,
-      stages,
       criterionId: editingRow?.criterion.id ?? null,
     });
     setErrors(found);
@@ -123,11 +96,9 @@ export function CriteriaRubricsPage() {
       ...(editingRow?.rubric ?? parseRubric(null)),
       description: values.description,
     });
-
-    let criterionId = editingRow?.criterion.id;
     try {
       if (!editingRow) {
-        criterionId = (await createCriterion.mutateAsync({ name, rubric })).id;
+        await createCriterion.mutateAsync({ name, rubric });
       } else if (name !== editingRow.criterion.name || rubric !== editingRow.criterion.rubric) {
         await updateCriterion.mutateAsync({
           criterionId: editingRow.criterion.id,
@@ -142,36 +113,9 @@ export function CriteriaRubricsPage() {
       }
       return;
     }
-
-    const changes = planCriterionLink(
-      criterionId!,
-      { stageId: editingRow?.stage?.id ?? null, maxScore: editingRow?.maxScore ?? null },
-      values.stageId
-        ? { stageId: Number(values.stageId), maxScore: parsePoints(values.maxScore)! }
-        : null,
-      stageCriteria,
-    );
-    try {
-      if (changes.length > 0) await setStageCriteria.mutateAsync(changes);
-    } catch (error) {
-      setSubmitError(
-        `Critério salvo, mas a pontuação na etapa não foi gravada: ${describeSetupError(
-          error,
-          'tente novamente.',
-        )}`,
-      );
-      // O critério já existe: as próximas tentativas são edição dele.
-      if (!editingRow) setMode(null);
-      return;
-    }
-
     notify.success(editingRow ? `Critério ${name} atualizado.` : `Critério ${name} cadastrado.`);
     setMode(null);
   }
-
-  const limitText =
-    'Cada critério vale 10 por padrão e funciona como peso na nota da etapa; ' +
-    'a soma não precisa igualar o valor da etapa.';
 
   return (
     <div className={styles.page}>
@@ -179,13 +123,13 @@ export function CriteriaRubricsPage() {
         crumbs={[
           { label: 'Início', to: '/admin' },
           { label: 'Avaliações' },
-          { label: 'Critérios de avaliação' },
+          { label: 'Catálogo de critérios' },
         ]}
-        description="Defina critérios vinculados às etapas e mantenha uma avaliação comparável."
+        description="O que pode ser avaliado nesta edição. Etapa, peso e rubrica ficam na avaliação de cada etapa."
         action={
           editable && !blocked ? (
             <Button size="large" onClick={() => open({ kind: 'create' })}>
-              Adicionar critério
+              Novo critério
             </Button>
           ) : undefined
         }
@@ -199,7 +143,7 @@ export function CriteriaRubricsPage() {
             </Notice>
           )}
 
-          <SetupCard title="Critérios da edição" subtitle={<EvaluationSections />}>
+          <SetupCard title="Critérios da edição">
             <div className={styles.filters}>
               <TextField
                 label="Buscar"
@@ -208,15 +152,6 @@ export function CriteriaRubricsPage() {
                 value={search}
                 onChange={(event) => {
                   setSearch(event.target.value);
-                  setPage(1);
-                }}
-              />
-              <Select
-                label="Filtrar por"
-                options={stageOptions}
-                value={stageFilter}
-                onChange={(event) => {
-                  setStageFilter(event.target.value);
                   setPage(1);
                 }}
               />
@@ -229,8 +164,8 @@ export function CriteriaRubricsPage() {
                 }
                 description={
                   rows.length === 0
-                    ? 'Adicione os critérios que a banca usará para avaliar as etapas.'
-                    : 'Ajuste a busca ou o filtro de etapa.'
+                    ? 'Cadastre os critérios que a banca usará para avaliar as etapas.'
+                    : 'Ajuste a busca.'
                 }
               />
             ) : (
@@ -240,28 +175,42 @@ export function CriteriaRubricsPage() {
                     <thead>
                       <tr>
                         <th scope="col">Critério</th>
-                        <th scope="col">Etapa</th>
-                        <th scope="col">Máximo</th>
-                        <th scope="col">Rubrica</th>
+                        <th scope="col">Descrição</th>
+                        <th scope="col">Usado em</th>
                         <th scope="col">Ações</th>
                       </tr>
                     </thead>
                     <tbody>
                       {visible.map((row) => (
                         <tr
-                          key={row.key}
+                          key={row.criterion.id}
                           className={
-                            mode?.kind === 'edit' && mode.row.key === row.key
+                            mode?.kind === 'edit' && mode.row.criterion.id === row.criterion.id
                               ? styles.selectedRow
                               : undefined
                           }
                         >
                           <td>{row.criterion.name}</td>
                           <td>
-                            {row.stage?.name ?? <span className={styles.muted}>Sem etapa</span>}
+                            {row.rubric.description || <span className={styles.muted}>—</span>}
                           </td>
-                          <td>{row.maxScore === null ? '—' : formatPoints(row.maxScore)}</td>
-                          <td>{rubricStatusLabel(row.rubric, row.maxScore)}</td>
+                          <td>
+                            {row.stages.length > 0 ? (
+                              row.stages.map((stage, index) => (
+                                <span key={stage.id}>
+                                  {index > 0 && ', '}
+                                  <Link
+                                    className={styles.link}
+                                    to={`/admin/etapas/${stage.id}/avaliacao`}
+                                  >
+                                    {stage.name}
+                                  </Link>
+                                </span>
+                              ))
+                            ) : (
+                              <span className={styles.muted}>Nenhuma etapa</span>
+                            )}
+                          </td>
                           <td>
                             <button
                               type="button"
@@ -272,7 +221,7 @@ export function CriteriaRubricsPage() {
                             >
                               Editar
                             </button>
-                            {!row.stage && (
+                            {row.stages.length === 0 && (
                               <>
                                 {' '}
                                 <button
@@ -303,6 +252,14 @@ export function CriteriaRubricsPage() {
             )}
           </SetupCard>
 
+          {edition && (
+            <TiebreakSection
+              key={edition.id}
+              editionId={edition.id}
+              closed={edition.status === 'CLOSED'}
+            />
+          )}
+
           <ConfirmDialog
             open={removing !== null}
             onOpenChange={(next) => !next && setRemoving(null)}
@@ -330,45 +287,24 @@ export function CriteriaRubricsPage() {
             <SetupCard
               as="form"
               ref={formRef}
-              title="Gerenciar critério"
+              title={mode.kind === 'edit' ? 'Editar critério' : 'Novo critério'}
               subtitle={
                 mode.kind === 'edit'
                   ? `Critério selecionado: ${mode.row.criterion.name}`
-                  : 'Novo critério da edição'
+                  : 'Depois de cadastrar, inclua o critério na avaliação de uma etapa.'
               }
               onSubmit={handleSubmit}
               noValidate
             >
               <div className={styles.fields}>
-                <div className={styles.row}>
-                  <TextField
-                    label="Nome do critério *"
-                    placeholder="Informe o nome"
-                    maxLength={150}
-                    value={values.name}
-                    error={errors.name}
-                    onChange={(event) => update('name', event.target.value)}
-                  />
-                  <Select
-                    label="Etapa"
-                    placeholder="Sem etapa por enquanto"
-                    options={scoredStages.map((stage) => ({
-                      value: String(stage.id),
-                      label: stage.name,
-                    }))}
-                    value={values.stageId}
-                    error={errors.stageId}
-                    onChange={(event) => update('stageId', event.target.value)}
-                  />
-                  <TextField
-                    label="Pontuação máxima"
-                    placeholder="0,0"
-                    inputMode="decimal"
-                    value={values.maxScore}
-                    error={errors.maxScore}
-                    onChange={(event) => update('maxScore', event.target.value)}
-                  />
-                </div>
+                <TextField
+                  label="Nome do critério *"
+                  placeholder="Informe o nome"
+                  maxLength={150}
+                  value={values.name}
+                  error={errors.name}
+                  onChange={(event) => update('name', event.target.value)}
+                />
                 <TextField
                   label="Descrição"
                   placeholder="Descreva o que o critério avalia"
@@ -399,8 +335,8 @@ export function CriteriaRubricsPage() {
             </SetupCard>
           )}
 
-          <Notice tone="info" title="Limites por etapa">
-            {limitText}
+          <Notice tone="info" title="Só critérios sem etapa podem ser excluídos">
+            Para usar um critério, inclua-o em "Configurar avaliação" da etapa, na lista de Etapas.
           </Notice>
         </>
       )}

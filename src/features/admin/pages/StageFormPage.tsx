@@ -5,9 +5,10 @@ import {
   Button,
   ButtonLink,
   Checkbox,
-  MultiSelect,
+  ConfirmDialog,
   Select,
   TextField,
+  Textarea,
   notify,
 } from '@/shared/ui';
 import {
@@ -18,6 +19,7 @@ import {
   type Crumb,
 } from '../components/setup/SetupParts';
 import { ExtensionDialog } from '../components/ExtensionDialog';
+import { StageVideosSection } from '../components/StageVideosSection';
 import { StageExtensionHistory } from '../components/ExtensionHistory';
 import styles from '../components/setup/Setup.module.css';
 import { setupStateView } from '../components/setup/SetupState';
@@ -27,12 +29,9 @@ import { useSetupHeader } from '../hooks/useSetupHeader';
 import {
   useCreateStage,
   useEvaluationSetup,
-  useSetStageCriteria,
   useStageEdition,
   useUpdateStage,
 } from '../hooks/useEvaluationSetup';
-import { planStageCriteria, sameStageCriteria } from '../lib/criteria';
-import { distributionFormula } from '../lib/distribution';
 import { endOfDayIso, formatDay, formatPeriod, toDateInput } from '../lib/dates';
 import { isEditionEditable, lockedReason } from '../lib/editions';
 import { describeSetupError } from '../lib/errors';
@@ -42,6 +41,7 @@ import {
   STAGE_KIND_OPTIONS,
   STAGE_STATUS_LABEL,
   STAGE_KIND_LABEL,
+  STAGE_DESCRIPTION_LIMIT,
   emptyFieldDraft,
   emptyStageForm,
   formToStagePayload,
@@ -74,6 +74,7 @@ const DATE_FIELDS: StageFormField[] = ['startDay', 'endDay', 'evaluationDay'];
  * O status não é gravado: decorre das datas da etapa.
  */
 export function StageFormPage() {
+  const [unsavedVideos, setUnsavedVideos] = useState(false);
   const { stageId } = useParams();
   const editing = stageId !== undefined;
   useSetupHeader(editing ? 'Editar etapa e prazos' : 'Cadastrar etapa', 'ETAPAS');
@@ -124,25 +125,37 @@ export function StageFormPage() {
     );
   }
 
-  const currentCriteria = stage ? (setup.stageCriteria.get(stage.id) ?? []) : [];
   const initial = stage
-    ? stageToForm(
-        stage,
-        currentCriteria.map((item) => String(item.criterion.id)),
-      )
-    : emptyStageForm(Math.max(0, ...setup.stages.map((item) => item.order)) + 1);
+    ? stageToForm(stage)
+    : emptyStageForm(
+        Math.max(0, ...setup.stages.map((item) => item.order)) + 1,
+        [...setup.stages].sort((a, b) => b.order - a.order)[0],
+      );
 
   return (
-    <StageForm
-      // Um formulário novo por etapa (e por edição): o rascunho não passa de uma para outra.
-      key={`${edition.id}-${stage?.id ?? 'nova'}-${stage?.ends_at ?? ''}-${stage?.evaluation_ends_at ?? ''}`}
-      edition={edition}
-      setup={setup}
-      stage={stage}
-      initial={initial}
-      crumbs={crumbs}
-      description={description}
-    />
+    <div className={styles.page}>
+      <StageForm
+        // Um formulário novo por etapa (e por edição): o rascunho não passa de uma para outra.
+        key={`${edition.id}-${stage?.id ?? 'nova'}-${stage?.ends_at ?? ''}-${stage?.evaluation_ends_at ?? ''}`}
+        edition={edition}
+        setup={setup}
+        stage={stage}
+        initial={initial}
+        crumbs={crumbs}
+        description={description}
+        unsavedVideos={unsavedVideos}
+      />
+      {/* Fora do formulário da etapa: salva à parte e não perde o rascunho num adiamento. */}
+      {stage && (
+        <StageVideosSection
+          key={`videos-${stage.id}`}
+          stage={stage}
+          closed={edition.status === 'CLOSED'}
+          onUnsavedChange={setUnsavedVideos}
+        />
+      )}
+      <SetupFooter edition={edition} />
+    </div>
   );
 }
 
@@ -153,18 +166,26 @@ interface StageFormProps {
   initial: StageFormValues;
   crumbs: Crumb[];
   description: string;
+  unsavedVideos?: boolean;
 }
 
-function StageForm({ edition, setup, stage, initial, crumbs, description }: StageFormProps) {
+function StageForm({
+  edition,
+  setup,
+  stage,
+  initial,
+  crumbs,
+  description,
+  unsavedVideos = false,
+}: StageFormProps) {
+  const [confirmingDiscard, setConfirmingDiscard] = useState(false);
   const editing = stage !== undefined;
   const navigate = useNavigate();
   const createStage = useCreateStage(edition.id);
   const updateStage = useUpdateStage();
-  const setStageCriteria = useSetStageCriteria();
 
-  const { stages, criteria, stageCriteria } = setup;
+  const { stages } = setup;
   const others = stages.filter((item) => item.id !== stage?.id);
-  const currentCriteria = stage ? (stageCriteria.get(stage.id) ?? []) : [];
 
   const [values, setValues] = useState<StageFormValues>(initial);
   const [saved] = useState<StageFormValues>(initial);
@@ -185,7 +206,7 @@ function StageForm({ edition, setup, stage, initial, crumbs, description }: Stag
   const valid = Object.keys(validation.errors).length === 0;
   const dirty = JSON.stringify(values) !== JSON.stringify(saved);
   const datesDirty = DATE_FIELDS.some((field) => values[field] !== saved[field]);
-  const saving = createStage.isPending || updateStage.isPending || setStageCriteria.isPending;
+  const saving = createStage.isPending || updateStage.isPending;
 
   // As datas dependem umas das outras: mexer em uma revela o erro das demais.
   const datesTouched = DATE_FIELDS.some((field) => touched.has(field));
@@ -205,11 +226,16 @@ function StageForm({ edition, setup, stage, initial, crumbs, description }: Stag
     setSubmitted(true);
     setSubmitError(null);
     if (!valid || saving) return;
+    // Salvar volta para a lista e os vídeos têm salvamento próprio: não descartar sem avisar.
+    if (unsavedVideos) {
+      setConfirmingDiscard(true);
+      return;
+    }
+    await saveStage();
+  }
 
+  async function saveStage() {
     const payload = formToStagePayload(values);
-    const selected = values.criterionIds.map(Number);
-    const items = scored ? planStageCriteria(selected, currentCriteria) : [];
-
     let savedStage: Stage;
     try {
       savedStage = stage
@@ -220,21 +246,12 @@ function StageForm({ edition, setup, stage, initial, crumbs, description }: Stag
       return;
     }
 
-    if (scored && !sameStageCriteria(items, currentCriteria)) {
-      try {
-        await setStageCriteria.mutateAsync([{ stageId: savedStage.id, items }]);
-      } catch (error) {
-        notify.error(
-          `Etapa salva, mas os critérios não foram vinculados: ${describeSetupError(
-            error,
-            'tente novamente.',
-          )}`,
-        );
-        navigate(`${LIST_PATH}/${savedStage.id}`, { replace: true });
-        return;
-      }
+    if (!stage && scored) {
+      // Etapa pontuada nova segue direto para critérios, pesos e rubricas.
+      notify.success(`Etapa ${payload.name} cadastrada. Agora defina os critérios da avaliação.`);
+      navigate(`${LIST_PATH}/${savedStage.id}/avaliacao`);
+      return;
     }
-
     notify.success(
       stage ? `Etapa ${payload.name} atualizada.` : `Etapa ${payload.name} cadastrada.`,
     );
@@ -251,10 +268,6 @@ function StageForm({ edition, setup, stage, initial, crumbs, description }: Stag
   const savedDays = stage ? stageDays(stage) : null;
   const readOnly = !editable;
   const status = STAGE_STATUS_LABEL[stageStatus(values)];
-  const criterionOptions = criteria.map((criterion) => ({
-    value: String(criterion.id),
-    label: criterion.name,
-  }));
   const othersTotal = stagesTotal(others);
   const savedTotal = stagesTotal(stages);
   const scoredOthers = others.filter((item) => item.scored);
@@ -268,6 +281,17 @@ function StageForm({ edition, setup, stage, initial, crumbs, description }: Stag
       disabled={readOnly}
       error={errorFor('name')}
       onChange={(event) => update('name', event.target.value)}
+    />
+  );
+  const descriptionField = (
+    <Textarea
+      label="O que entregar"
+      hint="Aparece para o aluno na etapa. Opcional."
+      placeholder="Ex.: vídeo de 2 a 5 minutos mostrando o protótipo"
+      value={values.description}
+      maxLength={STAGE_DESCRIPTION_LIMIT}
+      disabled={readOnly}
+      onChange={(event) => update('description', event.target.value)}
     />
   );
   const orderField = (
@@ -297,23 +321,6 @@ function StageForm({ edition, setup, stage, initial, crumbs, description }: Stag
       readOnly
       disabled
       hint="Definido pelas datas da etapa."
-    />
-  );
-  const criteriaField = scored && (
-    <MultiSelect
-      label="Critérios vinculados *"
-      placeholder="Selecione os critérios"
-      options={criterionOptions}
-      value={values.criterionIds}
-      disabled={readOnly}
-      emptyText="Nenhum critério cadastrado na edição."
-      error={errorFor('criterionIds')}
-      hint={
-        values.criterionIds.length > 1
-          ? 'O peso de cada critério é ajustado em Critérios de avaliação.'
-          : undefined
-      }
-      onChange={(next) => update('criterionIds', next)}
     />
   );
   const scoreField = scored && (
@@ -503,7 +510,7 @@ function StageForm({ edition, setup, stage, initial, crumbs, description }: Stag
   );
 
   return (
-    <form className={styles.page} onSubmit={handleSubmit} noValidate>
+    <form className={styles.stack} onSubmit={handleSubmit} noValidate>
       <SetupContext crumbs={crumbs} description={description} />
 
       {readOnly && edition && (
@@ -522,12 +529,8 @@ function StageForm({ edition, setup, stage, initial, crumbs, description }: Stag
                 {kindField}
                 {statusField}
               </div>
-              {scored && (
-                <div className={styles.row}>
-                  {criteriaField}
-                  {scoreField}
-                </div>
-              )}
+              {descriptionField}
+              {scored && <div className={styles.row}>{scoreField}</div>}
             </div>
             {scored && (
               <Notice
@@ -599,18 +602,14 @@ function StageForm({ edition, setup, stage, initial, crumbs, description }: Stag
                 {kindField}
                 {statusField}
               </div>
+              {descriptionField}
             </div>
           </SetupCard>
 
-          <SetupCard title="Período e critérios">
+          <SetupCard title="Período e pontuação">
             <div className={styles.fields}>
               {dateFields}
-              {scored && (
-                <div className={styles.row}>
-                  {criteriaField}
-                  {scoreField}
-                </div>
-              )}
+              {scored && <div className={styles.row}>{scoreField}</div>}
             </div>
           </SetupCard>
 
@@ -623,25 +622,35 @@ function StageForm({ edition, setup, stage, initial, crumbs, description }: Stag
             (toCents(othersTotal) >= TOTAL_CENTS || !totalSituation(validation.total).exact) && (
               <Notice
                 tone="warning"
-                title={`A edição já tem ${scoredOthers.length} ${
-                  scoredOthers.length === 1 ? 'etapa' : 'etapas'
-                } e ${pointsLabel(othersTotal)}`}
+                title={`As outras ${
+                  scoredOthers.length === 1
+                    ? 'etapa pontuada soma'
+                    : `${scoredOthers.length} etapas pontuadas somam`
+                } ${pointsLabel(othersTotal)}`}
               >
                 {toCents(othersTotal) >= TOTAL_CENTS
-                  ? 'Para incluir uma etapa com pontuação, redistribua os pontos existentes em Pontuações por etapa. Salvar fica bloqueado se o novo total passar de 10,0.'
+                  ? 'Para incluir uma etapa com pontuação, reduza os pontos das outras na lista de Etapas. Salvar fica bloqueado se o novo total passar de 10,0.'
                   : `Com esta etapa, o total fica em ${formatPoints(
                       validation.total,
-                    )}. A publicação da edição exige a soma exata de 10,0 (${distributionFormula(
-                      others,
-                    )}).`}
+                    )} de 10,0. A publicação da edição exige a soma exata.`}
               </Notice>
             )}
 
           {actions}
         </>
       )}
-
-      <SetupFooter edition={edition} />
+      <ConfirmDialog
+        open={confirmingDiscard}
+        onOpenChange={setConfirmingDiscard}
+        title="Vídeos não salvos"
+        description="Salvar a etapa volta para a lista. Para não perder os vídeos, salve-os antes."
+        cancelLabel="Voltar aos vídeos"
+        confirmLabel="Salvar etapa e descartar"
+        onConfirm={() => {
+          setConfirmingDiscard(false);
+          void saveStage();
+        }}
+      />
     </form>
   );
 }

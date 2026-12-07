@@ -21,6 +21,8 @@ export interface SupportTicket {
   status: SupportTicketStatus;
   priority: SupportTicketPriority;
   support_response: string | null;
+  /** Quando a resposta atual foi dada; nulo sem resposta (#399). */
+  responded_at: string | null;
   created_at: string;
   updated_at: string;
   resolved_at: string | null;

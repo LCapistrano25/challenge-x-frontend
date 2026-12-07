@@ -1,6 +1,6 @@
 /**
  * Projeto da equipe e entregas por etapa simulados (task #13), no formato de
- * docs/api/openapi.yaml. Campos marcados como PROPOSTA nos tipos (description, guidance, review,
+ * docs/api/openapi.yaml. Campos marcados como PROPOSTA nos tipos (review,
  * updated_by) aparecem aqui para a tela ficar igual ao Figma; não são contrato aprovado.
  * As datas são relativas a "agora" (horário de Brasília) para os status fazerem sentido em
  * qualquer dia.
@@ -10,6 +10,7 @@ import type {
   DeliverableVersion,
   Project,
   StageDeliverable,
+  ProjectRevision,
 } from '@/features/projects';
 import type { Team, TeamMember } from '@/features/teams';
 import type { CourseSummary, StageSchedule } from '@/shared/types/api';
@@ -56,6 +57,7 @@ export function buildProjectTeam(): Team {
     disqualified_at: null,
     disqualified_by: null,
     disqualified_by_name: null,
+    wanted_courses: [],
     members: [
       member(PROJECT_LEADER_MEMBER_ID, 'Ana Maria', ES, 'LEADER'),
       member(PROJECT_MEMBER_ID, 'João Silva', ES),
@@ -93,11 +95,26 @@ export function buildSeededProject(): Project {
     location: 'Campus sede',
     advisor_name: 'Profa. Carla Mendes',
     advisor_email: 'carla.mendes@universidade.edu.br',
-    reference_url: null,
+    reference_url: '',
+    // Cadastrado antes da declaração ser gravada (#418): a edição pede a caixa.
+    declaration_accepted_at: null,
+    details_editable_until: brasilia(45, 23, 59),
     created_at: brasilia(-40, 10, 0),
     updated_at: brasilia(-3, 15, 10),
     updated_by: { user_id: leader.user_id, name: leader.name },
   };
+}
+
+export function buildSeededRevisions(): ProjectRevision[] {
+  const leader = buildProjectTeam().members[0]!.student;
+  return [
+    {
+      id: 1,
+      edited_by: { user_id: leader.user_id, name: leader.name },
+      created_at: brasilia(-3, 15, 10),
+      changes: [{ field: 'title', previous: 'AgroConecta', current: buildSeededProject().title }],
+    },
+  ];
 }
 
 /* --- Etapas com entrega --- */
@@ -108,6 +125,8 @@ const stage = (
   name: string,
   startDays: number,
   endDays: number,
+  description = '',
+  videos: StageSchedule['videos'] = [],
 ): StageSchedule => {
   const starts_at = brasilia(startDays, 0, 0);
   const ends_at = brasilia(endDays, 23, 59);
@@ -116,6 +135,8 @@ const stage = (
     id,
     order,
     name,
+    description,
+    videos,
     kind: 'SUBMISSION',
     starts_at,
     ends_at,
@@ -187,10 +208,44 @@ export function buildDeliverables({ seeded = false } = {}): StageDeliverable[] {
   const team = buildProjectTeam();
   const [ana, joao] = team.members as [TeamMember, TeamMember];
 
-  const research = stage(21, 1, 'Pesquisa e diagnóstico', -60, -32);
-  const proposal = stage(22, 2, 'Proposta de solução', -31, -2);
-  const prototype = stage(23, 3, 'Protótipo e validação', -1, 25);
-  const final = stage(24, 4, 'Apresentação final', 26, 35);
+  const research = stage(
+    21,
+    1,
+    'Pesquisa e diagnóstico',
+    -60,
+    -32,
+    'Descreva o problema, o público afetado e as evidências levantadas em campo, com as fontes consultadas.',
+  );
+  const proposal = stage(
+    22,
+    2,
+    'Proposta de solução',
+    -31,
+    -2,
+    'Apresente o escopo da solução, os requisitos principais e o plano de desenvolvimento por etapa.',
+  );
+  const prototype = stage(
+    23,
+    3,
+    'Protótipo e validação',
+    -1,
+    25,
+    'Apresente o protótipo navegável e os resultados dos testes com usuários. Inclua o link do protótipo e mantenha o acesso liberado para avaliação.',
+    [
+      {
+        title: 'Como testar o protótipo com usuários',
+        url: 'https://www.youtube.com/watch?v=exemplo',
+      },
+    ],
+  );
+  const final = stage(
+    24,
+    4,
+    'Apresentação final',
+    26,
+    35,
+    'Envie a documentação final em PDF e o link do vídeo do pitch.',
+  );
 
   const researchVersion = version(
     501,
@@ -228,9 +283,6 @@ export function buildDeliverables({ seeded = false } = {}): StageDeliverable[] {
       status: seeded ? 'SUBMITTED' : 'NOT_DELIVERED',
       official_version_id: seeded ? researchVersion.id : null,
       versions: seeded ? [researchVersion] : [],
-      description: 'Relatório do problema, público e evidências iniciais.',
-      guidance:
-        'Descreva o problema, o público afetado e as evidências levantadas em campo, com as fontes consultadas.',
       review: seeded
         ? {
             status: 'APPROVED',
@@ -248,9 +300,6 @@ export function buildDeliverables({ seeded = false } = {}): StageDeliverable[] {
       status: seeded ? 'SUBMITTED' : 'NOT_DELIVERED',
       official_version_id: null,
       versions: seeded ? [proposalV2, proposalV1] : [],
-      description: 'Escopo, requisitos e plano de desenvolvimento.',
-      guidance:
-        'Apresente o escopo da solução, os requisitos principais e o plano de desenvolvimento por etapa.',
       review: seeded
         ? {
             status: 'CHANGES_REQUESTED',
@@ -268,9 +317,6 @@ export function buildDeliverables({ seeded = false } = {}): StageDeliverable[] {
       status: 'NOT_SUBMITTED',
       official_version_id: null,
       versions: [],
-      description: 'Protótipo navegável e resultados dos testes com usuários.',
-      guidance:
-        'Apresente o protótipo navegável e os resultados dos testes com usuários. Inclua o link do protótipo e mantenha o acesso liberado para avaliação.',
       review: null,
     },
     {
@@ -280,8 +326,6 @@ export function buildDeliverables({ seeded = false } = {}): StageDeliverable[] {
       status: 'NOT_SUBMITTED',
       official_version_id: null,
       versions: [],
-      description: 'Pitch, resultados do piloto e documentação final.',
-      guidance: 'Envie a documentação final em PDF e o link do vídeo do pitch.',
       review: null,
     },
   ];

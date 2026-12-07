@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState, type ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
+import { AuthProvider } from '@/features/auth';
 import { http } from '@/shared/lib/http';
 import {
   PageHeaderContentContext,
@@ -32,9 +33,11 @@ function renderPage() {
   render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={['/academico/avaliacao-membro']}>
-        <HeaderProbe>
-          <MemberEvaluationPage />
-        </HeaderProbe>
+        <AuthProvider>
+          <HeaderProbe>
+            <MemberEvaluationPage />
+          </HeaderProbe>
+        </AuthProvider>
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -154,16 +157,17 @@ describe('MemberEvaluationPage — líder', () => {
 });
 
 describe('MemberEvaluationPage — participante', () => {
-  it('não mostra o formulário para quem não é líder', async () => {
+  it('integrante comum avalia os colegas, inclusive o líder, e não a si mesmo (#399)', async () => {
     await http.post('/api/auth/sessions/password', {
       email: 'participante@exemplo.com',
       password: '123456',
     });
     renderPage();
 
-    expect(
-      await screen.findByRole('heading', { name: 'Avaliação exclusiva da liderança' }),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Enviar avaliação' })).not.toBeInTheDocument();
+    expect(await screen.findByText('0 de 3 avaliações enviadas')).toBeInTheDocument();
+    expect(memberButton('Ana Maria')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^João Silva,/ })).not.toBeInTheDocument();
+    expect(screen.queryByText('Você é líder')).not.toBeInTheDocument();
+    expect(screen.getByText(/os colegas não veem/)).toBeInTheDocument();
   });
 });

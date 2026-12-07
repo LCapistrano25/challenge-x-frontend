@@ -33,7 +33,7 @@ describe('LoginPage em modo mock: login Microsoft simulado', () => {
     await openPicker();
 
     const picker = screen.getByRole('group', { name: 'Simulação do login Microsoft' });
-    expect(within(picker).getAllByRole('button')).toHaveLength(6);
+    expect(within(picker).getAllByRole('button')).toHaveLength(7);
     expect(
       within(picker).getByRole('button', { name: 'Aluno — líder com projeto cadastrado' }),
     ).toBeInTheDocument();

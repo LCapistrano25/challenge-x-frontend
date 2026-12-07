@@ -107,6 +107,16 @@ export function LoginPage({ adminOnly = false }: LoginPageProps) {
 
   async function handleSubmit(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
+    // O form usa noValidate (mensagens próprias): sem esta checagem, o envio vazio ia para a API.
+    const missing = !email.trim()
+      ? password
+        ? 'o e-mail'
+        : 'o e-mail e a senha'
+      : !password && 'a senha';
+    if (missing) {
+      setError(`Informe ${missing}.`);
+      return;
+    }
     setError(null);
     setSubmitting(true);
     setPasswordSubmitting(true);

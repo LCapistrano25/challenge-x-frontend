@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Button, ButtonLink } from '@/shared/ui';
+import { isLastDay } from '@/shared/lib/stage-timeline';
+import { Badge, Button, ButtonLink } from '@/shared/ui';
 import {
   STAGE_STATUS_LABEL,
   STAGE_STATUS_TONE,
@@ -65,13 +66,20 @@ export function StageDeliveryList({
                 <div className={styles.stageRow}>
                   <div className={styles.stageName}>
                     <h3 className={styles.h3}>{name}</h3>
-                    {item.description && <p className={styles.text}>{item.description}</p>}
+                    {item.stage.description && (
+                      <p className={styles.text}>{item.stage.description}</p>
+                    )}
                   </div>
                   <div className={styles.stageDeadline}>
                     <p className={styles.caption}>Prazo de envio</p>
                     <p className={`${styles.text} ${styles.strong}`}>
                       {formatDeadline(item.team_ends_at)}
                     </p>
+                    {isLastDay(item.team_ends_at, now) && (
+                      <Badge tone="warning" className={styles.deadlineBadge}>
+                        Último dia
+                      </Badge>
+                    )}
                   </div>
                   <div className={styles.stageStatus}>
                     <StageStatusTag tone={STAGE_STATUS_TONE[view.status]}>

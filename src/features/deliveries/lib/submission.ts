@@ -1,4 +1,5 @@
 import {
+  CANVAS_BLOCKS,
   describeFormats,
   formatFileSize,
   parseFormats,
@@ -14,20 +15,9 @@ import type {
   DeliveryFormValues,
 } from '../types';
 
+export { CANVAS_BLOCKS };
 export const CANVAS_SWOT_TEXT_MAX = 5000;
 export const SWOT_QUADRANT_MAX_ITEMS = 20;
-
-export const CANVAS_BLOCKS: readonly { key: keyof CanvasContent; label: string }[] = [
-  { key: 'customer_segments', label: 'Segmentos de clientes' },
-  { key: 'value_propositions', label: 'Proposta de valor' },
-  { key: 'channels', label: 'Canais' },
-  { key: 'customer_relationships', label: 'Relacionamento com clientes' },
-  { key: 'revenue_streams', label: 'Fontes de receita' },
-  { key: 'key_resources', label: 'Recursos-chave' },
-  { key: 'key_activities', label: 'Atividades-chave' },
-  { key: 'key_partnerships', label: 'Parcerias-chave' },
-  { key: 'cost_structure', label: 'Estrutura de custos' },
-];
 
 export const SWOT_QUADRANTS: readonly { key: keyof SwotContent; label: string }[] = [
   { key: 'strengths', label: 'Forças' },
@@ -37,17 +27,7 @@ export const SWOT_QUADRANTS: readonly { key: keyof SwotContent; label: string }[
 ];
 
 export function emptyCanvas(): CanvasContent {
-  return {
-    customer_segments: '',
-    value_propositions: '',
-    channels: '',
-    customer_relationships: '',
-    revenue_streams: '',
-    key_resources: '',
-    key_activities: '',
-    key_partnerships: '',
-    cost_structure: '',
-  };
+  return Object.fromEntries(CANVAS_BLOCKS.map(({ key }) => [key, ''])) as unknown as CanvasContent;
 }
 
 export function emptySwot(): SwotContent {
@@ -64,6 +44,7 @@ export const EMPTY_DELIVERY: DeliveryFormValues = {
   links: {},
   canvas: {},
   swot: {},
+  texts: {},
   notes: '',
 };
 
@@ -132,7 +113,7 @@ function normalizeCanvas(canvas: CanvasContent): CanvasContent {
 function validateCanvas(canvas: CanvasContent | undefined, required: boolean): string | null {
   const filled = hasCanvasAnyText(canvas);
   if (!filled) {
-    return required ? 'Preencha todos os 9 blocos do Business Model Canvas.' : null;
+    return required ? 'Preencha todos os 6 blocos do Business Model Canvas.' : null;
   }
   for (const { key, label } of CANVAS_BLOCKS) {
     const text = canvas?.[key]?.trim() ?? '';
@@ -178,6 +159,9 @@ function validateSwot(swot: SwotContent | undefined, required: boolean): string 
   return null;
 }
 
+/** Limite do campo TEXT, igual ao do back (#399). */
+export const TEXT_FIELD_MAX = 5000;
+
 /* --- Formulário --- */
 
 export function validateDelivery(
@@ -200,6 +184,13 @@ export function validateDelivery(
     } else if (field.kind === 'SWOT') {
       const problem = validateSwot(values.swot?.[field.id], field.required);
       if (problem) errors[field.id] = problem;
+    } else if (field.kind === 'TEXT') {
+      const text = values.texts?.[field.id]?.trim() ?? '';
+      if (!text) {
+        if (field.required) errors[field.id] = `Escreva ${field.label.toLowerCase() || 'o texto'}.`;
+      } else if (text.length > TEXT_FIELD_MAX) {
+        errors[field.id] = 'Use até 5.000 caracteres.';
+      }
     } else {
       const link = values.links[field.id]?.trim() ?? '';
       if (!link) {
@@ -219,7 +210,8 @@ export const hasDeliveryContent = (values: DeliveryFormValues) =>
   Object.values(values.files).some(Boolean) ||
   Object.values(values.links).some((link) => link.trim().length > 0) ||
   Object.values(values.canvas ?? {}).some((entry) => hasCanvasAnyText(entry)) ||
-  Object.values(values.swot ?? {}).some((entry) => hasSwotAnyText(entry));
+  Object.values(values.swot ?? {}).some((entry) => hasSwotAnyText(entry)) ||
+  Object.values(values.texts ?? {}).some((text) => text.trim().length > 0);
 
 function buildItemsAndFiles(fields: DeliverableField[], values: DeliveryFormValues) {
   const items: DeliverableSubmissionItem[] = [];
@@ -240,6 +232,9 @@ function buildItemsAndFiles(fields: DeliverableField[], values: DeliveryFormValu
       if (swot && hasSwotAnyText(swot)) {
         items.push({ field_id: field.id, content: normalizeSwot(swot) });
       }
+    } else if (field.kind === 'TEXT') {
+      const text = values.texts?.[field.id]?.trim();
+      if (text) items.push({ field_id: field.id, text });
     } else {
       const link = values.links[field.id]?.trim();
       if (link) items.push({ field_id: field.id, link });

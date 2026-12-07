@@ -77,6 +77,8 @@ export function TeamPendingCard({
                   </span>
                 </div>
               </div>
+              {request.message && <p className={styles.personMeta}>“{request.message}”</p>}
+              {request.student.about && <p className={styles.about}>{request.student.about}</p>}
               <div className={styles.answer}>
                 <Button
                   size="large"

@@ -14,8 +14,7 @@ import {
 } from '@/shared/lib/page-header';
 import { resetAdminEditionSelection } from '../hooks/useAdminEdition';
 import { CriteriaRubricsPage } from './CriteriaRubricsPage';
-import { RubricsPage } from './RubricsPage';
-import { ScoresPage } from './ScoresPage';
+import { StageEvaluationPage } from './StageEvaluationPage';
 import { StageFormPage } from './StageFormPage';
 import { StagesPage } from './StagesPage';
 
@@ -52,8 +51,7 @@ function renderAt(path: string) {
               <Route path="/admin/etapas/nova" element={<StageFormPage />} />
               <Route path="/admin/etapas/:stageId" element={<StageFormPage />} />
               <Route path="/admin/criterios-rubricas" element={<CriteriaRubricsPage />} />
-              <Route path="/admin/criterios-rubricas/rubricas" element={<RubricsPage />} />
-              <Route path="/admin/criterios-rubricas/pontuacoes" element={<ScoresPage />} />
+              <Route path="/admin/etapas/:stageId/avaliacao" element={<StageEvaluationPage />} />
             </Routes>
           </HeaderProbe>
         </MemoryRouter>
@@ -92,7 +90,14 @@ describe('Configuração da avaliação (administração)', () => {
       'href',
       '/admin/etapas/73',
     );
-    expect(rowOf('4 · Apresentação').getByText(/Clareza da apresentação, Domínio/)).toBeVisible();
+    expect(entrega.getByRole('link', { name: 'Configurar avaliação de Entrega' })).toHaveAttribute(
+      'href',
+      '/admin/etapas/73/avaliacao',
+    );
+    expect(entrega.getByText('Rubricas: 0 de 1')).toBeInTheDocument();
+    const apresentacao = rowOf('4 · Apresentação');
+    expect(apresentacao.getByText(/Clareza da apresentação, Domínio/)).toBeVisible();
+    expect(apresentacao.getByText('Rubricas: 2 de 3')).toBeInTheDocument();
 
     expect(screen.getByText('10,0 / 10,0')).toBeInTheDocument();
     expect(screen.getByText('Soma exata atendida')).toBeInTheDocument();
@@ -187,22 +192,17 @@ describe('Configuração da avaliação (administração)', () => {
     expect(
       await screen.findByText('A soma das etapas passaria de 10,0 (ficaria 11,0).'),
     ).toBeInTheDocument();
-    expect(screen.getByText('A edição já tem 4 etapas e 10,0 pontos')).toBeInTheDocument();
+    expect(screen.getByText(/^As outras 4 etapas pontuadas somam 10,0/)).toBeInTheDocument();
+    expect(screen.queryByText('Critérios vinculados *')).not.toBeInTheDocument();
   });
 
-  it('pontuações: salvar fica bloqueado se a soma for diferente de 10,0', async () => {
-    renderAt('/admin/criterios-rubricas/pontuacoes');
+  it('etapas: a distribuição dos pontos só salva com soma exata', async () => {
+    renderAt('/admin/etapas');
 
-    expect(await screen.findByText('Pontuação válida: 10,0 de 10,0 pontos')).toBeInTheDocument();
-    expect(
-      screen.getByText('2,0 + 3,0 + 3,0 + 2,0 = 10,0 • Soma exata obrigatória.'),
-    ).toBeVisible();
-    expect(rowOf('Total salvo').getByText('Válido')).toBeInTheDocument();
-    const save = screen.getByRole('button', { name: 'Salvar pontuações' });
+    const save = await screen.findByRole('button', { name: 'Salvar pontuações' });
     expect(save).toBeDisabled();
 
-    const entrega = screen.getByLabelText('Entrega *');
-    fireEvent.change(entrega, { target: { value: '3,5' } });
+    fireEvent.change(screen.getByLabelText('Entrega *'), { target: { value: '3,5' } });
     expect(await screen.findByText('A soma excede o total.')).toBeInTheDocument();
     expect(screen.getByText('Não é possível salvar: soma de 10,5 pontos')).toBeInTheDocument();
     expect(
@@ -214,67 +214,94 @@ describe('Configuração da avaliação (administração)', () => {
     expect(screen.getByLabelText('Entrega *')).toHaveValue('3,0');
   });
 
-  it('critérios: o peso pode passar do valor da etapa (D-02)', async () => {
+  it('catálogo: só nome e descrição, com as etapas em que o critério é usado', async () => {
     const user = userEvent.setup({ delay: null });
     renderAt('/admin/criterios-rubricas');
 
     expect(await screen.findByText('1–6 de 6 critérios')).toBeInTheDocument();
-    expect(rowOf('Resultado e evidências').getByText('A revisar')).toBeInTheDocument();
-    expect(rowOf('Problema e relevância').getByText('Revisada')).toBeInTheDocument();
+    expect(
+      rowOf('Clareza da apresentação').getByRole('link', { name: 'Apresentação' }),
+    ).toHaveAttribute('href', '/admin/etapas/74/avaliacao');
 
     await user.click(screen.getByRole('button', { name: 'Editar Clareza da apresentação' }));
     expect(screen.getByText('Critério selecionado: Clareza da apresentação')).toBeInTheDocument();
-    const max = screen.getByLabelText('Pontuação máxima');
-    expect(max).toHaveValue('0,8');
-    expect(screen.getByText(/funciona como peso na nota da etapa/)).toBeVisible();
-
-    await user.clear(max);
-    await user.type(max, '10');
-    await user.click(screen.getByRole('button', { name: 'Salvar critério' }));
-    await waitFor(() =>
-      expect(screen.queryByRole('button', { name: 'Salvar critério' })).not.toBeInTheDocument(),
-    );
-    expect(await rowOf('Clareza da apresentação').findByText('10,0')).toBeInTheDocument();
-
-    await user.selectOptions(screen.getByLabelText('Filtrar por'), '73');
-    expect(screen.getByText('1–1 de 1 critério')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Pontuação máxima')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Etapa')).not.toBeInTheDocument();
   });
 
-  it('rubricas: edita o nível pela matriz respeitando o máximo do critério', async () => {
+  it('catálogo: o desempate fica logo abaixo e salva pela API', async () => {
     const user = userEvent.setup({ delay: null });
-    renderAt('/admin/criterios-rubricas/rubricas');
+    renderAt('/admin/criterios-rubricas');
 
-    expect(
-      await screen.findByRole('heading', { name: 'Matriz da etapa Apresentação' }),
-    ).toBeVisible();
-    expect(
-      screen.getByText(
-        'Apresentação • Máximo 2,0 pontos • Clareza da apresentação 0,8 + Domínio da proposta 0,8 + Respostas à banca 0,4',
-      ),
-    ).toBeInTheDocument();
-    expect(screen.getByText('0,8 • Síntese clara do problema, solução e impacto.')).toBeVisible();
-    expect(screen.getByText('2 rubricas aguardam revisão')).toBeInTheDocument();
+    expect(await screen.findByText('Nenhum critério de desempate.')).toBeInTheDocument();
+    await user.selectOptions(
+      screen.getByLabelText('Adicionar critério'),
+      'Clareza da apresentação',
+    );
+    await user.click(screen.getByRole('button', { name: 'Adicionar' }));
+    await user.click(screen.getByRole('button', { name: 'Salvar desempate' }));
 
-    await user.click(screen.getByRole('button', { name: /^Domínio da proposta, Excelente/ }));
-    expect(screen.getByText('Domínio da proposta • Excelente')).toBeInTheDocument();
-    expect(screen.getByText('Intervalo permitido: 0,0 a 0,8.')).toBeInTheDocument();
+    expect(await screen.findByText(/sem desempate → Clareza da apresentação/)).toBeInTheDocument();
+  });
 
-    const points = screen.getByLabelText('Pontuação *');
-    await user.type(points, '0,9');
+  it('avaliação da etapa: pesos, conta da nota e rubrica inteira de uma vez', async () => {
+    const user = userEvent.setup({ delay: null });
+    let body: { items?: unknown[] } = {};
+    server.use(
+      mswHttp.put('*/api/admin/stages/74/criteria', async ({ request }) => {
+        body = (await request.json()) as typeof body;
+        return HttpResponse.json([]);
+      }),
+    );
+    renderAt('/admin/etapas/74/avaliacao');
+
+    expect(await screen.findByText('Rubricas: 2 de 3 completas')).toBeInTheDocument();
+    const clareza = within(screen.getByLabelText('Peso de Clareza da apresentação').closest('tr')!);
+    expect(clareza.getByLabelText('Peso de Clareza da apresentação')).toHaveValue('0,8');
+    expect(clareza.getByText('até 0,8 pts (40%)')).toBeInTheDocument();
+    // Exemplo começa em 80% do peso: (0,64 + 0,64 + 0,32) ÷ 2,0 × 2,0.
+    expect(screen.getByText('Nota da etapa: 1,6 de 2,0 pontos')).toBeInTheDocument();
+
+    // O peso pode passar do valor da etapa (D-02): vira só proporção.
+    const weight = clareza.getByLabelText('Peso de Clareza da apresentação');
+    await user.clear(weight);
+    await user.type(weight, '10');
+    expect(clareza.getByText('até 1,79 pts (89%)')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Salvar critérios' }));
+    await waitFor(() => expect(body.items).toHaveLength(3));
+    expect(body.items?.[0]).toEqual({ criterion_id: 704, max_score: '10.00' });
+
+    // Abre sozinha a primeira rubrica incompleta, com os 4 níveis juntos: nome e faixa do Quadro 1.
+    const form = within(screen.getByRole('form', { name: 'Rubrica de Domínio da proposta' }));
+    expect(form.getByRole('group', { name: 'Insatisfatório (0 a 2,5)' })).toBeInTheDocument();
+    expect(form.getByRole('group', { name: 'Excelente (7,5 a 10)' })).toBeInTheDocument();
+    expect(form.queryByLabelText(/Pontuação/)).not.toBeInTheDocument();
     await user.type(
-      screen.getByLabelText('Descritor *'),
+      form.getByLabelText('Descritor (Excelente)'),
       'Justifica escolhas e reconhece limitações.',
     );
-    await user.click(screen.getByRole('button', { name: 'Salvar rubrica' }));
-    expect(await screen.findByText('Use um valor de 0,0 a 0,8.')).toBeInTheDocument();
+    await user.click(form.getByRole('button', { name: 'Salvar rubrica do critério' }));
+    expect(await screen.findByText('Rubricas: 3 de 3 completas')).toBeInTheDocument();
+  });
 
-    await user.clear(points);
-    await user.type(points, '0,8');
-    await user.click(screen.getByRole('button', { name: 'Salvar rubrica' }));
+  it('avaliação da etapa sem critérios: não mostra o selo de rubricas', async () => {
+    server.use(mswHttp.get('*/api/admin/stages/71/criteria', () => HttpResponse.json([])));
+    renderAt('/admin/etapas/71/avaliacao');
+
+    expect(await screen.findByText('Vale 2,0 pontos')).toBeInTheDocument();
+    expect(screen.queryByText(/^Rubricas:/)).not.toBeInTheDocument();
+  });
+
+  it('avaliação da etapa em edição publicada: texto do topo é de consulta', async () => {
+    renderAt('/admin/etapas/31/avaliacao');
+
+    expect(await screen.findByText('Configuração somente para consulta')).toBeInTheDocument();
     expect(
-      await screen.findByText('0,8 • Justifica escolhas e reconhece limitações.'),
+      screen.getByText(
+        'Entrega Preliminar vale 10,0 dos 10,0 pontos. Confira os critérios, os pesos e os níveis da rubrica.',
+      ),
     ).toBeInTheDocument();
-    expect(screen.getByText('1 rubrica aguarda revisão')).toBeInTheDocument();
+    expect(screen.queryByText(/Escolha os critérios/)).not.toBeInTheDocument();
   });
 
   it('edição publicada: configuração só para consulta', async () => {

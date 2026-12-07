@@ -6,6 +6,7 @@ import type {
   ProjectChallengeInput,
   ProjectDetailsInput,
   ProjectOptions,
+  ProjectRevision,
 } from '../types';
 
 /** 404 significa "ainda não existe": a tela trata como ausência, não como erro. */
@@ -30,6 +31,12 @@ export function fetchTeamProject(teamId: number): Promise<Project | null> {
 /** GET /api/teams/{team_id}/project/options — projectsGetOptions (RF29, RF50). */
 export async function fetchProjectOptions(teamId: number): Promise<ProjectOptions> {
   const { data } = await http.get<ProjectOptions>(`/api/teams/${teamId}/project/options`);
+  return data;
+}
+
+/** GET /api/projects/{project_id}/revisions — projectsListRevisions (RF30), mais recente primeiro. */
+export async function fetchProjectRevisions(projectId: number): Promise<ProjectRevision[]> {
+  const { data } = await http.get<ProjectRevision[]>(`/api/projects/${projectId}/revisions`);
   return data;
 }
 

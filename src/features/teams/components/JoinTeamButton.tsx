@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { Button, notify } from '@/shared/ui';
+import { useState } from 'react';
+import { Button, Modal, Textarea, notify } from '@/shared/ui';
 import { cn } from '@/shared/lib/cn';
 import { availableTeamsKey, useCreateJoinRequest } from '../hooks/useTeamFormation';
 import { describeTeamError, isTeamStateConflict } from '../lib/team-formation';
@@ -28,17 +29,26 @@ export function JoinTeamButton({
 }: JoinTeamButtonProps) {
   const queryClient = useQueryClient();
   const createRequest = useCreateJoinRequest();
+  const [open, setOpen] = useState(false);
+  const [message, setMessage] = useState('');
 
   function handleRequest() {
-    createRequest.mutate(team.id, {
-      onSuccess: () => notify.success(`Solicitação enviada para ${team.name}.`),
-      onError: (error) => {
-        notify.error(describeTeamError(error, 'Não foi possível enviar a solicitação.'));
-        // Vagas ou prazo mudaram desde a última busca: atualiza a lista.
-        if (isTeamStateConflict(error))
-          void queryClient.invalidateQueries({ queryKey: availableTeamsKey });
+    createRequest.mutate(
+      { teamId: team.id, message },
+      {
+        onSuccess: () => {
+          setOpen(false);
+          setMessage('');
+          notify.success(`Solicitação enviada para ${team.name}.`);
+        },
+        onError: (error) => {
+          notify.error(describeTeamError(error, 'Não foi possível enviar a solicitação.'));
+          // Vagas ou prazo mudaram desde a última busca: atualiza a lista.
+          if (isTeamStateConflict(error))
+            void queryClient.invalidateQueries({ queryKey: availableTeamsKey });
+        },
       },
-    });
+    );
   }
 
   if (pendingRequest) {
@@ -58,15 +68,44 @@ export function JoinTeamButton({
   }
 
   return (
-    <Button
-      size="large"
-      className={cn(styles.action, className)}
-      onClick={handleRequest}
-      loading={createRequest.isPending}
-      disabled={blocked}
-      aria-label={`Solicitar entrada em ${team.name}`}
-    >
-      Solicitar entrada
-    </Button>
+    <>
+      <Button
+        size="large"
+        className={cn(styles.action, className)}
+        onClick={() => setOpen(true)}
+        disabled={blocked}
+        aria-label={`Solicitar entrada em ${team.name}`}
+      >
+        Solicitar entrada
+      </Button>
+      <Modal
+        open={open}
+        onOpenChange={(next) => !createRequest.isPending && setOpen(next)}
+        title={`Solicitar entrada em ${team.name}`}
+        description="A liderança da equipe decide se aceita."
+        footer={
+          <>
+            <Button
+              variant="secondary"
+              onClick={() => setOpen(false)}
+              disabled={createRequest.isPending}
+            >
+              Cancelar
+            </Button>
+            <Button onClick={handleRequest} loading={createRequest.isPending}>
+              Enviar solicitação
+            </Button>
+          </>
+        }
+      >
+        <Textarea
+          label="Recado para a liderança (opcional)"
+          hint="Conte por que quer participar ou o que pode contribuir."
+          value={message}
+          maxLength={300}
+          onChange={(event) => setMessage(event.target.value)}
+        />
+      </Modal>
+    </>
   );
 }

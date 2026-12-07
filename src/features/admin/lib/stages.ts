@@ -9,6 +9,7 @@ import {
   endOfDayIso,
   formatDay,
   formatDayMonth,
+  nextDay,
   previousDay,
   startOfDayIso,
   toDateInput,
@@ -26,6 +27,7 @@ import {
 } from './score';
 
 export const STAGE_NAME_LIMIT = 100;
+export const STAGE_DESCRIPTION_LIMIT = 2000;
 
 export const STAGE_KIND_LABEL: Record<StageKind, string> = {
   FORMATION: 'Formação',
@@ -152,6 +154,7 @@ export const FIELD_KIND_LABEL: Record<DeliverableFieldKind, string> = {
   FILE: 'Arquivo',
   CANVAS: 'Business Model Canvas',
   SWOT: 'Análise SWOT',
+  TEXT: 'Texto',
 };
 
 export const FIELD_LABEL_LIMIT = 150;
@@ -166,40 +169,44 @@ export const emptyFieldDraft = (): FieldDraft => ({
 
 export interface StageFormValues {
   name: string;
+  description: string;
   order: string;
   kind: StageKind;
   startDay: string;
   endDay: string;
   evaluationDay: string;
   maxScore: string;
-  criterionIds: string[];
   fields: FieldDraft[];
 }
 
 export type StageFormField = keyof StageFormValues;
 export type StageFormErrors = Partial<Record<StageFormField, string>>;
 
-export const emptyStageForm = (order: number): StageFormValues => ({
+/** Etapa nova; com a anterior, já começa no dia seguinte ao fim dela (#399). */
+export const emptyStageForm = (
+  order: number,
+  previous?: Pick<Stage, 'ends_at'>,
+): StageFormValues => ({
   name: '',
+  description: '',
   order: String(order),
   kind: 'SUBMISSION',
-  startDay: '',
+  startDay: previous ? nextDay(toDateInput(previous.ends_at)) : '',
   endDay: '',
   evaluationDay: '',
   maxScore: '',
-  criterionIds: [],
   fields: [],
 });
 
-export function stageToForm(stage: Stage, criterionIds: string[]): StageFormValues {
+export function stageToForm(stage: Stage): StageFormValues {
   const points = decimalToNumber(stage.max_score);
   return {
     name: stage.name,
+    description: stage.description,
     order: String(stage.order),
     kind: stage.kind,
     ...stageDays(stage),
     maxScore: points === null ? '' : formatPoints(points),
-    criterionIds,
     fields: stage.submission_fields.map((field) => ({
       id: field.id,
       kind: field.kind,
@@ -319,7 +326,6 @@ export function validateStageForm(
         errors.maxScore = `A soma das etapas passaria de 10,0 (ficaria ${formatPoints(total)}).`;
       }
     }
-    if (values.criterionIds.length === 0) errors.criterionIds = 'Selecione ao menos um critério.';
   }
 
   return { errors, chronology, total };
@@ -332,6 +338,7 @@ export function formToStagePayload(values: StageFormValues): StageCreate {
   return {
     order: Number(values.order),
     name: values.name.trim(),
+    description: values.description.trim(),
     kind: values.kind,
     starts_at: startOfDayIso(values.startDay),
     ends_at: endOfDayIso(values.endDay),

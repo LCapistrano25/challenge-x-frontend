@@ -217,6 +217,8 @@
   flex-direction: column;
   gap: var(--spacing-2);
   min-width: 0;
+  /* Nome da orientação e local podem vir sem espaços. */
+  overflow-wrap: anywhere;
 }
 
 .metrics {
@@ -281,6 +283,10 @@
   flex: 0 0 12.5rem;
   flex-direction: column;
   gap: var(--spacing-1);
+}
+
+.deadlineBadge {
+  align-self: flex-start;
 }
 
 .stageStatus {
@@ -477,4 +483,17 @@
   .timeline {
     padding: 0;
   }
+}
+
+/* Tema imersivo: contorno lilás e brilho neon (tokens em styles/tokens/immersive.css). */
+.card,
+.projectCard {
+  border-color: var(--color-card-border);
+  box-shadow: var(--glow-card-rest);
+  transition: box-shadow 200ms ease;
+}
+
+.card:hover,
+.projectCard:hover {
+  box-shadow: var(--glow-card);
 }

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Outlet, ScrollRestoration } from 'react-router-dom';
 import { ROLE_LABEL, useAuth } from '@/features/auth';
 import { editionLabel, useCurrentEdition } from '@/features/public-panel';
+import { NotificationBell } from '@/features/notifications';
 import { useStudentDashboard } from '@/features/teams';
 import { Avatar, ConfirmDialog, DropdownMenu, IconMenu, notify } from '@/shared/ui';
 import { BrandLogo } from '@/app/config/nav-icons';
@@ -9,6 +10,7 @@ import type { NavItem } from '@/app/config/navigation';
 import { PageHeaderProvider } from './PageHeaderProvider';
 import { usePageHeaderContent } from './page-header-context';
 import { BottomNav } from './BottomNav';
+import { HeaderParticles } from './HeaderParticles';
 import { Sidebar } from './Sidebar';
 
 type AppLayoutProps = {
@@ -33,6 +35,7 @@ function AppHeader({
 
   return (
     <header className="app-header">
+      <HeaderParticles />
       {onOpenMenu && (
         <button
           type="button"
@@ -56,6 +59,7 @@ function AppHeader({
       {content?.actions && <div className="app-header__actions">{content.actions}</div>}
       {user && (
         <div className="app-header__account">
+          <NotificationBell />
           <div className="app-header__profile">
             <span className="app-header__name">{user.name}</span>
             <span className="app-header__meta">
@@ -122,6 +126,7 @@ function BrandHeader({
       </div>
       {user && (
         <div className="app-header__account">
+          <NotificationBell />
           <div className="app-header__profile">
             <span className="app-header__name">{user.name}</span>
             <span className="app-header__meta">{area}</span>

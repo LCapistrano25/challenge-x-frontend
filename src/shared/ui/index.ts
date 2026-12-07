@@ -15,6 +15,7 @@ export { notify } from './feedback';
 export {
   Pagination,
   Badge,
+  StageVideos,
   Stepper,
   Table,
   TableHead,

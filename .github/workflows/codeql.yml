@@ -1,0 +1,32 @@
+name: SAST (CodeQL)
+
+# Análise estática do código TypeScript. O repositório é público: o CodeQL é gratuito.
+# Os alertas aparecem em Security → Code scanning.
+on:
+  pull_request:
+    branches: [main, developer]
+  push:
+    branches: [main, developer]
+  schedule:
+    - cron: '0 7 * * 1' # segunda, 04h em Brasília
+
+permissions:
+  contents: read
+
+jobs:
+  codeql:
+    name: CodeQL
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+          queries: security-extended
+      - uses: github/codeql-action/analyze@v3
+        with:
+          category: '/language:javascript-typescript'

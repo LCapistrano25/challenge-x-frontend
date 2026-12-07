@@ -11,6 +11,7 @@ import {
   formatDateBR,
   getStageView,
   gradedStageIds,
+  isLegacyCanvas,
   stagePosition,
   type CanvasContent,
   type Project,
@@ -25,7 +26,7 @@ import {
   type Team,
 } from '@/features/teams';
 import { usePageHeader } from '@/shared/lib/page-header';
-import { Alert, Button, ButtonLink, EmptyState, Spinner, notify } from '@/shared/ui';
+import { Alert, Button, ButtonLink, EmptyState, Spinner, StageVideos, notify } from '@/shared/ui';
 import { cn } from '@/shared/lib/cn';
 import {
   DeliveryBreadcrumb,
@@ -34,6 +35,7 @@ import {
   ProjectContextColumn,
   StageHeaderCard,
 } from '../components/DeliveryLayout';
+import { CanvasBlockField } from '../components/CanvasBlockField';
 import { FileUploadField } from '../components/FileUploadField';
 import { useDeliveryContext, useStageParam, useSubmitDelivery } from '../hooks/useDelivery';
 import {
@@ -42,6 +44,7 @@ import {
   EMPTY_DELIVERY,
   SWOT_QUADRANT_MAX_ITEMS,
   SWOT_QUADRANTS,
+  TEXT_FIELD_MAX,
   describeDeliveryError,
   emptyCanvas,
   emptySwot,
@@ -196,6 +199,10 @@ function SubmitDeliveryContent({
   const fileFields = item.fields.filter((field) => field.kind === 'FILE');
   const contextLine = describeProjectContext(project, team, dashboard.edition);
   const resubmitting = view.latest != null;
+  // Reenvio de uma entrega de 9 blocos começa em branco: o formato mudou.
+  const changedCanvas = (view.latest?.items ?? []).some(
+    (entry) => entry.type === 'CANVAS' && isLegacyCanvas(entry.content),
+  );
 
   function setFile(fieldId: number, file: File | null) {
     const field = item.fields.find((entry) => entry.id === fieldId);
@@ -208,6 +215,11 @@ function SubmitDeliveryContent({
 
   function setLink(fieldId: number, link: string) {
     setValues((current) => ({ ...current, links: { ...current.links, [fieldId]: link } }));
+    if (errors[fieldId]) setErrors((current) => ({ ...current, [fieldId]: undefined }));
+  }
+
+  function setText(fieldId: number, text: string) {
+    setValues((current) => ({ ...current, texts: { ...current.texts, [fieldId]: text } }));
     if (errors[fieldId]) setErrors((current) => ({ ...current, [fieldId]: undefined }));
   }
 
@@ -316,6 +328,7 @@ function SubmitDeliveryContent({
         item={item}
         context={`Etapa ${position.index} de ${position.total} · ${project.title} · ${team.name}`}
         status={{ label: STAGE_STATUS_LABEL[view.status], tone: STAGE_STATUS_TONE[view.status] }}
+        showDescription={false}
       />
 
       <div className={styles.columns}>
@@ -326,8 +339,9 @@ function SubmitDeliveryContent({
             </h2>
             <div className={styles.notice}>
               <p className={styles.noticeTitle}>O que entregar nesta etapa</p>
-              <p>{item.guidance ?? item.description ?? 'Consulte o edital para as orientações.'}</p>
+              <p>{item.stage.description || 'Consulte o edital para as orientações.'}</p>
             </div>
+            <StageVideos videos={item.stage.videos} />
 
             {blockedInfo ? (
               <>
@@ -369,25 +383,19 @@ function SubmitDeliveryContent({
                           {field.label}
                           {field.required ? '' : ' (opcional)'}
                         </legend>
+                        {changedCanvas && (
+                          <Alert tone="info" title="Canvas novo">
+                            O canvas mudou para 6 blocos. A versão anterior continua no histórico.
+                          </Alert>
+                        )}
                         {CANVAS_BLOCKS.map((block) => (
-                          <div key={block.key} className={styles.field}>
-                            <label
-                              htmlFor={`${formId}-field-${field.id}-${block.key}`}
-                              className={styles.label}
-                            >
-                              {block.label}
-                            </label>
-                            <textarea
-                              id={`${formId}-field-${field.id}-${block.key}`}
-                              className={styles.textarea}
-                              rows={2}
-                              maxLength={CANVAS_SWOT_TEXT_MAX}
-                              value={(values.canvas?.[field.id] ?? emptyCanvas())[block.key]}
-                              onChange={(event) =>
-                                setCanvasBlock(field.id, block.key, event.target.value)
-                              }
-                            />
-                          </div>
+                          <CanvasBlockField
+                            key={block.key}
+                            label={block.label}
+                            hint={block.hint}
+                            value={(values.canvas?.[field.id] ?? emptyCanvas())[block.key]}
+                            onChange={(text) => setCanvasBlock(field.id, block.key, text)}
+                          />
                         ))}
                         {errors[field.id] && (
                           <p role="alert" className={styles.error}>
@@ -453,6 +461,28 @@ function SubmitDeliveryContent({
                           </p>
                         )}
                       </fieldset>
+                    ) : field.kind === 'TEXT' ? (
+                      <div key={field.id} className={styles.field}>
+                        <label htmlFor={`${formId}-field-${field.id}`} className={styles.label}>
+                          {field.label || 'Texto'}
+                          {field.required ? '' : ' (opcional)'}
+                        </label>
+                        <textarea
+                          id={`${formId}-field-${field.id}`}
+                          className={cn(styles.textarea, errors[field.id] && styles.invalid)}
+                          rows={6}
+                          maxLength={TEXT_FIELD_MAX}
+                          value={values.texts?.[field.id] ?? ''}
+                          onChange={(event) => setText(field.id, event.target.value)}
+                          disabled={submit.isPending}
+                          aria-invalid={errors[field.id] ? true : undefined}
+                        />
+                        {errors[field.id] && (
+                          <p role="alert" className={styles.error}>
+                            {errors[field.id]}
+                          </p>
+                        )}
+                      </div>
                     ) : (
                       <div key={field.id} className={styles.field}>
                         <label htmlFor={`${formId}-field-${field.id}`} className={styles.label}>

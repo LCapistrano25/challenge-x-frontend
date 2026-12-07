@@ -83,13 +83,43 @@ describe('FindTeamPage', () => {
     const raizes = await teamCard('Raízes do Futuro');
     expect(raizes.getByText('4 de 6 integrantes · 2 vagas')).toBeInTheDocument();
     expect(raizes.getByText('Marina Rocha')).toBeInTheDocument();
-    expect(raizes.getByText('Liderança · Agronomia · Engenharia de Software')).toBeInTheDocument();
+    expect(raizes.getByText('Liderança · Agronomia')).toBeInTheDocument();
+    expect(raizes.getByText('Cursos na equipe')).toBeInTheDocument();
+    expect(raizes.getByText('Agronomia · Engenharia de Software')).toBeInTheDocument();
+    expect(raizes.getByText('Procurando')).toBeInTheDocument();
+    expect(raizes.getByText('Arquitetura · Sistemas de Informação')).toBeInTheDocument();
     expect(raizes.getByRole('button', { name: /Solicitar entrada/ })).toBeEnabled();
 
     // Solicitação pendente fica indicada.
     const ecolab = await teamCard('EcoLab');
     expect(await ecolab.findByRole('button', { name: /Solicitação enviada/ })).toBeInTheDocument();
     expect(ecolab.getByText(/Aguardando aprovação desde/)).toBeInTheDocument();
+  });
+
+  it('não mostra "Procurando" quando a equipe não procura curso nenhum', async () => {
+    renderPage();
+
+    const cidade = await teamCard('Cidade em Rede');
+    expect(cidade.getByText('Cursos na equipe')).toBeInTheDocument();
+    expect(cidade.queryByText('Procurando')).not.toBeInTheDocument();
+  });
+
+  it('"Ver projeto" abre o resumo; sem desafio, avisa', async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    const raizes = await teamCard('Raízes do Futuro');
+    await user.click(raizes.getByRole('button', { name: 'Ver projeto' }));
+    let dialog = within(await screen.findByRole('dialog'));
+    expect(dialog.getByText('Monitoramento inteligente do consumo de água')).toBeInTheDocument();
+    expect(dialog.getByText('ODS 6 · Água potável e saneamento')).toBeInTheDocument();
+    expect(dialog.getByText('Protótipos e Artefatos')).toBeInTheDocument();
+    await user.click(dialog.getByRole('button', { name: 'Fechar' }));
+
+    const cidade = await teamCard('Cidade em Rede');
+    await user.click(cidade.getByRole('button', { name: 'Ver projeto' }));
+    dialog = within(await screen.findByRole('dialog'));
+    expect(dialog.getByText('A equipe ainda não escolheu um desafio.')).toBeInTheDocument();
   });
 
   it('valida o formulário de criação', async () => {
@@ -99,7 +129,7 @@ describe('FindTeamPage', () => {
     await user.click(await screen.findByRole('button', { name: 'Criar equipe' }));
     expect(await screen.findByText('Informe o nome da equipe.')).toBeInTheDocument();
     expect(
-      screen.getByText('Informe ao menos um e-mail institucional para convidar.'),
+      screen.getByText('Convide ao menos um colega: busque pelo nome ou informe o e-mail.'),
     ).toBeInTheDocument();
 
     await user.type(screen.getByLabelText('Nome da equipe *'), 'AB');
@@ -113,9 +143,25 @@ describe('FindTeamPage', () => {
 
     await user.type(await screen.findByLabelText('Nome da equipe *'), 'Nova Equipe');
     await user.type(
-      screen.getByLabelText('Convites iniciais (e-mails institucionais) *'),
+      screen.getByLabelText('Convites por e-mail institucional'),
       'ana@universidade.edu.br, bia@universidade.edu.br',
     );
+    await user.click(screen.getByRole('button', { name: 'Criar equipe' }));
+
+    expect(await screen.findByText('Página da minha equipe')).toBeInTheDocument();
+  });
+
+  it('cria a equipe com colegas escolhidos pela busca (#399)', async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.type(await screen.findByLabelText('Nome da equipe *'), 'Nova Equipe');
+    await user.type(screen.getByLabelText('Buscar colega pelo nome'), 'Mari');
+    await user.click(await screen.findByRole('button', { name: 'Adicionar Maria Souza' }));
+    await user.click(screen.getByRole('button', { name: 'Adicionar Mariana Lima' }));
+    expect(
+      within(screen.getByRole('list', { name: 'Colegas convidados' })).getByText(/Maria Souza/),
+    ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Criar equipe' }));
 
     expect(await screen.findByText('Página da minha equipe')).toBeInTheDocument();
@@ -127,7 +173,7 @@ describe('FindTeamPage', () => {
 
     await user.type(await screen.findByLabelText('Nome da equipe *'), 'EcoLab');
     await user.type(
-      screen.getByLabelText('Convites iniciais (e-mails institucionais) *'),
+      screen.getByLabelText('Convites por e-mail institucional'),
       'ana@universidade.edu.br, bia@universidade.edu.br',
     );
     await user.click(screen.getByRole('button', { name: 'Criar equipe' }));
@@ -143,6 +189,13 @@ describe('FindTeamPage', () => {
 
     const raizes = await teamCard('Raízes do Futuro');
     await user.click(raizes.getByRole('button', { name: /Solicitar entrada/ }));
+    // A janela aceita um recado opcional para a liderança (#399).
+    const dialog = await screen.findByRole('dialog');
+    await user.type(
+      within(dialog).getByLabelText('Recado para a liderança (opcional)'),
+      'Sou de Direito.',
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Enviar solicitação' }));
     // A solicitação aguarda a liderança; o contrato não prevê cancelar.
     expect(await raizes.findByRole('button', { name: 'Solicitação enviada' })).toBeDisabled();
   });

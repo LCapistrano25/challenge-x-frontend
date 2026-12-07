@@ -3,6 +3,8 @@
  * Decimais chegam como string ("3.00"); a conversão para número fica em lib/score.ts.
  */
 
+import type { StageVideo } from '@/shared/types/api';
+
 /** EditionStatus (área administrativa). */
 export type AdminEditionStatus = 'SETUP' | 'PUBLISHED' | 'CLOSED';
 
@@ -26,7 +28,7 @@ export interface AdminEdition {
 export type StageKind = 'FORMATION' | 'SUBMISSION' | 'FINAL';
 
 /** FieldType dos campos de entrega da etapa. */
-export type DeliverableFieldKind = 'LINK' | 'FILE' | 'CANVAS' | 'SWOT';
+export type DeliverableFieldKind = 'LINK' | 'FILE' | 'CANVAS' | 'SWOT' | 'TEXT';
 
 /** DeliverableField (somente leitura nesta tela; a edição dos campos é outra task). */
 export interface DeliverableField {
@@ -44,6 +46,8 @@ export interface Stage {
   edition_id: number;
   order: number;
   name: string;
+  /** Texto para o aluno: o que a etapa pede (#399). */
+  description: string;
   kind: StageKind;
   starts_at: string;
   ends_at: string;
@@ -53,6 +57,8 @@ export interface Stage {
   max_score: string | null;
   min_evaluations: number;
   submission_fields: DeliverableField[];
+  /** Só muda pelo PUT /videos: POST e PATCH da etapa recusam o campo. */
+  videos: StageVideo[];
   created_at: string;
   updated_at: string;
 }
@@ -71,6 +77,7 @@ export interface DeliverableFieldWrite {
 export interface StageCreate {
   order: number;
   name: string;
+  description: string;
   kind: StageKind;
   starts_at: string;
   ends_at: string;
@@ -343,4 +350,29 @@ export interface DeadlineExtension {
   reason: string;
   granted_by: number;
   granted_at: string;
+}
+
+/** TiebreakCriterion — `tiebreak_order` nulo: o critério não desempata. */
+export interface TiebreakCriterion {
+  id: number;
+  name: string;
+  tiebreak_order: number | null;
+}
+
+/** TiebreakChange — uma mudança da ordem, com os nomes da época. */
+export interface TiebreakChange {
+  changed_by: { user_id: number; name: string };
+  created_at: string;
+  previous: { id: number; name: string }[];
+  current: { id: number; name: string }[];
+}
+
+/** Tiebreak (GET) e TiebreakResult (PUT, com `ranking_recalculated`). */
+export interface Tiebreak {
+  criteria: TiebreakCriterion[];
+  history: TiebreakChange[];
+}
+
+export interface TiebreakResult extends Tiebreak {
+  ranking_recalculated: boolean;
 }

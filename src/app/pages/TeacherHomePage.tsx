@@ -158,7 +158,7 @@ export function TeacherHomePage() {
       {summary.total === 0 ? (
         <EmptyState
           title="Nenhum projeto nos seus cursos"
-          description="Os projetos aparecem aqui quando as equipes dos cursos vinculados se inscreverem na edição publicada."
+          description="Seus projetos aparecem aqui depois do sorteio, ao fim da formação das equipes."
         />
       ) : visible.length > 0 ? (
         <DeliveriesTable deliveries={visible} total={summary.total} />

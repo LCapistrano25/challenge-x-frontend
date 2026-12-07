@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { http as mswHttp, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { server } from '@/mocks/server';
-import { AuthProvider } from '@/features/auth';
+import { AuthProvider, simulateMicrosoftLogin } from '@/features/auth';
 import { NAV_ITEMS } from '@/app/config/navigation';
 import { routes } from './routes';
 
@@ -59,11 +59,29 @@ describe('rotas e layouts', () => {
     ).toBeInTheDocument();
   });
 
-  it('páginas públicas mantêm a sidebar', async () => {
+  it('páginas públicas usam a navbar institucional para o visitante', async () => {
     renderAt('/acesso-negado');
 
     expect(await screen.findByRole('heading', { name: 'Acesso negado' })).toBeInTheDocument();
-    expect(screen.getByRole('complementary', { name: /Navegação/ })).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Navegação principal' })).toBeInTheDocument();
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+  });
+
+  it('/admin/distribuicao é só da administração: professor vai para o acesso negado', async () => {
+    await simulateMicrosoftLogin('professor@exemplo.com');
+    const router = renderAt('/admin/distribuicao');
+
+    expect(await screen.findByRole('heading', { name: 'Acesso negado' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/acesso-negado');
+  });
+
+  it('"Meu perfil" fica no menu do aluno e abre a tela de perfil', async () => {
+    expect(NAV_ITEMS.STUDENT.map((item) => item.to)).toContain('/academico/perfil');
+    expect(NAV_ITEMS.TEACHER.map((item) => item.to)).not.toContain('/academico/perfil');
+    await simulateMicrosoftLogin('academico@exemplo.com');
+    renderAt('/academico/perfil');
+
+    expect(await screen.findByLabelText('Sobre mim')).toBeInTheDocument();
   });
 
   it('endereço inexistente cai na página 404 dentro do layout público', async () => {
@@ -72,7 +90,7 @@ describe('rotas e layouts', () => {
     expect(
       await screen.findByRole('heading', { name: 'Página não encontrada' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('complementary')).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Navegação principal' })).toBeInTheDocument();
   });
 
   it('não oferece recuperação de senha, que ainda não existe na API', async () => {

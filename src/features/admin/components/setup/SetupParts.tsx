@@ -1,5 +1,5 @@
 import { useId, type FormHTMLAttributes, type ReactNode, type Ref } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useAuth } from '@/features/auth';
 import { cn } from '@/shared/lib/cn';
 import { IconAlert, IconCheckCircle, IconInfo, Select } from '@/shared/ui';
@@ -46,13 +46,10 @@ export function SetupContext({
   crumbs,
   description,
   action,
-  sections,
 }: {
   crumbs: Crumb[];
   description: ReactNode;
   action?: ReactNode;
-  /** Navegação entre as telas irmãs (ex.: Critérios / Rubricas / Pontuações). */
-  sections?: ReactNode;
 }) {
   return (
     <div className={styles.context}>
@@ -73,7 +70,6 @@ export function SetupContext({
           </ol>
         </nav>
         <p className={styles.description}>{description}</p>
-        {sections}
       </div>
       {action}
     </div>
@@ -182,28 +178,5 @@ export function Indicator({
       <strong className={styles.indicatorValue}>{value}</strong>
       {caption && <span className={styles.indicatorCaption}>{caption}</span>}
     </div>
-  );
-}
-
-const SECTIONS = [
-  { to: '/admin/criterios-rubricas', label: 'Critérios', end: true },
-  { to: '/admin/criterios-rubricas/rubricas', label: 'Rubricas' },
-  { to: '/admin/criterios-rubricas/pontuacoes', label: 'Pontuações' },
-];
-
-/** "Critérios / Rubricas / Pontuações": as telas de Avaliações. */
-export function EvaluationSections() {
-  return (
-    <nav aria-label="Seções de avaliações">
-      <ul className={styles.sections}>
-        {SECTIONS.map((section) => (
-          <li key={section.to}>
-            <NavLink to={section.to} end={section.end}>
-              {section.label}
-            </NavLink>
-          </li>
-        ))}
-      </ul>
-    </nav>
   );
 }

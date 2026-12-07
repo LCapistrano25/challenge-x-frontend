@@ -130,7 +130,7 @@ export function CategoriesSection({ edition }: { edition: Edition }) {
                         </Button>
                         <Button
                           size="small"
-                          variant="ghost"
+                          variant="danger"
                           disabled={locked}
                           onClick={() => setRemoving(c)}
                           aria-label={`Excluir ${c.name}`}

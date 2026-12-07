@@ -2,11 +2,12 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/features/auth';
 import { NotificationsCard, useNotifications } from '@/features/notifications';
+import { formatDateBR } from '@/features/projects';
 import {
   HelpResources,
   NEWS,
   NewsList,
-  ProjectHighlights,
+  ProjectCarousel,
   StageTimeline,
   editionLabel,
   useCurrentEdition,
@@ -31,11 +32,12 @@ import {
   type Invitation,
 } from '@/features/teams';
 import { usePageHeader } from '@/app/layouts/page-header-context';
+import { currentStage, isLastDay, nextStage } from '@/shared/lib/stage-timeline';
 import type { StageSchedule } from '@/shared/types/api';
-import { Alert, Button, ButtonLink, EmptyState, Spinner, notify } from '@/shared/ui';
+import { Alert, Badge, Button, ButtonLink, EmptyState, Spinner, notify } from '@/shared/ui';
 import styles from './AcademicHomePage.module.css';
 
-const PROJECTS_ON_HOME = { page_size: 3 } as const;
+const PROJECTS_ON_HOME = { page_size: 8 } as const;
 const NOTIFICATIONS_ON_HOME = { page_size: 3 } as const;
 const STUDENT_FAQ = { to: '/academico/duvidas', label: 'Perguntas frequentes' };
 
@@ -245,14 +247,19 @@ export function AcademicHomePage() {
 function CurrentStageCard({
   timeline,
   delivery,
+  teamEndsAt,
   showProject,
 }: {
   timeline: StageSchedule[];
   delivery: (stageId: number) => DeliverableStatus | null | undefined;
+  /** Prazo da equipe, com a prorrogação (#368). */
+  teamEndsAt: (stageId: number) => string | null | undefined;
   showProject: boolean;
 }) {
-  const current = timeline.find((stage) => stage.phase_status === 'OPEN');
+  const current = currentStage(timeline, teamEndsAt);
   const status = current && showProject ? delivery(current.id) : null;
+  const deadline = (stage: StageSchedule) => teamEndsAt(stage.id) ?? stage.ends_at;
+  const next = nextStage(timeline, teamEndsAt);
 
   return (
     <section className={styles.card} aria-label="Etapa atual">
@@ -264,8 +271,14 @@ function CurrentStageCard({
           </h2>
           {current && (
             <p className={styles.muted}>
-              até {formatDeadline(current.ends_at)}
-              {status && ` · ${DELIVERY_TEXT[status]}`}
+              até {formatDeadline(deadline(current))}
+              {status && ` · ${DELIVERY_TEXT[status]}`}{' '}
+              {isLastDay(deadline(current)) && <Badge tone="warning">Último dia</Badge>}
+            </p>
+          )}
+          {next && (
+            <p className={styles.muted}>
+              Próximo prazo: {next.name} até {formatDateBR(deadline(next))}
             </p>
           )}
         </div>
@@ -318,6 +331,16 @@ function TeamHomeSections({
   const team = dashboard.data?.team ?? null;
   // Equipe inativa não tem formação a completar nem pendências a resolver.
   const inactive = team !== null && team.status !== 'ACTIVE';
+  const projectsHead = (
+    <div className={styles.sectionHead}>
+      <h2 id="projects-title" className={styles.sectionTitle}>
+        Projetos da edição
+      </h2>
+      <Link to="/projetos" className={styles.all}>
+        Ver todos os projetos <span aria-hidden="true">→</span>
+      </Link>
+    </div>
+  );
   return (
     <>
       <SectionState query={dashboard} label="sua equipe">
@@ -340,39 +363,41 @@ function TeamHomeSections({
           delivery={(stageId) =>
             dashboard.data?.stages.find((item) => item.stage.id === stageId)?.deliverable_status
           }
+          teamEndsAt={(stageId) =>
+            dashboard.data?.stages.find((item) => item.stage.id === stageId)?.team_ends_at
+          }
           showProject={team !== null && !inactive}
         />
       )}
 
       <div className={styles.teamRow}>
+        <SectionState query={notifications} label="as notificações">
+          <NotificationsCard notifications={notifications.data?.results ?? []} />
+        </SectionState>
         {team && (
           <TeamMembersCard
             members={team.members}
             summary={!inactive && dashboard.data ? teamSummary(dashboard.data) : undefined}
           />
         )}
-        <SectionState query={notifications} label="as notificações">
-          <NotificationsCard notifications={notifications.data?.results ?? []} />
-        </SectionState>
       </div>
 
       <section className={styles.projects} aria-labelledby="projects-title">
-        <div className={styles.sectionHead}>
-          <h2 id="projects-title" className={styles.sectionTitle}>
-            Projetos da edição
-          </h2>
-          <Link to="/projetos" className={styles.all}>
-            Ver todos os projetos <span aria-hidden="true">→</span>
-          </Link>
-        </div>
         <SectionState query={projects} label="os projetos">
           {projects.data && projects.data.results.length > 0 ? (
-            <ProjectHighlights projects={projects.data.results.slice(0, 3)} />
-          ) : (
-            <EmptyState
-              title="Nenhum projeto publicado ainda"
-              description="Os projetos aparecem aqui assim que as equipes os cadastrarem."
+            <ProjectCarousel
+              projects={projects.data.results}
+              total={projects.data.count}
+              header={projectsHead}
             />
+          ) : (
+            <>
+              {projectsHead}
+              <EmptyState
+                title="Nenhum projeto publicado ainda"
+                description="Os projetos aparecem aqui assim que as equipes os cadastrarem."
+              />
+            </>
           )}
         </SectionState>
       </section>

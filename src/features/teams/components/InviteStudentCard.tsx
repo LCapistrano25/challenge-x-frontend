@@ -1,8 +1,8 @@
 import { useId, useState, type FormEvent } from 'react';
-import { Button, Input, notify } from '@/shared/ui';
+import { Button, Input, Textarea, notify } from '@/shared/ui';
 import { cn } from '@/shared/lib/cn';
 import { useCreateInvitation } from '../hooks/useMyTeam';
-import { describeInviteError, validateInviteEmail } from '../lib/my-team';
+import { describeInviteError, validateInviteEmail, withMessage } from '../lib/my-team';
 import { InviteByName } from './InviteByName';
 import styles from './MyTeam.module.css';
 
@@ -28,6 +28,7 @@ export function InviteStudentCard({
   disabledReason,
 }: InviteStudentCardProps) {
   const [email, setEmail] = useState('');
+  const [message, setMessage] = useState('');
   const [error, setError] = useState<string | null>(null);
   const invite = useCreateInvitation(teamId);
   const emailId = useId();
@@ -41,7 +42,7 @@ export function InviteStudentCard({
 
     const value = email.trim();
     invite.mutate(
-      { email: value },
+      { email: value, ...withMessage(message) },
       {
         onSuccess: () => {
           notify.success(`Convite enviado para ${value}.`);
@@ -67,7 +68,18 @@ export function InviteStudentCard({
         Convidar estudante
       </h2>
 
-      {!disabled && <InviteByName teamId={teamId} />}
+      {!disabled && (
+        <Textarea
+          label="Recado para o convidado (opcional)"
+          hint="Vai junto dos convites que você enviar por aqui."
+          value={message}
+          maxLength={300}
+          rows={2}
+          onChange={(event) => setMessage(event.target.value)}
+        />
+      )}
+
+      {!disabled && <InviteByName teamId={teamId} message={message} />}
 
       <form className={styles.form} onSubmit={handleSubmit} noValidate>
         <div className={styles.field}>
