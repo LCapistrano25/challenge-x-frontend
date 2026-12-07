@@ -21,7 +21,6 @@ const PSI: CourseSummary = { id: 4, name: 'Psicologia' };
 const AGRO: CourseSummary = { id: 2, name: 'Agronomia' };
 
 const CAT_PROTO = { id: 2, name: 'Protótipos e Artefatos' };
-const CAT_PESQ = { id: 1, name: 'Pesquisa Aplicada' };
 const CAT_SOCIAL = { id: 5, name: 'Impacto Social' };
 
 const ED_2025_2: EditionSummary = {
@@ -69,6 +68,8 @@ const project = (edition: EditionSummary, seed: Seed): PublicProject => ({
   members: seed.members.map((name) => ({ name })),
 });
 
+// Cada edição premia 3 colocados por categoria (RF35/RF46): aqui, duas categorias
+// (Protótipos e Artefatos, Impacto Social) com 1º/2º/3º cada.
 const EDITIONS_SEEDS: { edition: EditionSummary; closed_at: string; seeds: Seed[] }[] = [
   {
     edition: ED_2025_2,
@@ -84,6 +85,22 @@ const EDITIONS_SEEDS: { edition: EditionSummary; closed_at: string; seeds: Seed[
       },
       {
         id: 601,
+        title: 'AgroSensor',
+        sdg: [2, 'Fome Zero e Agricultura Sustentável'],
+        course: AGRO,
+        category: CAT_PROTO,
+        members: ['Bruno Lima', 'Sofia Reis', 'Igor Alves'],
+      },
+      {
+        id: 602,
+        title: 'Mobilidade Verde',
+        sdg: [11, 'Cidades e Comunidades Sustentáveis'],
+        course: SI,
+        category: CAT_PROTO,
+        members: ['Nina Souza', 'Caio Rocha', 'Léo Prado'],
+      },
+      {
+        id: 603,
         title: 'Saúde em Rede',
         sdg: [3, 'Saúde e Bem-estar'],
         course: PSI,
@@ -91,20 +108,20 @@ const EDITIONS_SEEDS: { edition: EditionSummary; closed_at: string; seeds: Seed[
         members: ['Helena Prado', 'Tiago Melo', 'Laura Castro'],
       },
       {
-        id: 602,
-        title: 'AgroSensor',
-        sdg: [2, 'Fome Zero e Agricultura Sustentável'],
-        course: AGRO,
-        category: CAT_PESQ,
-        members: ['Bruno Lima', 'Sofia Reis', 'Igor Alves'],
-      },
-      {
-        id: 603,
+        id: 604,
         title: 'Biblioteca Viva',
         sdg: [4, 'Educação de Qualidade'],
         course: SI,
         category: CAT_SOCIAL,
         members: ['Ana Costa', 'Diego Melo', 'Vera Pires'],
+      },
+      {
+        id: 605,
+        title: 'Escola Aberta',
+        sdg: [4, 'Educação de Qualidade'],
+        course: PSI,
+        category: CAT_SOCIAL,
+        members: ['Rafaela Nunes', 'Bento Dias', 'Clara Melo'],
       },
     ],
   },
@@ -113,7 +130,7 @@ const EDITIONS_SEEDS: { edition: EditionSummary; closed_at: string; seeds: Seed[
     closed_at: '2025-07-15T18:00:00Z',
     seeds: [
       {
-        id: 604,
+        id: 606,
         title: 'Mobilidade Acessível',
         sdg: [10, 'Redução das Desigualdades'],
         course: ES,
@@ -121,15 +138,23 @@ const EDITIONS_SEEDS: { edition: EditionSummary; closed_at: string; seeds: Seed[
         members: ['Lucas Matos', 'Bia Santos', 'Caio Rocha', 'Lia Nunes'],
       },
       {
-        id: 605,
+        id: 607,
         title: 'Água Inteligente',
         sdg: [6, 'Água Potável e Saneamento'],
         course: AGRO,
-        category: CAT_PESQ,
+        category: CAT_PROTO,
         members: ['Giovana Gomes', 'Matheus Sales', 'Rita Lopes'],
       },
       {
-        id: 606,
+        id: 608,
+        title: 'Rede Solar',
+        sdg: [7, 'Energia Limpa e Acessível'],
+        course: SI,
+        category: CAT_PROTO,
+        members: ['Davi Rocha', 'Yara Melo', 'Teo Lima'],
+      },
+      {
+        id: 609,
         title: 'Mente em Foco',
         sdg: [3, 'Saúde e Bem-estar'],
         course: PSI,
@@ -137,12 +162,20 @@ const EDITIONS_SEEDS: { edition: EditionSummary; closed_at: string; seeds: Seed[
         members: ['Felipe Soares', 'Bruna Alves', 'Noa Dias'],
       },
       {
-        id: 607,
+        id: 610,
         title: 'Transparência Já',
         sdg: [16, 'Paz, Justiça e Instituições Eficazes'],
         course: SI,
-        category: CAT_PESQ,
+        category: CAT_SOCIAL,
         members: ['Marcos Silva', 'Flávia Santos', 'Edu Rocha'],
+      },
+      {
+        id: 611,
+        title: 'Letramento Digital',
+        sdg: [4, 'Educação de Qualidade'],
+        course: PSI,
+        category: CAT_SOCIAL,
+        members: ['Alice Gomes', 'Pedro Nunes', 'Sara Melo'],
       },
     ],
   },
@@ -151,7 +184,7 @@ const EDITIONS_SEEDS: { edition: EditionSummary; closed_at: string; seeds: Seed[
     closed_at: '2025-01-18T18:00:00Z',
     seeds: [
       {
-        id: 608,
+        id: 612,
         title: 'Energia na Escola',
         sdg: [7, 'Energia Limpa e Acessível'],
         course: ES,
@@ -159,7 +192,23 @@ const EDITIONS_SEEDS: { edition: EditionSummary; closed_at: string; seeds: Seed[
         members: ['Lara Dias', 'Igor Melo', 'Caio Souza'],
       },
       {
-        id: 609,
+        id: 613,
+        title: 'Horta Comunitária',
+        sdg: [2, 'Fome Zero e Agricultura Sustentável'],
+        course: AGRO,
+        category: CAT_PROTO,
+        members: ['Vera Lima', 'Noah Pires', 'Beatriz Nunes'],
+      },
+      {
+        id: 614,
+        title: 'Sensor do Rio',
+        sdg: [6, 'Água Potável e Saneamento'],
+        course: SI,
+        category: CAT_PROTO,
+        members: ['Hugo Alves', 'Mia Reis', 'Davi Lopes'],
+      },
+      {
+        id: 615,
         title: 'Reciclagem Conectada',
         sdg: [12, 'Consumo e Produção Responsáveis'],
         course: SI,
@@ -167,20 +216,20 @@ const EDITIONS_SEEDS: { edition: EditionSummary; closed_at: string; seeds: Seed[
         members: ['Paula Reis', 'Hugo Alves', 'Gal Costa'],
       },
       {
-        id: 610,
-        title: 'Horta Comunitária',
-        sdg: [2, 'Fome Zero e Agricultura Sustentável'],
-        course: AGRO,
-        category: CAT_PESQ,
-        members: ['Vera Lima', 'Noah Pires', 'Beatriz Nunes'],
-      },
-      {
-        id: 611,
+        id: 616,
         title: 'Escuta Ativa',
         sdg: [3, 'Saúde e Bem-estar'],
         course: PSI,
         category: CAT_SOCIAL,
         members: ['Ana Maria', 'João Silva', 'José Ferreira'],
+      },
+      {
+        id: 617,
+        title: 'Voz da Comunidade',
+        sdg: [16, 'Paz, Justiça e Instituições Eficazes'],
+        course: PSI,
+        category: CAT_SOCIAL,
+        members: ['Lia Castro', 'Tomás Reis', 'Nara Dias'],
       },
     ],
   },
@@ -204,16 +253,32 @@ export function buildArchiveProjects(editionId?: number): PublicProject[] {
     : ALL_PROJECTS.filter((project) => project.edition.id === editionId);
 }
 
-/** GET /api/public/editions/{id}/winners — pódio 1º/2º/3º da edição. */
+/** GET /api/public/editions/{id}/winners — pódio 1º/2º/3º por categoria da edição. */
 export function buildEditionWinners(editionId: number): Winner[] {
   const projects = buildArchiveProjects(editionId);
   if (projects.length === 0) return [];
-  return projects.slice(0, 3).map((project, index) => ({
-    award: (index + 1) as 1 | 2 | 3,
-    course: project.course,
-    category: project.category ?? CAT_PROTO,
-    project,
-  }));
+  const byCategory = new Map<
+    number,
+    { category: { id: number; name: string }; items: PublicProject[] }
+  >();
+  for (const project of projects) {
+    const category = project.category ?? CAT_PROTO;
+    const group = byCategory.get(category.id) ?? { category, items: [] };
+    group.items.push(project);
+    byCategory.set(category.id, group);
+  }
+  const winners: Winner[] = [];
+  for (const { category, items } of byCategory.values()) {
+    items.slice(0, 3).forEach((project, index) => {
+      winners.push({
+        award: (index + 1) as 1 | 2 | 3,
+        course: project.course,
+        category,
+        project,
+      });
+    });
+  }
+  return winners;
 }
 
 /** Detalhe compartilhado de um projeto do acervo (/projetos/:id). */

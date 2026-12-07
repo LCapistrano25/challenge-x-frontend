@@ -43,8 +43,18 @@ describe('HistoricArchivePage — acervo e galeria de vencedores (RF46)', () => 
     const podium = within(
       await screen.findByRole('region', { name: 'Vencedores de Desafio X 2025/2' }),
     );
-    expect(podium.getByText('Grande Vencedor')).toBeInTheDocument();
-    expect(podium.getByText('EcoRota Universitária')).toBeInTheDocument();
+    expect(await podium.findByText('EcoRota Universitária')).toBeInTheDocument();
+    // Um "Grande Vencedor" (1º lugar) por categoria.
+    expect(podium.getAllByText('Grande Vencedor').length).toBeGreaterThan(0);
+  });
+
+  it('mostra 3 colocados por categoria', async () => {
+    renderPage();
+
+    const edition = await screen.findByRole('region', { name: 'Vencedores de Desafio X 2025/2' });
+    const proto = await within(edition).findByRole('list', { name: 'Protótipos e Artefatos' });
+    expect(within(proto).getAllByRole('heading', { level: 3 })).toHaveLength(3);
+    expect(within(edition).getByRole('list', { name: 'Impacto Social' })).toBeInTheDocument();
   });
 
   it('a edição vigente aparece na barra e, ao selecioná-la, mostra "em breve"', async () => {

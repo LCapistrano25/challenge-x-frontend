@@ -239,18 +239,14 @@ function ComingSoon({ edition }: { edition: EditionSummary }) {
 }
 
 /**
- * Os 3 vencedores de cada edição ficam no pódio. Se a edição premiou por categoria
- * (a mesma colocação se repete), há um pódio por categoria.
+ * Cada edição premia 3 colocados por categoria (RF35/RF46): os vencedores são agrupados
+ * por categoria e cada grupo é um pódio de 1º/2º/3º.
  */
 function podiums(winners: Winner[]) {
-  const awards = winners.map((winner) => winner.award);
-  if (new Set(awards).size === awards.length) {
-    return [{ label: 'Pódio da edição', category: null, places: winners }];
-  }
-  const groups = new Map<number, { label: string; category: string; places: Winner[] }>();
+  const groups = new Map<number, { label: string; places: Winner[] }>();
   for (const winner of winners) {
     const { id, name } = winner.category;
-    const group = groups.get(id) ?? { label: name, category: name, places: [] };
+    const group = groups.get(id) ?? { label: name, places: [] };
     group.places.push(winner);
     groups.set(id, group);
   }
@@ -286,11 +282,11 @@ function WinnersSection({
           description="Os vencedores desta edição ainda não foram divulgados."
         />
       ) : (
-        podiums(winners).map(({ label, category, places }) => {
+        podiums(winners).map(({ label, places }) => {
           const ordered = [...places].sort((a, b) => a.award - b.award);
           return (
             <div key={label} className={styles.podiumGroup}>
-              {category && <p className={styles.categoryTitle}>{category}</p>}
+              <p className={styles.categoryTitle}>{label}</p>
               <ol className={styles.podium} aria-label={label}>
                 {ordered.map((winner) =>
                   winner.award === 1 ? (
