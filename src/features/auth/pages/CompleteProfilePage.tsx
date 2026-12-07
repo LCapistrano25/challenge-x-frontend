@@ -17,6 +17,8 @@ import {
   getProfileErrorMessage,
   isTeacherProfileExistsError,
 } from '../api/profile.api';
+import { LogoutButton } from '../components/LogoutButton';
+import { TermsLabel } from '../components/TermsLabel';
 import {
   toStudentPayload,
   REGISTRATION_MAX_LENGTH,
@@ -31,9 +33,6 @@ import {
 import { ROLE_HOME } from '../roles';
 import { useAuth } from '../useAuth';
 import styles from './CompleteProfilePage.module.css';
-
-const TERMS_PATH = '/termos';
-const PRIVACY_PATH = '/privacidade';
 
 /**
  * Primeiro acesso de aluno e professor depois do login Microsoft. O guard
@@ -86,27 +85,12 @@ export function CompleteProfilePage() {
         ) : (
           <StudentForm courseOptions={courseOptions} courses={coursesQuery.data} />
         ))}
+      <LogoutButton />
     </section>
   );
 }
 
 type FormProps = { courseOptions: { value: string; label: string }[] };
-
-function TermsLabel() {
-  return (
-    <>
-      Aceito os{' '}
-      <a href={TERMS_PATH} target="_blank" rel="noopener noreferrer">
-        Termos de uso
-      </a>{' '}
-      e a{' '}
-      <a href={PRIVACY_PATH} target="_blank" rel="noopener noreferrer">
-        Política de privacidade
-      </a>
-      .
-    </>
-  );
-}
 
 function StudentForm({ courseOptions, courses }: FormProps & { courses: Course[] }) {
   const { completeProfile } = useAuth();

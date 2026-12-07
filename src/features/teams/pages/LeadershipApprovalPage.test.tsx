@@ -125,3 +125,62 @@ describe('LeadershipApprovalPage — professor', () => {
     expect(result.queryByRole('button', { name: /Aprovar|Rejeitar/ })).not.toBeInTheDocument();
   });
 });
+
+describe('LeadershipApprovalPage — coordenador do curso', () => {
+  beforeEach(async () => {
+    await simulateMicrosoftLogin('professor@exemplo.com');
+  });
+
+  const pending = (canDecide: boolean) => ({
+    id: 5,
+    team: { id: 12, name: 'Equipe Aurora', code: 'DXA7K2' },
+    requester: { user_id: '1', name: 'Lucas Matos' },
+    justification: 'Quero assumir.',
+    status: 'PENDING',
+    teacher: null,
+    decision_justification: null,
+    created_at: '2026-10-08T09:10:00Z',
+    decided_at: null,
+    can_decide: canDecide,
+    coordinator_name: 'João Pereira',
+  });
+  const list = (canDecide: () => boolean) =>
+    mswHttp.get('*/api/teacher/leadership-requests', () =>
+      HttpResponse.json({ count: 1, next: null, previous: null, results: [pending(canDecide())] }),
+    );
+  const ONLY = 'Somente João Pereira, coordenador do curso, decide este pedido.';
+
+  it('quem não decide vê o aviso no lugar dos botões', async () => {
+    server.use(list(() => false));
+    renderPage();
+
+    await screen.findByRole('region', { name: 'Detalhe da solicitação' });
+    expect(detail().getByText(ONLY)).toBeInTheDocument();
+    expect(detail().queryByRole('button', { name: /Aprovar|Rejeitar/ })).not.toBeInTheDocument();
+  });
+
+  it('na recusa not_course_coordinator recarrega a lista', async () => {
+    let canDecide = true;
+    server.use(
+      list(() => canDecide),
+      mswHttp.post('*/api/leadership-requests/5/decide', () => {
+        canDecide = false;
+        return HttpResponse.json(
+          { error: { code: 'not_course_coordinator', message: 'x', details: null } },
+          { status: 403 },
+        );
+      }),
+    );
+    renderPage();
+
+    await screen.findByRole('region', { name: 'Detalhe da solicitação' });
+    await userEvent.click(detail().getByRole('button', { name: 'Aprovar liderança' }));
+    const dialog = within(screen.getByRole('dialog'));
+    await userEvent.type(dialog.getByLabelText('Justificativa da decisão'), 'De acordo.');
+    await userEvent.click(dialog.getByRole('button', { name: 'Confirmar aprovação' }));
+
+    expect(await screen.findByText(ONLY)).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(detail().queryByRole('button', { name: 'Aprovar liderança' })).not.toBeInTheDocument();
+  });
+});

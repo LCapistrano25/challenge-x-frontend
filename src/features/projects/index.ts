@@ -1,12 +1,14 @@
 export { ProjectDetailPage } from './pages/ProjectDetailPage';
 export { ProjectRegistrationPage } from './pages/ProjectRegistrationPage';
 export { TeamProjectPage } from './pages/TeamProjectPage';
+export { ProjectHistory } from './components/ProjectHistory';
 export { ProjectSummaryCard } from './components/ProjectSummaryCard';
 export { StageStatusTag } from './components/StageStatusTag';
 export { TeamResponsibleCard } from './components/TeamResponsibleCard';
 export { StructuredContent } from './components/StructuredContent';
 export { useTeamProject, teamProjectKey } from './hooks/useProjectRegistration';
 export { useProjectDeliverables, projectDeliverablesKey } from './hooks/useProjectDeliverables';
+export { CANVAS_BLOCKS, isLegacyCanvas } from './lib/canvas';
 export {
   STAGE_STATUS_LABEL,
   STAGE_STATUS_TONE,
@@ -33,6 +35,7 @@ export {
 } from './lib/team-project';
 export type {
   CanvasContent,
+  LegacyCanvasContent,
   CategoryRef,
   DeliverableField,
   DeliverableFieldType,
@@ -53,6 +56,8 @@ export type {
   ProjectDetailsInput,
   ProjectDraft,
   ProjectOptions,
+  ProjectRevision,
   ProjectStatus,
+  ProjectTextField,
   ProjectWrite,
 } from './types';

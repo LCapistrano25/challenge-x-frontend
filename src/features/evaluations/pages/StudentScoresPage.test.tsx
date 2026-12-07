@@ -63,6 +63,36 @@ describe('StudentScoresPage', () => {
     expect(research.getByText(/Ampliem a amostra/)).toBeInTheDocument();
   });
 
+  it('mostra o parecer final da banca, sem o nome do avaliador', async () => {
+    server.use(
+      mswHttp.get('*/api/projects/:projectId/final-feedback', () =>
+        HttpResponse.json([
+          {
+            comment: 'Projeto consistente.',
+            finalized_at: '2026-10-22T16:00:00Z',
+            reviewer_name: null,
+          },
+        ]),
+      ),
+    );
+    await signIn('integrante.projeto@exemplo.com');
+    renderPage();
+
+    const section = await screen.findByRole('region', { name: 'Parecer final da banca' });
+    expect(within(section).getByText('Projeto consistente.')).toBeInTheDocument();
+  });
+
+  it('não mostra o parecer final quando a lista vem vazia', async () => {
+    server.use(
+      mswHttp.get('*/api/projects/:projectId/final-feedback', () => HttpResponse.json([])),
+    );
+    await signIn('integrante.projeto@exemplo.com');
+    renderPage();
+
+    await screen.findByRole('heading', { name: 'Pesquisa e diagnóstico' });
+    expect(screen.queryByText('Parecer final da banca')).not.toBeInTheDocument();
+  });
+
   it('numera as etapas pela posição, igual à tela de entrega', async () => {
     // Na API a formação de equipes ocupa a ordem 1: a primeira etapa com nota vem com order 2.
     server.use(

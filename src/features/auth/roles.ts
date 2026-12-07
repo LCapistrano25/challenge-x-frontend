@@ -27,7 +27,16 @@ export function needsProfile(user: User): boolean {
   return ROLES_WITH_PROFILE.includes(user.role) && user.profileComplete === false;
 }
 
-/** Destino correto logo após autenticar: primeiro acesso pendente ou a home do perfil. */
+/** Tela de aceite dos Termos para quem já fez o primeiro acesso. */
+export const TERMS_ACCEPT_PATH = '/aceite';
+
+/** Só `true` explícito bloqueia; avaliador externo e admin ficam fora do aceite. */
+export function needsTerms(user: User): boolean {
+  return ROLES_WITH_PROFILE.includes(user.role) && user.termsPending === true;
+}
+
+/** Destino logo após autenticar: primeiro acesso, aceite pendente ou a home do perfil. */
 export function homePathFor(user: User): string {
-  return needsProfile(user) ? PROFILE_PATH : ROLE_HOME[user.role];
+  if (needsProfile(user)) return PROFILE_PATH;
+  return needsTerms(user) ? TERMS_ACCEPT_PATH : ROLE_HOME[user.role];
 }

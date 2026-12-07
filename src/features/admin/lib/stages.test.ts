@@ -33,6 +33,7 @@ function stage(
     max_score: maxScore,
     min_evaluations: 1,
     submission_fields: [],
+    videos: [],
     created_at: '',
     updated_at: '',
   };

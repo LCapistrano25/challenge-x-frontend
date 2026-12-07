@@ -20,7 +20,7 @@ export type TeacherFormValues = {
 
 export type FormErrors<T> = Partial<Record<keyof T, string>>;
 
-const TERMS_ERROR = 'Você precisa aceitar os termos para continuar.';
+export const TERMS_ERROR = 'Você precisa aceitar os termos para continuar.';
 
 export function validateStudent(values: StudentFormValues): FormErrors<StudentFormValues> {
   const errors: FormErrors<StudentFormValues> = {};

@@ -66,3 +66,19 @@
   color: var(--color-danger-text);
   font-size: var(--font-size-caption);
 }
+
+/* No celular as colunas de número encolhem: a rubrica do regulamento é longa. */
+@media (max-width: 30rem) {
+  .table th,
+  .table td {
+    padding: 12px 8px;
+  }
+
+  .table .max {
+    width: 4.5rem;
+  }
+
+  .table .score {
+    width: 5.5rem;
+  }
+}

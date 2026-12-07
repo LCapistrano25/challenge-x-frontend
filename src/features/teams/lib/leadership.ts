@@ -49,6 +49,8 @@ export function describeLeadershipDecisionError(error: unknown) {
   const apiError = getApiError(error);
   if (apiError?.code === 'leadership_request_not_pending')
     return 'Esta solicitação já foi decidida.';
+  if (apiError?.code === 'not_course_coordinator')
+    return 'Somente o coordenador do curso decide este pedido.';
   if (apiError?.code === 'team_has_leader') return 'A equipe já possui um líder ativo.';
   if (apiError?.status === 403) return 'Você não tem vínculo ativo com o curso desta equipe.';
   if (apiError?.status === 404) return 'A solicitação não foi encontrada.';

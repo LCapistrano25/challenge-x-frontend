@@ -35,6 +35,8 @@ export function buildTeacherLeadershipRequests(): LeadershipRequest[] {
       decision_justification: null,
       created_at: '2026-10-08T09:10:00Z',
       decided_at: null,
+      can_decide: true,
+      coordinator_name: null,
     },
     {
       id: 10,
@@ -47,6 +49,8 @@ export function buildTeacherLeadershipRequests(): LeadershipRequest[] {
       decision_justification: null,
       created_at: '2026-10-07T17:45:00Z',
       decided_at: null,
+      can_decide: true,
+      coordinator_name: null,
     },
     {
       id: 11,
@@ -59,6 +63,8 @@ export function buildTeacherLeadershipRequests(): LeadershipRequest[] {
       decision_justification: null,
       created_at: '2026-10-07T11:30:00Z',
       decided_at: null,
+      can_decide: false,
+      coordinator_name: 'João Pereira',
     },
   ];
 }

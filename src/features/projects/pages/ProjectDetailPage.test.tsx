@@ -1,7 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from '@/features/auth';
+import { buildPublicProjectDetail } from '@/mocks/fixtures/academic-home';
+import { server } from '@/mocks/server';
 import { ProjectDetailPage } from './ProjectDetailPage';
 
 function renderPage(path = '/projetos/40') {
@@ -53,6 +56,36 @@ describe('ProjectDetailPage — tela compartilhada', () => {
       'href',
       '/projetos',
     );
+  });
+
+  it('mostra os detalhes do projeto, sem o e-mail da orientação', async () => {
+    renderPage();
+
+    const details = within(await screen.findByRole('region', { name: 'Detalhes do projeto' }));
+    expect(details.getByText('Problema identificado')).toBeInTheDocument();
+    expect(details.getByText('Docente orientadora')).toBeInTheDocument();
+    expect(details.getByText('Prof.ª Juliana Ribeiro')).toBeInTheDocument();
+    // O objetivo já aparece em "Sobre o projeto".
+    expect(details.queryByText('Objetivo geral')).not.toBeInTheDocument();
+    expect(screen.queryByText('E-mail da orientadora')).not.toBeInTheDocument();
+    expect(screen.queryByText('Orientação')).not.toBeInTheDocument();
+  });
+
+  it('não mostra a seção de detalhes em projeto sem os campos', async () => {
+    const empty = {
+      ...buildPublicProjectDetail(40),
+      problem: '',
+      methodology: '',
+      target_audience: '',
+      location: '',
+      advisor_name: '',
+      reference_url: '',
+    };
+    server.use(http.get('*/api/public/projects/40', () => HttpResponse.json(empty)));
+    renderPage();
+
+    expect(await screen.findByRole('region', { name: 'Sobre o projeto' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Detalhes do projeto' })).not.toBeInTheDocument();
   });
 
   it('volta para a avaliação quando vem do professor (?from=)', async () => {

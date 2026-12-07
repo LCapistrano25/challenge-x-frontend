@@ -201,6 +201,7 @@ function EvaluationForm({ data, onSent }: { data: FinalEvaluationForm; onSent: (
   const questions = [...data.form.questions].sort(byOrder);
   const [answers, setAnswers] = useState<FinalAnswers>(() => answersFrom(data.evaluation));
   const [comment, setComment] = useState(data.evaluation?.comment ?? '');
+  const [commentError, setCommentError] = useState<string>();
   const [errors, setErrors] = useState<Record<number, string>>({});
   const [step, setStep] = useState<1 | 2>(1);
   const [confirmed, setConfirmed] = useState(false);
@@ -226,7 +227,10 @@ function EvaluationForm({ data, onSent }: { data: FinalEvaluationForm; onSent: (
     event.preventDefault();
     const found = validateAnswers(questions, answers, true);
     setErrors(found);
+    // Sem parecer a API recusa a finalização (400 em `comment`).
+    setCommentError(comment.trim() ? undefined : 'Escreva o parecer final.');
     if (Object.keys(found).length > 0) return focusFirst(found);
+    if (!comment.trim()) return document.getElementById('final-comment')?.focus();
     save.reset();
     setConfirmed(false);
     setStep(2);
@@ -364,9 +368,14 @@ function EvaluationForm({ data, onSent }: { data: FinalEvaluationForm; onSent: (
               Feedback geral à equipe
             </h3>
             <Textarea
-              label="Parecer final (opcional)"
+              id="final-comment"
+              label="Parecer final *"
               value={comment}
-              onChange={(event) => setComment(event.target.value)}
+              error={commentError}
+              onChange={(event) => {
+                setComment(event.target.value);
+                setCommentError(undefined);
+              }}
             />
           </section>
 

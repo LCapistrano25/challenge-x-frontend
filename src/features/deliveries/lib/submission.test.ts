@@ -89,6 +89,32 @@ describe('submission — corpo multipart', () => {
     expect(body.get('notes')).toBe('Inclui o link do protótipo.');
   });
 
+  it('o canvas exige os 6 blocos, com o limite de texto', () => {
+    const field: DeliverableField = {
+      id: 3,
+      kind: 'CANVAS',
+      label: 'Business Model Canvas',
+      required: true,
+      formats: null,
+      max_size_mb: null,
+    };
+    const run = (canvas = emptyCanvas()) =>
+      validateDelivery([field], { files: {}, links: {}, canvas: { 3: canvas }, notes: '' })[3];
+
+    expect(run()).toBe('Preencha todos os 6 blocos do Business Model Canvas.');
+    expect(Object.keys(emptyCanvas())).toEqual([
+      'value_propositions',
+      'target_audience',
+      'channels_relationships',
+      'key_activities_resources',
+      'key_partnerships',
+      'costs_sustainability',
+    ]);
+    expect(run({ ...emptyCanvas(), value_propositions: 'Algo' })).toBe(
+      'Preencha o bloco "Público-alvo" do Canvas.',
+    );
+  });
+
   it('valida campos CANVAS e SWOT obrigatorios e monta corpo JSON sem arquivos', () => {
     const canvasField: DeliverableField = {
       id: 3,

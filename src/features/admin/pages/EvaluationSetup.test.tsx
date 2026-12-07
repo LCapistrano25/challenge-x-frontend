@@ -229,6 +229,21 @@ describe('Configuração da avaliação (administração)', () => {
     expect(screen.queryByLabelText('Etapa')).not.toBeInTheDocument();
   });
 
+  it('catálogo: o desempate fica logo abaixo e salva pela API', async () => {
+    const user = userEvent.setup({ delay: null });
+    renderAt('/admin/criterios-rubricas');
+
+    expect(await screen.findByText('Nenhum critério de desempate.')).toBeInTheDocument();
+    await user.selectOptions(
+      screen.getByLabelText('Adicionar critério'),
+      'Clareza da apresentação',
+    );
+    await user.click(screen.getByRole('button', { name: 'Adicionar' }));
+    await user.click(screen.getByRole('button', { name: 'Salvar desempate' }));
+
+    expect(await screen.findByText(/sem desempate → Clareza da apresentação/)).toBeInTheDocument();
+  });
+
   it('avaliação da etapa: pesos, conta da nota e rubrica inteira de uma vez', async () => {
     const user = userEvent.setup({ delay: null });
     let body: { items?: unknown[] } = {};
@@ -256,19 +271,15 @@ describe('Configuração da avaliação (administração)', () => {
     await waitFor(() => expect(body.items).toHaveLength(3));
     expect(body.items?.[0]).toEqual({ criterion_id: 704, max_score: '10.00' });
 
-    // Abre sozinha a primeira rubrica incompleta, com os 4 níveis juntos.
+    // Abre sozinha a primeira rubrica incompleta, com os 4 níveis juntos: nome e faixa do Quadro 1.
     const form = within(screen.getByRole('form', { name: 'Rubrica de Domínio da proposta' }));
-    const points = form.getByLabelText('Pontuação de referência (Excelente)');
-    await user.type(points, '0,9');
+    expect(form.getByRole('group', { name: 'Insatisfatório (0 a 2,5)' })).toBeInTheDocument();
+    expect(form.getByRole('group', { name: 'Excelente (7,5 a 10)' })).toBeInTheDocument();
+    expect(form.queryByLabelText(/Pontuação/)).not.toBeInTheDocument();
     await user.type(
       form.getByLabelText('Descritor (Excelente)'),
       'Justifica escolhas e reconhece limitações.',
     );
-    await user.click(form.getByRole('button', { name: 'Salvar rubrica do critério' }));
-    expect(await form.findByText('Use um valor de 0,0 a 0,8.')).toBeInTheDocument();
-
-    await user.clear(points);
-    await user.type(points, '0,8');
     await user.click(form.getByRole('button', { name: 'Salvar rubrica do critério' }));
     expect(await screen.findByText('Rubricas: 3 de 3 completas')).toBeInTheDocument();
   });

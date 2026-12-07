@@ -1,10 +1,12 @@
 import type { SelectOption } from '@/shared/ui';
-import { getApiError } from '@/shared/lib/api-error';
+import { getApiError, getFieldErrors } from '@/shared/lib/api-error';
 import type {
   EligibleChallenge,
   Project,
   ProjectCategory,
   ProjectDraft,
+  ProjectOptions,
+  ProjectTextField,
   ProjectWrite,
 } from '../types';
 
@@ -14,6 +16,8 @@ export const PROJECT_TITLE_MAX = 200;
 export const PROJECT_SUMMARY_MAX = 1000;
 export const PROJECT_TEXT_MAX = 1000;
 export const PROJECT_URL_MAX = 1000;
+export const PROJECT_SHORT_MAX = 200;
+export const PROJECT_ADVISOR_MAX = 150;
 
 /* --- Formulário --- */
 
@@ -30,7 +34,7 @@ export interface ProjectFormValues {
   advisorName: string;
   advisorEmail: string;
   referenceUrl: string;
-  /** Declaração de aceite (obrigatória só para cadastrar). */
+  /** Declaração de aceite (pedida enquanto o projeto não tiver o registro). */
   accepted: boolean;
 }
 
@@ -86,6 +90,12 @@ function validateFormat(values: ProjectFormValues): ProjectFormErrors {
     if (values[field].trim().length > PROJECT_TEXT_MAX)
       errors[field] = 'O texto deve ter até 1.000 caracteres.';
   }
+  for (const field of ['targetAudience', 'location'] as const) {
+    if (values[field].trim().length > PROJECT_SHORT_MAX)
+      errors[field] = `O texto deve ter até ${PROJECT_SHORT_MAX} caracteres.`;
+  }
+  if (values.advisorName.trim().length > PROJECT_ADVISOR_MAX)
+    errors.advisorName = `O nome deve ter até ${PROJECT_ADVISOR_MAX} caracteres.`;
   if (email && !EMAIL.test(email)) errors.advisorEmail = 'Informe um e-mail válido.';
   if (url && (!isValidUrl(url) || url.length > PROJECT_URL_MAX))
     errors.referenceUrl = 'Informe um link válido, começando com http:// ou https://.';
@@ -93,13 +103,22 @@ function validateFormat(values: ProjectFormValues): ProjectFormErrors {
   return errors;
 }
 
-/** Validação de "Cadastrar projeto": obrigatórios, formatos e declaração de aceite. */
-export function validateProjectForm(values: ProjectFormValues): ProjectFormErrors {
+/** Desafio e categoria: depois da formação ficam travados e não são exigidos. */
+const SELECTION: ProjectFormField[] = ['challengeId', 'categoryId'];
+
+/** Validação do envio: obrigatórios, formatos e a declaração, se ainda não registrada. */
+export function validateProjectForm(
+  values: ProjectFormValues,
+  declarationRegistered = false,
+  textsOnly = false,
+): ProjectFormErrors {
   const errors = validateFormat(values);
   for (const [field, message] of REQUIRED) {
+    if (textsOnly && SELECTION.includes(field)) continue;
     if (!values[field].trim()) errors[field] = message;
   }
-  if (!values.accepted) errors.accepted = 'Confirme a declaração para cadastrar o projeto.';
+  if (!declarationRegistered && !values.accepted)
+    errors.accepted = 'Confirme a declaração para salvar o projeto.';
   return errors;
 }
 
@@ -135,6 +154,14 @@ export function toProjectWrite(values: ProjectFormValues): ProjectWrite {
     title: text(values.title),
     summary: text(values.summary),
     objective: text(values.objective),
+    problem: text(values.problem),
+    methodology: text(values.methodology),
+    target_audience: text(values.targetAudience),
+    location: text(values.location),
+    advisor_name: text(values.advisorName),
+    advisor_email: text(values.advisorEmail),
+    reference_url: text(values.referenceUrl),
+    ...(values.accepted && { accept_declaration: true }),
   };
 }
 
@@ -148,6 +175,13 @@ export function isProjectIncomplete(project: Project | null | undefined): boolea
     project.category === null
   );
 }
+
+/** Só o eixo falta: com a escolha travada, a liderança ainda consegue editar os textos. */
+export const isMissingOnlyCategory = (project: Project) =>
+  project.challenge !== null &&
+  project.title !== '' &&
+  project.summary !== '' &&
+  project.category === null;
 
 /** Dados do projeto cadastrado no formato do rascunho, para preencher a edição. */
 export function projectToDraft(project: Project): ProjectDraft {
@@ -195,6 +229,36 @@ export function fromProjectDraft(
   };
 }
 
+/** Com a escolha travada, o desafio e a categoria salvos aparecem mesmo fora das opções. */
+export function withSavedSelection(options: ProjectOptions, project: Project): ProjectOptions {
+  const { challenge, category } = project;
+  return {
+    challenges:
+      challenge && !options.challenges.some((item) => item.id === challenge.id)
+        ? [...options.challenges, challenge]
+        : options.challenges,
+    categories:
+      category && !options.categories.some((item) => item.id === category.id)
+        ? [...options.categories, { ...category, description: null }]
+        : options.categories,
+  };
+}
+
+/* --- Rótulos do histórico --- */
+
+export const PROJECT_TEXT_LABEL: Record<ProjectTextField, string> = {
+  title: 'Título do projeto',
+  summary: 'Resumo da proposta',
+  objective: 'Objetivo geral',
+  problem: 'Problema identificado',
+  methodology: 'Metodologia e plano de desenvolvimento',
+  target_audience: 'Público beneficiado',
+  location: 'Local de aplicação',
+  advisor_name: 'Docente orientadora',
+  advisor_email: 'E-mail da orientadora',
+  reference_url: 'Link de referência',
+};
+
 /* --- Opções dos selects --- */
 
 /** "Eixo temático" = categorias ativas da edição. */
@@ -221,7 +285,7 @@ export function toSdgOptions(challenges: EligibleChallenge[]): SelectOption[] {
       (a, b) => a.sdg.number - b.sdg.number || a.description.localeCompare(b.description, 'pt-BR'),
     )
     .map((challenge) => {
-      const sdg = `ODS ${challenge.sdg.number} · ${challenge.sdg.title}`;
+      const sdg = `ODS ${challenge.sdg.number} · ${challenge.sdg.title} (${challenge.course.name})`;
       const shared = (perSdg.get(challenge.sdg.id) ?? 0) > 1;
       const summary = truncateDescription(challenge.description);
       return {
@@ -247,6 +311,8 @@ export function describeTeamComposition(courses: string[], memberCount: number) 
 
 const ERROR_MESSAGE: Record<string, string> = {
   formation_closed: 'O prazo de cadastro do projeto está encerrado.',
+  project_editing_closed: 'O prazo para editar o projeto terminou.',
+  team_disqualified: 'A equipe está desclassificada e não pode alterar o projeto.',
   project_title_taken: 'Já existe um projeto com este título nesta edição.',
   challenge_not_eligible: 'Esta ODS não está disponível para os cursos da equipe.',
   challenge_not_selected: 'Selecione o desafio antes de preencher os dados do projeto.',
@@ -276,5 +342,33 @@ export function projectErrorField(error: unknown): keyof ProjectFormValues | nul
   return (code && FIELD_ERROR[code]) || null;
 }
 
-export const isFormationClosedError = (error: unknown) =>
-  getApiError(error)?.code === 'formation_closed';
+/** Nome do campo na API (`error.details`) -> campo do formulário. */
+const API_FIELD: Record<string, keyof ProjectFormValues> = {
+  title: 'title',
+  summary: 'summary',
+  objective: 'objective',
+  problem: 'problem',
+  methodology: 'methodology',
+  target_audience: 'targetAudience',
+  location: 'location',
+  advisor_name: 'advisorName',
+  advisor_email: 'advisorEmail',
+  reference_url: 'referenceUrl',
+  accept_declaration: 'accepted',
+};
+
+/** Erros de validação da API, para aparecerem abaixo de cada campo. */
+export function projectDetailErrors(error: unknown): ProjectFormErrors {
+  return Object.fromEntries(
+    Object.entries(getFieldErrors(error)).flatMap(([name, message]) =>
+      API_FIELD[name] ? [[API_FIELD[name], message]] : [],
+    ),
+  );
+}
+
+const CLOSING_CODES = ['formation_closed', 'project_editing_closed', 'team_disqualified'] as const;
+export type ProjectClosingCode = (typeof CLOSING_CODES)[number];
+
+/** Recusa da API que muda o que a tela ainda pode salvar. */
+export const projectClosingCode = (error: unknown): ProjectClosingCode | undefined =>
+  CLOSING_CODES.find((code) => code === getApiError(error)?.code);

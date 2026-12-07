@@ -10,6 +10,7 @@ import type {
   DeliverableVersion,
   Project,
   StageDeliverable,
+  ProjectRevision,
 } from '@/features/projects';
 import type { Team, TeamMember } from '@/features/teams';
 import type { CourseSummary, StageSchedule } from '@/shared/types/api';
@@ -93,11 +94,26 @@ export function buildSeededProject(): Project {
     location: 'Campus sede',
     advisor_name: 'Profa. Carla Mendes',
     advisor_email: 'carla.mendes@universidade.edu.br',
-    reference_url: null,
+    reference_url: '',
+    // Cadastrado antes da declaração ser gravada (#418): a edição pede a caixa.
+    declaration_accepted_at: null,
+    details_editable_until: brasilia(45, 23, 59),
     created_at: brasilia(-40, 10, 0),
     updated_at: brasilia(-3, 15, 10),
     updated_by: { user_id: leader.user_id, name: leader.name },
   };
+}
+
+export function buildSeededRevisions(): ProjectRevision[] {
+  const leader = buildProjectTeam().members[0]!.student;
+  return [
+    {
+      id: 1,
+      edited_by: { user_id: leader.user_id, name: leader.name },
+      created_at: brasilia(-3, 15, 10),
+      changes: [{ field: 'title', previous: 'AgroConecta', current: buildSeededProject().title }],
+    },
+  ];
 }
 
 /* --- Etapas com entrega --- */
@@ -109,6 +125,7 @@ const stage = (
   startDays: number,
   endDays: number,
   description = '',
+  videos: StageSchedule['videos'] = [],
 ): StageSchedule => {
   const starts_at = brasilia(startDays, 0, 0);
   const ends_at = brasilia(endDays, 23, 59);
@@ -118,6 +135,7 @@ const stage = (
     order,
     name,
     description,
+    videos,
     kind: 'SUBMISSION',
     starts_at,
     ends_at,
@@ -212,6 +230,12 @@ export function buildDeliverables({ seeded = false } = {}): StageDeliverable[] {
     -1,
     25,
     'Apresente o protótipo navegável e os resultados dos testes com usuários. Inclua o link do protótipo e mantenha o acesso liberado para avaliação.',
+    [
+      {
+        title: 'Como testar o protótipo com usuários',
+        url: 'https://www.youtube.com/watch?v=exemplo',
+      },
+    ],
   );
   const final = stage(
     24,
