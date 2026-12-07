@@ -1,0 +1,480 @@
+/* ======================================================================
+   Pódio do acervo — card do campeão (1º) e cards de 2º/3º lugar.
+   Linguagem premium de premiação: painel escuro do hero + acabamento ouro.
+   ====================================================================== */
+
+/* ----------------------------- Campeão (1º) ---------------------------- */
+.champion {
+  --mx: 50%;
+  --my: 0%;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --display: var(--font-family-display, 'Inter Tight'), sans-serif;
+  --gold: #e9b949;
+  --gold-soft: #f6d27a;
+  --ink-night: #0b1626;
+  --ink-night-2: #000d1f;
+  --on-night: #eaf1fb;
+  --on-night-dim: #9fb2cc;
+
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px;
+  min-height: 260px;
+  overflow: hidden;
+  border-radius: 20px;
+  color: var(--on-night);
+  background:
+    radial-gradient(120% 120% at 78% 18%, rgba(16, 74, 140, 0.55) 0%, rgba(0, 13, 31, 0) 55%),
+    linear-gradient(160deg, var(--ink-night) 0%, var(--ink-night-2) 100%);
+  box-shadow: 0 30px 70px -36px rgba(0, 13, 31, 0.7);
+  isolation: isolate;
+}
+
+/* Fio dourado no topo: marca o 1º lugar. */
+.champion::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--gold) 0%, var(--gold-soft) 45%, transparent 90%);
+  z-index: 3;
+}
+
+/* Grão sutil, igual ao hero: tira o aspecto "liso" de template. */
+.champion::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-size: 26px 26px;
+  mask-image: radial-gradient(80% 70% at 80% 30%, #000 0%, transparent 72%);
+  pointer-events: none;
+}
+
+.championMain {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-3);
+  padding: clamp(24px, 3vw, 40px);
+}
+
+.championEyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.laurel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, var(--gold-soft), var(--gold));
+  color: #3a2b00;
+}
+
+.eyebrowText {
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold-soft);
+}
+
+.odsChip {
+  padding: 4px 11px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--on-night-dim);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-semibold);
+}
+
+.championTitle {
+  margin: 4px 0 0;
+  max-width: 20ch;
+  font-family: var(--display);
+  font-size: clamp(1.75rem, 1.1rem + 2.4vw, 2.75rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.championSummary {
+  margin: 0;
+  max-width: 54ch;
+  color: var(--on-night-dim);
+  font-size: var(--font-size-body);
+  line-height: 1.6;
+}
+
+.championTeam {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: var(--spacing-2);
+}
+
+.avatars {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  margin-left: -8px;
+  border-radius: 50%;
+  border: 2px solid var(--ink-night);
+  background: #1c3254;
+  color: var(--on-night);
+  font-size: 0.6875rem;
+  font-weight: var(--font-weight-bold);
+}
+
+.avatar:first-child {
+  margin-left: 0;
+}
+
+.avatarMore {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--on-night-dim);
+}
+
+.teamText {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.teamLabel {
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--gold-soft);
+}
+
+.teamNames {
+  overflow: hidden;
+  color: var(--on-night-dim);
+  font-size: var(--font-size-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.championMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: var(--spacing-1);
+}
+
+.metaTag {
+  padding: 5px 12px;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--on-night);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-semibold);
+}
+
+.championCta {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: var(--spacing-3);
+  padding: 11px 20px;
+  border-radius: var(--radius-full);
+  background: linear-gradient(145deg, var(--gold-soft), var(--gold));
+  color: #2a1f00;
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-bold);
+  text-decoration: none;
+  transition: transform 220ms var(--ease);
+}
+
+.championCta span {
+  transition: transform 220ms var(--ease);
+}
+
+.champion:hover .championCta span {
+  transform: translateX(4px);
+}
+
+/* O link cobre o card inteiro. */
+.championCta::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+}
+
+.championCta:focus-visible {
+  outline: none;
+}
+
+.champion:has(.championCta:focus-visible) {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+
+/* Painel direito: numeral gigante + troféu. */
+.championAside {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: var(--spacing-5);
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+  background: radial-gradient(90% 70% at 50% 30%, rgba(233, 185, 73, 0.16) 0%, transparent 60%);
+  color: var(--gold-soft);
+}
+
+.asideRank {
+  font-family: var(--display);
+  font-size: clamp(3.5rem, 2rem + 6vw, 6rem);
+  font-weight: 700;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  background: linear-gradient(160deg, var(--gold-soft), var(--gold));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.asideLabel {
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--on-night-dim);
+}
+
+/* ---------------------------- 2º / 3º lugar ---------------------------- */
+.runner {
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --display: var(--font-family-display, 'Inter Tight'), sans-serif;
+  --medal: #b7bcc6;
+  --medal-ink: #3f4752;
+
+  position: relative;
+  display: flex;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 18px;
+  background: var(--color-bg-secondary);
+  box-shadow: 0 16px 36px -30px rgba(0, 26, 56, 0.35);
+  transition:
+    transform 320ms var(--ease),
+    box-shadow 320ms var(--ease),
+    border-color 320ms var(--ease);
+}
+
+.runner[data-rank='2'] {
+  --medal: #9aa3af;
+  --medal-ink: #39414c;
+}
+
+.runner[data-rank='3'] {
+  --medal: #c4834b;
+  --medal-ink: #6e3f1b;
+}
+
+.runner::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: var(--medal);
+}
+
+.runner:hover {
+  transform: translateY(-4px);
+  border-color: color-mix(in srgb, var(--medal) 55%, var(--color-border));
+  box-shadow: 0 26px 50px -30px rgba(0, 26, 56, 0.4);
+}
+
+/* Numeral gigante como elemento gráfico de fundo. */
+.runnerNumeral {
+  position: absolute;
+  top: -0.18em;
+  right: 0.04em;
+  font-family: var(--display);
+  font-size: 9rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  color: color-mix(in srgb, var(--medal) 16%, transparent);
+  pointer-events: none;
+  user-select: none;
+}
+
+.runnerBody {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  padding: var(--spacing-5) var(--spacing-5) var(--spacing-5) calc(var(--spacing-5) + 4px);
+}
+
+.runnerHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.medal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--medal);
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: var(--font-weight-bold);
+  box-shadow: inset 0 -2px 4px rgba(0, 0, 0, 0.18);
+}
+
+.runnerRankLabel {
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-bold);
+  color: var(--medal-ink);
+}
+
+.runnerMeta {
+  margin: var(--spacing-1) 0 0;
+  overflow: hidden;
+  color: color-mix(in srgb, var(--sdg) 82%, #0b1626);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.runnerTitle {
+  display: -webkit-box;
+  margin: 2px 0 0;
+  overflow: hidden;
+  font-family: var(--display);
+  font-size: 1.3125rem;
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+  color: var(--color-text-primary);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.runnerTeam {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: var(--spacing-1);
+}
+
+.runnerTeam .avatar {
+  width: 28px;
+  height: 28px;
+  margin-left: -7px;
+  border-color: var(--color-bg-secondary);
+  background: var(--color-bg-50);
+  color: var(--color-text-secondary);
+  font-size: 0.625rem;
+}
+
+.runnerTeamText {
+  overflow: hidden;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.runnerCta {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: var(--spacing-4);
+  color: var(--color-primary);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+}
+
+.runnerCta::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
+.runnerCta span {
+  transition: transform 220ms var(--ease);
+}
+
+.runner:hover .runnerCta span {
+  transform: translateX(4px);
+}
+
+.runnerCta:focus-visible {
+  outline: none;
+}
+
+.runner:has(.runnerCta:focus-visible) {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* ------------------------------ Responsivo ----------------------------- */
+@media (max-width: 860px) {
+  .champion {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .championAside {
+    flex-direction: row;
+    gap: 10px;
+    border-left: none;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    padding: var(--spacing-4) clamp(24px, 3vw, 40px);
+  }
+  .asideRank {
+    font-size: 3rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .runner,
+  .championCta,
+  .championCta span,
+  .runnerCta span {
+    transition: none;
+  }
+  .runner:hover {
+    transform: none;
+  }
+}

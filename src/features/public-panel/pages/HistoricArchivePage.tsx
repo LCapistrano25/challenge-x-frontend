@@ -1,20 +1,9 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useQueries, type UseQueryResult } from '@tanstack/react-query';
 import { usePageHeader } from '@/shared/lib/page-header';
-import {
-  Alert,
-  Badge,
-  Button,
-  EmptyState,
-  Select,
-  Spinner,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-  TextField,
-} from '@/shared/ui';
+import { Alert, Badge, Button, EmptyState, Select, Spinner, TextField } from '@/shared/ui';
 import { ProjectCard } from '../components/ProjectCard';
+import { ChampionCard, RunnerUpCard } from '../components/PodiumShowcase';
 import { fetchEditionWinners } from '../api/public.api';
 import { editionLabel } from '../lib/edition';
 import {
@@ -35,20 +24,24 @@ const PAGE_SIZE = 100;
 
 const normalize = (text: string) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
-const AWARD_LABEL: Record<1 | 2 | 3, string> = {
-  1: 'Grande Vencedor',
-  2: '2º lugar',
-  3: '3º lugar',
-};
-
 const editionName = (edition: EditionSummary) =>
   edition.name ?? `Desafio X ${editionLabel(edition)}`;
+
+/** Item da navegação por edição: a vigente ("em andamento") ou uma edição encerrada. */
+type NavItem =
+  | { key: 'current'; kind: 'current'; edition: EditionSummary }
+  | {
+      key: string;
+      kind: 'closed';
+      edition: EditionSummary;
+      query: UseQueryResult<Winner[]> | undefined;
+    };
 
 /**
  * Acervo Histórico e Galeria de Vencedores (RF35/RF46). Tela pública compartilhada: abre dentro
  * da moldura do perfil logado (PublicLayout) e os cartões levam ao detalhe em /projetos/:id
- * mantendo o contexto (?from=/acervo). Duas seções alternadas por abas: Vencedores (pódio de
- * cada edição encerrada + a edição vigente "em breve") e Projetos passados (grade filtrável).
+ * mantendo o contexto (?from=/acervo). Abaixo do hero: um seletor editorial de edições, o pódio
+ * em destaque (campeão em painel escuro + 2º/3º) e, por fim, os projetos da edição com filtros.
  */
 export function HistoricArchivePage() {
   usePageHeader('Acervo Histórico', 'Galeria de vencedores e projetos das edições do Desafio X.');
@@ -63,8 +56,6 @@ export function HistoricArchivePage() {
     [editionsQuery.data],
   );
   const currentEdition = useCurrentEdition().data?.edition ?? null;
-  // '' = todas as edições; senão, o id da edição encerrada escolhida.
-  const [podiumEdition, setPodiumEdition] = useState('');
 
   // Pódio de cada edição encerrada (uma consulta por edição).
   const winnersQueries = useQueries({
@@ -75,11 +66,35 @@ export function HistoricArchivePage() {
     })),
   });
 
+  // Ordem do seletor: a edição vigente primeiro, depois as encerradas (mais recente → antiga).
+  const navItems = useMemo<NavItem[]>(() => {
+    const items: NavItem[] = [];
+    if (currentEdition) {
+      items.push({ key: 'current', kind: 'current', edition: currentEdition });
+    }
+    editions.forEach((item, index) => {
+      items.push({
+        key: String(item.edition.id),
+        kind: 'closed',
+        edition: item.edition,
+        query: winnersQueries[index],
+      });
+    });
+    return items;
+  }, [currentEdition, editions, winnersQueries]);
+
+  // Edição ativa: por padrão a encerrada mais recente (vencedores à vista); senão, a vigente.
+  const [selectedKey, setSelectedKey] = useState('');
+  const defaultKey = editions[0] ? String(editions[0].edition.id) : currentEdition ? 'current' : '';
+  const activeKey = selectedKey || defaultKey;
+  const activeItem = navItems.find((item) => item.key === activeKey) ?? navItems[0];
+
   // Visitante: faixa de abertura da landing + conteúdo centralizado; logado: moldura do perfil.
   const frame = (content: ReactNode) =>
     publicSite ? (
       <>
         <PublicPageHero
+          wide
           eyebrow="Acervo do Desafio X"
           title="Acervo e vencedores"
           lead="Reveja os 3 vencedores de cada edição e os projetos das edições anteriores do Desafio X."
@@ -90,7 +105,7 @@ export function HistoricArchivePage() {
             </span>
           )}
         </PublicPageHero>
-        <div className={`${styles.page} ${site.pageBody}`}>{content}</div>
+        <div className={`${styles.page} ${styles.wide} ${site.pageBody}`}>{content}</div>
       </>
     ) : (
       <div className={`page-flush ${styles.page}`}>{content}</div>
@@ -139,68 +154,80 @@ export function HistoricArchivePage() {
         </section>
       )}
 
-      <Tabs defaultValue="vencedores">
-        <TabsList aria-label="Seções do acervo">
-          <TabsTrigger value="vencedores">Vencedores</TabsTrigger>
-          <TabsTrigger value="passados">Projetos passados</TabsTrigger>
-        </TabsList>
+      <EditionRail items={navItems} activeKey={activeKey} onSelect={setSelectedKey} />
 
-        <TabsContent value="vencedores">
-          {editions.length > 1 && (
-            <div className={styles.editionPicker}>
-              <Select
-                label="Ir para a edição"
-                value={podiumEdition}
-                onChange={(event) => setPodiumEdition(event.target.value)}
-                options={[
-                  { value: '', label: 'Todas as edições' },
-                  ...editions.map((item) => ({
-                    value: String(item.edition.id),
-                    label: editionName(item.edition),
-                  })),
-                ]}
-              />
-            </div>
+      {activeItem && (
+        <div className={styles.editionContent}>
+          {activeItem.kind === 'current' ? (
+            <ComingSoon edition={activeItem.edition} />
+          ) : (
+            <WinnersSection edition={activeItem.edition} query={activeItem.query} />
           )}
-          <div className={styles.editionList}>
-            {currentEdition && !podiumEdition && <ComingSoon edition={currentEdition} />}
-            {editions.map((item, index) =>
-              podiumEdition && String(item.edition.id) !== podiumEdition ? null : (
-                <EditionPodium
-                  key={item.edition.id}
-                  edition={item.edition}
-                  query={winnersQueries[index]}
-                />
-              ),
-            )}
-          </div>
-        </TabsContent>
 
-        <TabsContent value="passados">
-          <PastProjects editions={editions} />
-        </TabsContent>
-      </Tabs>
+          <PastProjects edition={activeItem.edition} />
+        </div>
+      )}
     </>,
   );
 }
 
-/** Edição vigente: resultados ainda não homologados — bloco interativo "em breve". */
+/** Seletor editorial de edições: ano em destaque, semestre abaixo, com indicador de ativa. */
+function EditionRail({
+  items,
+  activeKey,
+  onSelect,
+}: {
+  items: NavItem[];
+  activeKey: string;
+  onSelect: (key: string) => void;
+}) {
+  return (
+    <nav className={styles.rail} aria-label="Edições do acervo">
+      {items.map((item) => {
+        const active = item.key === activeKey;
+        return (
+          <button
+            key={item.key}
+            type="button"
+            className={styles.railItem}
+            data-active={active || undefined}
+            aria-current={active ? 'true' : undefined}
+            onClick={() => onSelect(item.key)}
+          >
+            <span className={styles.railName}>{editionName(item.edition)}</span>
+            {item.kind === 'current' ? (
+              <span className={styles.railLive}>
+                <span className={styles.railDot} aria-hidden="true" />
+                Em andamento
+              </span>
+            ) : (
+              <span className={styles.railTag}>Encerrada</span>
+            )}
+          </button>
+        );
+      })}
+    </nav>
+  );
+}
+
+/** Edição vigente: resultados ainda não homologados — painel "em breve" na linguagem do pódio. */
 function ComingSoon({ edition }: { edition: EditionSummary }) {
   return (
     <section className={styles.comingSoon} aria-label={`Vencedores de ${editionName(edition)}`}>
-      <div className={styles.comingSoonText}>
-        <span className={styles.liveDot} aria-hidden="true" />
-        <div>
-          <h4 className={styles.editionTitle}>{editionName(edition)}</h4>
-          <p className={styles.comingSoonLead}>
-            Edição em andamento — o pódio de vencedores será divulgado ao final.
-          </p>
-        </div>
+      <div className={styles.comingSoonMain}>
+        <p className={styles.comingSoonKicker}>
+          <span className={styles.livePulse} aria-hidden="true" />
+          Edição em andamento
+        </p>
+        <h3 className={styles.comingSoonTitle}>{editionName(edition)}</h3>
+        <p className={styles.comingSoonLead}>
+          O pódio de vencedores será revelado quando a edição for encerrada e homologada.
+        </p>
         <span className={styles.soonTag}>Em breve</span>
       </div>
       <ol className={styles.ghostPodium} aria-hidden="true">
-        {[1, 2, 3].map((place) => (
-          <li key={place} className={styles.ghostSlot}>
+        {[2, 1, 3].map((place) => (
+          <li key={place} className={styles.ghostSlot} data-rank={place}>
             <span className={styles.ghostMedal}>{place}º</span>
             <span className={styles.ghostBar} />
             <span className={`${styles.ghostBar} ${styles.ghostBarShort}`} />
@@ -212,8 +239,8 @@ function ComingSoon({ edition }: { edition: EditionSummary }) {
 }
 
 /**
- * Os 3 vencedores de cada edição ficam lado a lado. Se a edição premiou por categoria
- * (a mesma colocação se repete), há um pódio de 3 por categoria.
+ * Os 3 vencedores de cada edição ficam no pódio. Se a edição premiou por categoria
+ * (a mesma colocação se repete), há um pódio por categoria.
  */
 function podiums(winners: Winner[]) {
   const awards = winners.map((winner) => winner.award);
@@ -230,8 +257,8 @@ function podiums(winners: Winner[]) {
   return [...groups.values()].sort((a, b) => a.label.localeCompare(b.label, 'pt-BR'));
 }
 
-/** Pódio da edição encerrada: os 3 vencedores lado a lado (a categoria aparece no card). */
-function EditionPodium({
+/** Pódio da edição encerrada: 1º lugar como campeão em destaque, 2º e 3º logo abaixo. */
+function WinnersSection({
   edition,
   query,
 }: {
@@ -240,11 +267,15 @@ function EditionPodium({
 }) {
   const winners = [...(query?.data ?? [])].sort((a, b) => a.award - b.award);
   const loading = query?.isLoading ?? true;
+
   return (
-    <section className={styles.editionBlock} aria-label={`Vencedores de ${editionName(edition)}`}>
-      <header className={styles.editionHead}>
-        <h4 className={styles.editionTitle}>{editionName(edition)}</h4>
-        <span className={styles.editionStatus}>Encerrada</span>
+    <section className={styles.winners} aria-label={`Vencedores de ${editionName(edition)}`}>
+      <header className={styles.sectionHead}>
+        <div>
+          <p className={styles.sectionKicker}>Galeria de vencedores</p>
+          <h3 className={styles.sectionTitle}>{editionName(edition)}</h3>
+        </div>
+        <span className={styles.editionStatus}>Pódio homologado</span>
       </header>
 
       {loading ? (
@@ -255,47 +286,35 @@ function EditionPodium({
           description="Os vencedores desta edição ainda não foram divulgados."
         />
       ) : (
-        podiums(winners).map(({ label, category, places }) => (
-          <div key={label} className={styles.category}>
-            {category && <p className={styles.categoryTitle}>{category}</p>}
-            <ol className={projectCardLayout.podium} aria-label={label}>
-              {places.map((winner) => (
-                <li key={winner.project.id}>
-                  <WinnerCard winner={winner} />
-                </li>
-              ))}
-            </ol>
-          </div>
-        ))
+        podiums(winners).map(({ label, category, places }) => {
+          const ordered = [...places].sort((a, b) => a.award - b.award);
+          return (
+            <div key={label} className={styles.podiumGroup}>
+              {category && <p className={styles.categoryTitle}>{category}</p>}
+              <ol className={styles.podium} aria-label={label}>
+                {ordered.map((winner) =>
+                  winner.award === 1 ? (
+                    <li key={winner.project.id} className={styles.podiumChampion}>
+                      <ChampionCard winner={winner} />
+                    </li>
+                  ) : (
+                    <li key={winner.project.id} className={styles.podiumSlot}>
+                      <RunnerUpCard winner={winner} />
+                    </li>
+                  ),
+                )}
+              </ol>
+            </div>
+          );
+        })
       )}
     </section>
   );
 }
 
-function WinnerCard({ winner }: { winner: Winner }) {
-  const { project, award: place } = winner;
-  return (
-    <ProjectCard
-      project={project}
-      href={`/projetos/${project.id}?from=/acervo`}
-      badge={place === 1 ? `1º · ${AWARD_LABEL[1]}` : AWARD_LABEL[place]}
-    />
-  );
-}
-
-/** Seção "Projetos passados": seletor de edição encerrada + filtros + grade. */
-function PastProjects({
-  editions,
-}: {
-  editions: { edition: EditionSummary; closed_at: string | null }[];
-}) {
-  const [selected, setSelected] = useState<number | null>(null);
-  const editionId = selected ?? editions[0]?.edition.id ?? null;
-  const currentEdition = editions.find((item) => item.edition.id === editionId)?.edition ?? null;
-
-  const projectsQuery = usePublicProjects(
-    editionId != null ? { edition_id: editionId, page_size: PAGE_SIZE } : {},
-  );
+/** Seção "Projetos" da edição ativa: filtros (busca + curso/categoria/ODS) + grade. */
+function PastProjects({ edition }: { edition: EditionSummary }) {
+  const projectsQuery = usePublicProjects({ edition_id: edition.id, page_size: PAGE_SIZE });
 
   const [query, setQuery] = useState('');
   const [course, setCourse] = useState('');
@@ -342,37 +361,19 @@ function PastProjects({
     setSdg('');
   };
 
-  if (editions.length === 0) {
-    return (
-      <EmptyState
-        title="Nenhuma edição encerrada"
-        description="Os projetos das edições anteriores aparecerão aqui quando uma edição for concluída."
-      />
-    );
-  }
-
   return (
     <section aria-label="Projetos passados" className={styles.section}>
       <header className={styles.sectionHead}>
-        <p className={styles.sectionSubtitle}>
+        <div>
+          <p className={styles.sectionKicker}>Explorar o acervo</p>
+          <h3 className={styles.sectionTitle}>Projetos desta edição</h3>
+        </div>
+        <span className={styles.sectionCount}>
           {visible.length} {visible.length === 1 ? 'projeto' : 'projetos'}
-          {currentEdition ? ` · ${editionName(currentEdition)}` : ''}
-        </p>
+        </span>
       </header>
 
       <div className={styles.filters} role="search" aria-label="Filtrar projetos do acervo">
-        <Select
-          label="Edição"
-          value={editionId != null ? String(editionId) : ''}
-          onChange={(event) => {
-            setSelected(Number(event.target.value));
-            clearFilters();
-          }}
-          options={editions.map((item) => ({
-            value: String(item.edition.id),
-            label: editionName(item.edition),
-          }))}
-        />
         <TextField
           label="Buscar projeto"
           type="search"
