@@ -210,6 +210,7 @@ describe('FinalFormPage: layout', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Pergunta 2/ })).not.toBeInTheDocument();
 
+    await user.click(screen.getByRole('button', { name: /Pergunta 1/ }));
     await user.click(screen.getByRole('button', { name: 'Remover pergunta 1' }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText('Remover a pergunta 1?')).toBeInTheDocument();

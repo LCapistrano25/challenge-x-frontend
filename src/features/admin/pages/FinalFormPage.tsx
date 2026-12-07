@@ -1,8 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import {
+  Badge,
   Button,
   ConfirmDialog,
   EmptyState,
+  IconCheck,
   Select,
   Textarea,
   TextField,
@@ -11,11 +13,13 @@ import {
 import type { FinalForm, FinalQuestionKind } from '@/features/evaluations';
 import { Notice, SetupCard, SetupContext, SetupFooter } from '../components/setup/SetupParts';
 import styles from '../components/setup/Setup.module.css';
+import own from './FinalFormPage.module.css';
 import { setupStateView } from '../components/setup/SetupState';
 import { useAdminEdition } from '../hooks/useAdminEdition';
 import { useFinalForm, useFinalFormActions } from '../hooks/useFinalPhase';
 import { useSetupHeader } from '../hooks/useSetupHeader';
 import { describeSetupError } from '../lib/errors';
+import { formatPoints, parsePoints, sumPoints } from '../lib/score';
 import {
   QUESTION_KIND_OPTIONS,
   formToDraft,
@@ -25,6 +29,30 @@ import {
   type QuestionDraft,
   type QuestionErrors,
 } from '../lib/final-form';
+
+const PROMPT_PREVIEW = 60;
+
+/** Nota total possível: soma só as notas máximas válidas das perguntas de nota. */
+function totalScore(questions: QuestionDraft[]) {
+  const values = questions.flatMap((q) => {
+    const max = q.kind === 'SCORE' ? parsePoints(q.maxScore) : null;
+    return max === null ? [] : [max];
+  });
+  return formatPoints(sumPoints(values));
+}
+
+function kindLabel(question: QuestionDraft) {
+  if (question.kind === 'CONCEPT') return 'Conceito';
+  if (question.kind === 'TEXT') return 'Texto';
+  const max = parsePoints(question.maxScore);
+  return max === null ? 'Nota' : `Nota até ${formatPoints(max)}`;
+}
+
+function promptPreview(prompt: string) {
+  const text = prompt.trim();
+  if (!text) return 'Sem texto';
+  return text.length > PROMPT_PREVIEW ? `${text.slice(0, PROMPT_PREVIEW).trimEnd()}…` : text;
+}
 
 /** Formulário que os avaliadores externos respondem na etapa final (RF12). */
 export function FinalFormPage() {
@@ -75,6 +103,9 @@ function Editor({
   const [errors, setErrors] = useState<QuestionErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
+  // Só uma pergunta fica aberta por vez; ao carregar, a primeira.
+  const [openKey, setOpenKey] = useState<number | null>(saved.questions[0]?.key ?? null);
+  const [removing, setRemoving] = useState<number | null>(null);
 
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
   const published = form?.published ?? false;
@@ -87,23 +118,34 @@ function Editor({
   const patch = (key: number, values: Partial<QuestionDraft>) =>
     change(draft.questions.map((q) => (q.key === key ? { ...q, ...values } : q)));
 
-  const add = () =>
-    change([
-      ...draft.questions,
-      {
-        key: Math.max(0, ...draft.questions.map((q) => q.key)) + 1,
-        prompt: '',
-        kind: 'SCORE',
-        maxScore: '',
-      },
-    ]);
+  const add = () => {
+    const key = Math.max(0, ...draft.questions.map((q) => q.key)) + 1;
+    change([...draft.questions, { key, prompt: '', kind: 'SCORE', maxScore: '' }]);
+    setOpenKey(key);
+  };
+
+  const remove = (key: number) => {
+    change(draft.questions.filter((q) => q.key !== key));
+    setRemoving(null);
+  };
+
+  const requestRemove = (question: QuestionDraft) =>
+    question.prompt.trim() ? setRemoving(question.key) : remove(question.key);
+
+  const removingIndex = draft.questions.findIndex((q) => q.key === removing);
+  const total = totalScore(draft.questions);
+  const writtenCount = draft.questions.filter((q) => q.kind !== 'SCORE').length;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (save.isPending) return;
     const found = validateFinalForm(draft);
     setErrors(found);
-    if (Object.keys(found).length > 0) return;
+    const firstInvalid = draft.questions.find((q) => found[q.key]);
+    if (firstInvalid) {
+      setOpenKey(firstInvalid.key);
+      return;
+    }
     try {
       await save.mutateAsync(toFinalFormWrite(draft));
       notify.success('Formulário salvo.');
@@ -137,57 +179,96 @@ function Editor({
         subtitle="Nota pede um valor até o máximo; conceito e texto são respostas escritas."
       >
         <div className={styles.fields}>
-          <TextField
-            label="Título"
-            value={draft.title}
-            disabled={closed}
-            onChange={(event) => setDraft({ ...draft, title: event.target.value })}
-          />
+          <div className={own.head}>
+            <TextField
+              label="Título"
+              value={draft.title}
+              disabled={closed}
+              onChange={(event) => setDraft({ ...draft, title: event.target.value })}
+            />
+            <Badge tone={published ? 'success' : 'warning'}>
+              {published ? 'Publicado' : 'Rascunho'}
+            </Badge>
+          </div>
+          <dl className={own.summary} aria-label="Resumo do formulário" role="group">
+            <div>
+              <dt>Perguntas</dt>
+              <dd>{draft.questions.length}</dd>
+            </div>
+            <div>
+              <dt>Nota total possível</dt>
+              <dd>{total}</dd>
+            </div>
+            <div>
+              <dt>Respostas escritas</dt>
+              <dd>{writtenCount}</dd>
+            </div>
+          </dl>
           {draft.questions.length === 0 && (
             <EmptyState
               title="Nenhuma pergunta"
               description="Adicione ao menos uma pergunta para publicar o formulário."
             />
           )}
-          {draft.questions.map((question, index) => (
-            <fieldset key={question.key} className={styles.fields} disabled={closed}>
-              <legend className="sr-only">Pergunta {index + 1}</legend>
-              <Textarea
-                label={`Pergunta ${index + 1} *`}
-                value={question.prompt}
-                error={errors[question.key]?.prompt}
-                onChange={(event) => patch(question.key, { prompt: event.target.value })}
-              />
-              <div className={styles.row}>
-                <Select
-                  label="Tipo de resposta"
-                  value={question.kind}
-                  options={QUESTION_KIND_OPTIONS}
-                  onChange={(event) =>
-                    patch(question.key, { kind: event.target.value as FinalQuestionKind })
-                  }
+          {draft.questions.map((question, index) =>
+            question.key !== openKey ? (
+              <button
+                key={question.key}
+                type="button"
+                className={own.collapsed}
+                aria-expanded="false"
+                onClick={() => setOpenKey(question.key)}
+              >
+                <span className={own.collapsedNumber}>Pergunta {index + 1}</span>
+                <span className={own.collapsedPrompt}>{promptPreview(question.prompt)}</span>
+                <span className={own.collapsedKind}>{kindLabel(question)}</span>
+              </button>
+            ) : (
+              <fieldset
+                key={question.key}
+                className={`${styles.fields} ${own.open}`}
+                disabled={closed}
+              >
+                <legend className="sr-only">Pergunta {index + 1}</legend>
+                <Textarea
+                  label={`Pergunta ${index + 1} *`}
+                  value={question.prompt}
+                  error={errors[question.key]?.prompt}
+                  onChange={(event) => patch(question.key, { prompt: event.target.value })}
                 />
-                {question.kind === 'SCORE' && (
-                  <TextField
-                    label="Nota máxima *"
-                    inputMode="decimal"
-                    value={question.maxScore}
-                    error={errors[question.key]?.maxScore}
-                    onChange={(event) => patch(question.key, { maxScore: event.target.value })}
+                <div className={styles.row}>
+                  <Select
+                    label="Tipo de resposta"
+                    value={question.kind}
+                    options={QUESTION_KIND_OPTIONS}
+                    onChange={(event) =>
+                      patch(question.key, { kind: event.target.value as FinalQuestionKind })
+                    }
                   />
-                )}
-              </div>
-              <div>
-                <button
-                  type="button"
-                  className={styles.link}
-                  onClick={() => change(draft.questions.filter((q) => q.key !== question.key))}
-                >
-                  Remover pergunta {index + 1}
-                </button>
-              </div>
-            </fieldset>
-          ))}
+                  {question.kind === 'SCORE' && (
+                    <TextField
+                      label="Nota máxima *"
+                      inputMode="decimal"
+                      value={question.maxScore}
+                      error={errors[question.key]?.maxScore}
+                      onChange={(event) => patch(question.key, { maxScore: event.target.value })}
+                    />
+                  )}
+                </div>
+                <div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="small"
+                    aria-label={`Remover pergunta ${index + 1}`}
+                    onClick={() => requestRemove(question)}
+                  >
+                    Remover
+                  </Button>
+                </div>
+              </fieldset>
+            ),
+          )}
         </div>
         {submitError && (
           <p role="alert" className={styles.actionsError}>
@@ -195,14 +276,23 @@ function Editor({
           </p>
         )}
         <div className={styles.actions}>
-          <span className={styles.actionsHint}>{dirty ? 'Salve antes de publicar.' : ''}</span>
+          {dirty ? (
+            <p className={own.status}>Há alterações não salvas. Salve antes de publicar.</p>
+          ) : (
+            <p className={`${own.status} ${own.saved}`}>
+              <IconCheck aria-hidden="true" width={16} height={16} />
+              Tudo salvo
+            </p>
+          )}
           <div className={styles.buttons}>
             <Button type="button" variant="secondary" onClick={add} disabled={closed}>
               Adicionar pergunta
             </Button>
-            <Button type="submit" loading={save.isPending} disabled={closed || !dirty}>
-              Salvar formulário
-            </Button>
+            {dirty && (
+              <Button type="submit" loading={save.isPending} disabled={closed}>
+                Salvar formulário
+              </Button>
+            )}
             {!published && (
               <Button
                 type="button"
@@ -216,10 +306,18 @@ function Editor({
         </div>
       </SetupCard>
       <ConfirmDialog
+        open={removing !== null}
+        onOpenChange={(open) => !open && setRemoving(null)}
+        title={`Remover a pergunta ${removingIndex + 1}?`}
+        description="O enunciado digitado será perdido."
+        confirmLabel="Remover"
+        onConfirm={() => removing !== null && remove(removing)}
+      />
+      <ConfirmDialog
         open={confirming}
         onOpenChange={setConfirming}
         title="Publicar o formulário?"
-        description="A etapa final fica liberada para os avaliadores externos."
+        description={`${draft.questions.length} ${draft.questions.length === 1 ? 'pergunta' : 'perguntas'}, nota total possível ${total}. Depois da primeira resposta, o formulário não pode mais mudar.`}
         confirmLabel="Publicar"
         loading={publish.isPending}
         onConfirm={() => void handlePublish()}
