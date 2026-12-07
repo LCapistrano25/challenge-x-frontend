@@ -1,0 +1,5 @@
+10027	IGNORE	Comentários suspeitos em JS: ruído do bundle
+10049	IGNORE	Conteúdo cacheável: /assets/ tem hash no nome e fica em cache de propósito
+10109	IGNORE	Modern Web Application: informativo de SPA
+90004	IGNORE	COEP exigiria CORP nas fontes de terceiros (Google Fonts, rsms.me)
+10055	IGNORE	CSP com style-src unsafe-inline: aceito, o React e libs de animacao injetam estilo inline; script-src segue estrito
