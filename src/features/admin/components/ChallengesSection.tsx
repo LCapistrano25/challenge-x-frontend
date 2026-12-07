@@ -16,6 +16,7 @@ import {
   TableRow,
   Textarea,
   notify,
+  CourseLabel,
 } from '@/shared/ui';
 import {
   createChallenge,
@@ -119,7 +120,9 @@ export function ChallengesSection({
               <TableBody>
                 {challenges.map((c) => (
                   <TableRow key={c.id}>
-                    <TableCell>{c.course.name}</TableCell>
+                    <TableCell>
+                      <CourseLabel name={c.course.name} />
+                    </TableCell>
                     <TableCell>
                       ODS {c.sdg.number} — {c.sdg.title}
                     </TableCell>

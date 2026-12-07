@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/features/auth';
 import { usePageHeader } from '@/shared/lib/page-header';
-import { Alert, Button, EmptyState, Select, Spinner, TextField } from '@/shared/ui';
+import { Alert, Button, EmptyState, Select, Spinner, TextField, CourseLabel } from '@/shared/ui';
 import { ProjectCard } from '../components/ProjectCard';
 import { editionLabel } from '../lib/edition';
 import { useCurrentEdition, useCourses, usePublicProjects } from '../hooks/usePublicPanel';
@@ -196,7 +196,7 @@ export function ProjectShowcasePage() {
             aria-label={`Remover filtro de curso ${courseName}`}
             onClick={() => updateFilters({ course_id: '' })}
           >
-            Curso: {courseName} ×
+            Curso: <CourseLabel name={courseName} /> ×
           </button>
         )}
         {sdg && (

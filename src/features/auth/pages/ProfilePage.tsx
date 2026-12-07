@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState, type SyntheticEvent } from 'react';
+import { useState, type ReactNode, type SyntheticEvent } from 'react';
 import { usePageHeader } from '@/shared/lib/page-header';
-import { Alert, Button, LoadError, Spinner, Textarea, notify } from '@/shared/ui';
+import { Alert, Button, LoadError, Spinner, Textarea, notify, CourseLabel } from '@/shared/ui';
 import { fetchMyProfile, updateMyProfile } from '../api/my-profile.api';
 import { getProfileErrorMessage } from '../api/profile.api';
 import { ABOUT_MAX, type MyProfile } from '../types';
@@ -41,11 +41,11 @@ function ProfileCard({ profile }: { profile: MyProfile }) {
     save.mutate({ about });
   }
 
-  const facts = [
+  const facts: [string, ReactNode][] = [
     ['Nome', profile.name],
     ['E-mail', profile.email],
     ['Matrícula', profile.registration_number],
-    ['Curso', profile.course.name],
+    ['Curso', <CourseLabel key="curso" name={profile.course.name} />],
     ['Período', `${profile.term}º`],
   ];
 

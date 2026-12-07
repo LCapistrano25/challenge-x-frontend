@@ -16,6 +16,7 @@ import {
   TableHeader,
   TableRow,
   TextField,
+  CourseLabel,
 } from '@/shared/ui';
 import {
   fetchAdminUsers,
@@ -47,7 +48,12 @@ const SEARCH_HINT: Record<AdminUserKind, string> = {
 };
 
 function extraCell(user: AdminUser) {
-  if ('course' in user) return `${user.course.name} · ${user.term}º período`;
+  if ('course' in user)
+    return (
+      <>
+        <CourseLabel name={user.course.name} /> · {user.term}º período
+      </>
+    );
   return user.institution ?? '—';
 }
 

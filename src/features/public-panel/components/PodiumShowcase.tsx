@@ -2,6 +2,7 @@ import type { CSSProperties, PointerEvent } from 'react';
 import { Link } from 'react-router-dom';
 import type { PublicProjectMember, Winner } from '../types';
 import styles from './PodiumShowcase.module.css';
+import { CourseLabel } from '@/shared/ui';
 
 const RUNNER_LABEL: Record<2 | 3, string> = {
   2: '2º lugar',
@@ -110,7 +111,9 @@ export function ChampionCard({ winner }: { winner: Winner }) {
         )}
 
         <div className={styles.championMeta}>
-          <span className={styles.metaTag}>{project.course.name}</span>
+          <span className={styles.metaTag}>
+            <CourseLabel name={project.course.name} />
+          </span>
           {project.category && <span className={styles.metaTag}>{project.category.name}</span>}
         </div>
 
@@ -174,7 +177,9 @@ export function RunnerUpCard({ winner }: { winner: Winner }) {
               {total} {total === 1 ? 'integrante' : 'integrantes'}
             </span>
           </div>
-          <span className={styles.runnerCourse}>{project.course.name}</span>
+          <span className={styles.runnerCourse}>
+            <CourseLabel name={project.course.name} />
+          </span>
         </div>
         <Link
           to={`/projetos/${project.id}?from=/acervo`}

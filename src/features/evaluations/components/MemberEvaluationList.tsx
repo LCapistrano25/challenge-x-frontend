@@ -1,4 +1,4 @@
-import { Avatar } from '@/shared/ui';
+import { Avatar, CourseLabel } from '@/shared/ui';
 import { cn } from '@/shared/lib/cn';
 import type { TeamMember } from '@/features/teams';
 import {
@@ -73,7 +73,9 @@ export function MemberEvaluationList({
                   <Avatar name={member.student.name} tone={memberTone(index)} />
                   <span className={styles.personText}>
                     <span className={styles.personName}>{member.student.name}</span>
-                    <span className={styles.personMeta}>{member.student.course.name}</span>
+                    <span className={styles.personMeta}>
+                      <CourseLabel name={member.student.course.name} />
+                    </span>
                   </span>
                 </span>
                 <EvaluationTag tone={STATUS_TONE[status]}>{STATUS_LABEL[status]}</EvaluationTag>
