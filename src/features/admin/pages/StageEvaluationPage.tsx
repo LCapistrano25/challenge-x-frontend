@@ -135,18 +135,21 @@ function StageEvaluation({
     <div className={styles.page}>
       <SetupContext
         crumbs={crumbs}
-        description={`${stage.name} vale ${formatPoints(points)} dos 10,0 pontos. Escolha os critérios, ajuste os pesos e descreva os níveis da rubrica.`}
+        description={`${stage.name} vale ${formatPoints(points)} dos 10,0 pontos. ${
+          editable
+            ? 'Escolha os critérios, ajuste os pesos e descreva os níveis da rubrica.'
+            : 'Confira os critérios, os pesos e os níveis da rubrica.'
+        }`}
         action={
           <div style={{ display: 'flex', gap: 'var(--spacing-3)', flexWrap: 'wrap' }}>
             <Badge tone="brand" shape="pill">
               {`Vale ${formatPoints(points)} pontos`}
             </Badge>
-            <Badge
-              tone={complete === linked.length && linked.length > 0 ? 'success' : 'warning'}
-              shape="pill"
-            >
-              {`Rubricas: ${complete} de ${linked.length} completas`}
-            </Badge>
+            {linked.length > 0 && (
+              <Badge tone={complete === linked.length ? 'success' : 'warning'} shape="pill">
+                {`Rubricas: ${complete} de ${linked.length} completas`}
+              </Badge>
+            )}
           </div>
         }
       />
