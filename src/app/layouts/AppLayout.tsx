@@ -112,10 +112,8 @@ export function AppLayout({ area, nav }: AppLayoutProps) {
   // O avaliador externo mantém a moldura própria, mas compartilha o cabeçalho contextual.
   const brand = user?.role === 'EXTERNAL_EVALUATOR';
   const barItems = items.filter((item) => item.mobileBar);
+  // Toda área abre a gaveta pelo ☰; sem barra inferior (ex.: administração) não há trilho no celular.
   const hybrid = barItems.length > 0;
-  // Áreas sem barra inferior (ex.: administração) usam gaveta pelo ☰, sem trilho lateral no celular.
-  const menuMode = !hybrid;
-  const hasDrawer = hybrid || menuMode;
   const [menuOpen, setMenuOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -136,7 +134,7 @@ export function AppLayout({ area, nav }: AppLayoutProps) {
   return (
     <PageHeaderProvider>
       <div
-        className={`layout app-shell${hybrid ? ' app-shell--hybrid' : ''}${menuMode ? ' app-shell--menu' : ''}${brand ? ' app-shell--brand' : ''}`}
+        className={`layout app-shell ${hybrid ? 'app-shell--hybrid' : 'app-shell--menu'}${brand ? ' app-shell--brand' : ''}`}
       >
         <Sidebar
           area={area}
@@ -151,12 +149,12 @@ export function AppLayout({ area, nav }: AppLayoutProps) {
                 }
               : undefined
           }
-          drawer={hasDrawer ? { open: menuOpen, onClose: () => setMenuOpen(false) } : undefined}
+          drawer={{ open: menuOpen, onClose: () => setMenuOpen(false) }}
         />
         <div className="app-main">
           <AppHeader
             area={area}
-            onOpenMenu={hasDrawer ? () => setMenuOpen(true) : undefined}
+            onOpenMenu={() => setMenuOpen(true)}
             onRequestLogout={() => setLogoutConfirmOpen(true)}
           />
           <main className="app-content">

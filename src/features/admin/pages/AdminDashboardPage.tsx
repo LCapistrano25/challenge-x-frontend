@@ -1,103 +1,25 @@
-import { useEffect, useMemo } from 'react';
-import { useQueries } from '@tanstack/react-query';
+import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { usePageHeader } from '@/shared/lib/page-header';
 import { Alert, Button, ButtonLink, Spinner } from '@/shared/ui';
 import { EditionPicker } from '../components/setup/SetupParts';
-import { fetchEditionStages } from '../api/evaluation-setup.api';
-import { selectAdminEdition, useAdminEdition } from '../hooks/useAdminEdition';
+import { useAdminEdition } from '../hooks/useAdminEdition';
 import { useAdminTeams } from '../hooks/useAdminTeams';
-import { setupKeys, useEvaluationSetup } from '../hooks/useEvaluationSetup';
-import { sortStages } from '../lib/stages';
-import { formatDay, formatPeriod, toDateInput, todayInput } from '../lib/dates';
-import { SITUATION_LABEL, SITUATION_TONE, teamStanding, type SituationTone } from '../lib/teams';
-import type { Stage } from '../types';
+import { useEvaluationSetup } from '../hooks/useEvaluationSetup';
+import { formatPeriod, todayInput } from '../lib/dates';
+import { PHASE_LABEL, buildPhases, heroFromPhases } from '../lib/phases';
+import { SITUATION_LABEL, SITUATION_TONE, teamStanding } from '../lib/teams';
 import styles from './AdminDashboard.module.css';
-
-/** Rótulo e cor da situação, com reserva para valores fora do conjunto conhecido. */
-function situationView(standing: string): { label: string; tone: SituationTone } {
-  const label = (SITUATION_LABEL as Record<string, string | undefined>)[standing];
-  const tone = (SITUATION_TONE as Record<string, SituationTone | undefined>)[standing];
-  return { label: label ?? 'Regular', tone: tone ?? 'success' };
-}
 
 // Fora do componente: um elemento novo a cada render faria o cabeçalho atualizar sem parar.
 const editionPicker = <EditionPicker preferPublished />;
-
-type PhaseState = 'done' | 'current' | 'next' | 'later';
-
-const PHASE_LABEL: Record<PhaseState, string> = {
-  done: 'Concluída',
-  current: 'Em andamento',
-  next: 'A seguir',
-  later: 'Depois',
-};
-
-interface Phase {
-  stage: Stage;
-  startDay: string;
-  endDay: string;
-  state: PhaseState;
-}
-
-/** Dias inteiros entre dois dias (AAAA-MM-DD): fim − início. */
-function daysBetween(fromDay: string, toDay: string): number {
-  const from = Date.parse(`${fromDay}T00:00:00Z`);
-  const to = Date.parse(`${toDay}T00:00:00Z`);
-  if (Number.isNaN(from) || Number.isNaN(to)) return 0;
-  return Math.round((to - from) / 86_400_000);
-}
-
-/** "A, B e C" para uma lista de nomes. */
-function listNames(names: string[]): string {
-  if (names.length <= 1) return names[0] ?? '';
-  return `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]}`;
-}
-
-/** Classifica cada etapa pelo dia de hoje; a 1ª futura vira "A seguir", as demais "Depois". */
-function buildPhases(stages: Stage[], today: string): Phase[] {
-  const phases: Phase[] = stages.map((stage) => {
-    const startDay = toDateInput(stage.starts_at);
-    const endDay = toDateInput(stage.ends_at);
-    let state: PhaseState;
-    if (endDay && endDay < today) state = 'done';
-    else if (startDay && startDay <= today) state = 'current';
-    else state = 'later';
-    return { stage, startDay, endDay, state };
-  });
-  const firstUpcoming = phases.find((phase) => phase.state === 'later');
-  if (firstUpcoming) firstUpcoming.state = 'next';
-  return phases;
-}
-
-/** Título e frase do destaque "Acontecendo agora", a partir das etapas e do dia de hoje. */
-function heroFromPhases(phases: Phase[], today: string): { headline: string; lead: string } {
-  const current = phases.filter((phase) => phase.state === 'current' && phase.endDay);
-  if (current.length > 0) {
-    const nextEnd = [...current].map((phase) => phase.endDay).sort()[0]!;
-    const ending = current.filter((phase) => phase.endDay === nextEnd).map((p) => p.stage.name);
-    const remaining = daysBetween(today, nextEnd);
-    const headline =
-      remaining <= 0 ? 'Último dia' : remaining === 1 ? 'Falta 1 dia' : `Faltam ${remaining} dias`;
-    const verb = ending.length > 1 ? 'terminam' : 'termina';
-    return { headline, lead: `${listNames(ending)} ${verb} em ${formatDay(nextEnd)}.` };
-  }
-  const next = phases.find((phase) => phase.state === 'next');
-  if (next && next.startDay) {
-    const remaining = daysBetween(today, next.startDay);
-    const headline =
-      remaining <= 0 ? 'Começa hoje' : remaining === 1 ? 'Falta 1 dia' : `Faltam ${remaining} dias`;
-    return { headline, lead: `${next.stage.name} começa em ${formatDay(next.startDay)}.` };
-  }
-  return { headline: 'Momento final', lead: 'Todas as etapas do cronograma foram concluídas.' };
-}
 
 /**
  * Painel Administrativo (RF20): destaque do momento da edição, números gerais, equipes e o que
  * precisa de atenção. Fonte: edições, etapas e equipes da edição escolhida no cabeçalho.
  */
 export function AdminDashboardPage() {
-  const { edition, editions, selectedId, isLoading, isError, refetch } = useAdminEdition({
+  const { edition, isLoading, isError, refetch } = useAdminEdition({
     preferPublished: true,
   });
   const setup = useEvaluationSetup(edition?.id);
@@ -108,55 +30,6 @@ export function AdminDashboardPage() {
 
   const today = todayInput();
   const phases = useMemo(() => buildPhases(setup.stages, today), [setup.stages, today]);
-
-  // Enquanto o usuário não escolhe uma edição, o painel abre na que está acontecendo:
-  // a que está em andamento pelo cronograma; senão, a próxima a começar.
-  const stageQueries = useQueries({
-    queries: editions.map((item) => ({
-      queryKey: setupKeys.stages(item.id),
-      queryFn: () => fetchEditionStages(item.id),
-      select: sortStages,
-    })),
-  });
-  const activeEditionId = useMemo(() => {
-    if (editions.length === 0 || stageQueries.some((query) => query.isPending)) return null;
-    const live: { id: number; year: number; semester: number }[] = [];
-    const upcoming: { id: number; start: string }[] = [];
-    editions.forEach((item, index) => {
-      const stages = stageQueries[index]?.data ?? [];
-      const starts = stages
-        .map((stage) => toDateInput(stage.starts_at))
-        .filter(Boolean)
-        .sort();
-      const ends = stages
-        .map((stage) => toDateInput(stage.ends_at))
-        .filter(Boolean)
-        .sort();
-      if (starts.length === 0 || ends.length === 0) return;
-      const first = starts[0]!;
-      const last = ends[ends.length - 1]!;
-      if (first <= today && today <= last) {
-        live.push({ id: item.id, year: item.year, semester: item.semester });
-      } else if (first > today) {
-        upcoming.push({ id: item.id, start: first });
-      }
-    });
-    if (live.length > 0) {
-      live.sort((a, b) => b.year - a.year || b.semester - a.semester);
-      return live[0]!.id;
-    }
-    if (upcoming.length > 0) {
-      upcoming.sort((a, b) => a.start.localeCompare(b.start));
-      return upcoming[0]!.id;
-    }
-    return null;
-  }, [editions, stageQueries, today]);
-
-  useEffect(() => {
-    if (selectedId === null && activeEditionId !== null && activeEditionId !== edition?.id) {
-      selectAdminEdition(activeEditionId);
-    }
-  }, [selectedId, activeEditionId, edition?.id]);
 
   if (isLoading) return <Spinner label="Carregando o painel…" />;
   if (isError) {
@@ -296,20 +169,17 @@ export function AdminDashboardPage() {
           <p className={styles.cardMeta}>Nenhuma equipe nesta edição.</p>
         ) : (
           <ul className={styles.teamList}>
-            {rows.slice(0, 5).map((team) => {
-              const situation = situationView(teamStanding(team));
-              return (
-                <li key={team.id} className={styles.teamRow}>
-                  <div className={styles.teamInfo}>
-                    <span className={styles.teamName}>{team.name}</span>
-                    <span className={styles.teamMeta}>{team.project?.title ?? 'Sem projeto'}</span>
-                  </div>
-                  <span className={`${styles.tag} ${styles[situation.tone]}`}>
-                    {situation.label}
-                  </span>
-                </li>
-              );
-            })}
+            {rows.slice(0, 5).map((team) => (
+              <li key={team.id} className={styles.teamRow}>
+                <div className={styles.teamInfo}>
+                  <span className={styles.teamName}>{team.name}</span>
+                  <span className={styles.teamMeta}>{team.project?.title ?? 'Sem projeto'}</span>
+                </div>
+                <span className={`${styles.tag} ${styles[SITUATION_TONE[teamStanding(team)]]}`}>
+                  {SITUATION_LABEL[teamStanding(team)]}
+                </span>
+              </li>
+            ))}
           </ul>
         )}
       </section>
