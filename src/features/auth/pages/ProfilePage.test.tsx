@@ -40,7 +40,14 @@ describe('ProfilePage (Meu perfil)', () => {
     expect(await screen.findByText('Maria Souza')).toBeInTheDocument();
     expect(screen.getByText('maria.souza@a.catolica-to.edu.br')).toBeInTheDocument();
     expect(screen.getByText('20261234')).toBeInTheDocument();
-    expect(screen.getByText('Engenharia de Software')).toBeInTheDocument();
+    // Curso no subtítulo e na lista de dados, os dois com o ícone.
+    const courses = screen.getAllByText('Engenharia de Software');
+    expect(courses).toHaveLength(2);
+    for (const course of courses) {
+      expect(course.parentElement?.querySelector('[data-course-icon]')).toBeInTheDocument();
+    }
+    expect(courses[0]?.closest('p')).toHaveTextContent('Engenharia de Software · 3º período');
+    expect(courses[1]?.closest('dd')).toHaveTextContent(/^Engenharia de Software$/);
     expect(screen.getByText('3º')).toBeInTheDocument();
     expect(screen.getAllByRole('textbox')).toHaveLength(1);
   });

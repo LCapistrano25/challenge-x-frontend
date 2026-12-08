@@ -79,7 +79,10 @@ describe('MemberEvaluationPage — líder', () => {
     // Abre o primeiro integrante ainda não avaliado.
     expect(memberButton('João Silva')).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('heading', { level: 2, name: 'João Silva' })).toBeInTheDocument();
-    expect(screen.getByText('Engenharia de Software · Participante')).toBeInTheDocument();
+    // O curso vem com o ícone ao lado (CourseLabel): o texto da linha fica dividido em dois elementos.
+    expect(
+      screen.getByText((_, node) => node?.textContent === 'Engenharia de Software · Participante'),
+    ).toBeInTheDocument();
     expect(screen.getByText('Ainda não enviada')).toBeInTheDocument();
   });
 

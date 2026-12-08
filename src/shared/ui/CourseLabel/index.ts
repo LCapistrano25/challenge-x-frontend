@@ -1,0 +1,1 @@
+export { CourseLabel } from './CourseLabel';

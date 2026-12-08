@@ -1,9 +1,17 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { cn } from '@/shared/lib/cn';
 import { usePageHeader } from '@/shared/lib/page-header';
 import { useDebouncedValue } from '@/shared/lib/use-debounced-value';
-import { EmptyState, LoadError, Pagination, Select, Spinner, TextField } from '@/shared/ui';
+import {
+  EmptyState,
+  LoadError,
+  Pagination,
+  Select,
+  Spinner,
+  TextField,
+  CourseLabel,
+} from '@/shared/ui';
 import { fetchCourses } from '../api/editions.api';
 import { fetchTeachers, type Teacher } from '../api/teachers.api';
 import { Pill } from '../components/setup/RegistryParts';
@@ -19,11 +27,17 @@ const STATUS_OPTIONS = [
   { value: 'false', label: 'Inativos' },
 ];
 
-const courseNames = (teacher: Teacher) =>
-  teacher.courses
-    .filter((link) => link.active)
-    .map((link) => link.course.name)
-    .join(', ') || '—';
+/** Cursos ativos do professor, cada um com o ícone, separados por vírgula. */
+function TeacherCourses({ teacher }: { teacher: Teacher }) {
+  const names = teacher.courses.filter((link) => link.active).map((link) => link.course.name);
+  if (names.length === 0) return '—';
+  return names.map((name, index) => (
+    <Fragment key={name}>
+      {index > 0 && ', '}
+      <CourseLabel name={name} />
+    </Fragment>
+  ));
+}
 
 /** /admin/professores — Figma: "Professores - listagem" e "Professores - editar e vincular cursos". */
 export function TeachersPage() {
@@ -93,7 +107,9 @@ export function TeachersPage() {
                 <tr key={teacher.user_id}>
                   <td>{teacher.name}</td>
                   <td>{teacher.email}</td>
-                  <td>{courseNames(teacher)}</td>
+                  <td>
+                    <TeacherCourses teacher={teacher} />
+                  </td>
                   <td>
                     <Pill tone={teacher.active ? 'success' : 'muted'}>
                       {teacher.active ? 'Ativo' : 'Inativo'}

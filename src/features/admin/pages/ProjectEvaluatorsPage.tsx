@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, EmptyState, Button, LoadError, Spinner, notify } from '@/shared/ui';
+import { Alert, EmptyState, Button, LoadError, Spinner, notify, CourseLabel } from '@/shared/ui';
 import type { ProjectEvaluators } from '../api/assignments.api';
 import { ReplaceEvaluatorDialog, type ReplaceTarget } from '../components/ReplaceEvaluatorDialog';
 import { Pill } from '../components/setup/RegistryParts';
@@ -85,7 +85,9 @@ export function ProjectEvaluatorsPage() {
                         {project.title || 'Sem título'}
                         <span className={own.team}>{project.team.name}</span>
                       </td>
-                      <td>{project.course.name}</td>
+                      <td>
+                        <CourseLabel name={project.course.name} />
+                      </td>
                       <td>
                         <ul className={own.people}>
                           {project.evaluators.map((evaluator) => (

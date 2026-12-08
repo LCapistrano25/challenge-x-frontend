@@ -1,0 +1,29 @@
+/*
+ * Ícone + nome em linha. Medidas em em: o ícone acompanha o tamanho do texto onde estiver
+ * (tabela, metadado, chip, título), sem regra por tela.
+ */
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  min-width: 0;
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+.label > span {
+  min-width: 0;
+}
+
+.icon {
+  flex: none;
+  width: 1.15em;
+  height: 1.15em;
+}
+
+.monogram {
+  font-family: var(--font-family);
+  font-size: 8.5px;
+  font-weight: var(--font-weight-bold, 700);
+  letter-spacing: 0.02em;
+}

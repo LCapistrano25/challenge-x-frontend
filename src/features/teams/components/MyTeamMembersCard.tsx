@@ -1,4 +1,4 @@
-import { Avatar, type AvatarTone } from '@/shared/ui';
+import { Avatar, type AvatarTone, CourseLabel } from '@/shared/ui';
 import { cn } from '@/shared/lib/cn';
 import { describeMembersBadge, describeSlotsTitle, orderMembers } from '../lib/my-team';
 import type { TeamMember } from '../types';
@@ -52,7 +52,9 @@ export function MyTeamMembersCard({
                 />
                 <div className={styles.personText}>
                   <span className={styles.personName}>{name}</span>
-                  <span className={styles.personMeta}>{member.student.course.name}</span>
+                  <span className={styles.personMeta}>
+                    <CourseLabel name={member.student.course.name} />
+                  </span>
                   {member.student.about && <p className={styles.about}>{member.student.about}</p>}
                 </div>
               </div>

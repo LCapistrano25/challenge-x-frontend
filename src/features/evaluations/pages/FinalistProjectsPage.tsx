@@ -16,6 +16,7 @@ import {
   TableRow,
   TextField,
   ButtonLink,
+  CourseLabel,
 } from '@/shared/ui';
 import { FinalQueryError } from '../components/FinalQueryError';
 import { useFinalists } from '../hooks/useFinalEvaluation';
@@ -170,7 +171,7 @@ export function FinalistProjectsPage() {
                   </TableCell>
                   <TableCell>
                     <div className={styles.cellLine}>
-                      {project.course.name}
+                      <CourseLabel name={project.course.name} />
                       <span>
                         ODS {project.sdg.number} · {project.sdg.title}
                       </span>

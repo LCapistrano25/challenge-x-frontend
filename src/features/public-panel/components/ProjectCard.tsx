@@ -2,6 +2,7 @@ import type { CSSProperties, PointerEvent, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { PublicProject } from '../types';
 import styles from './ProjectCard.module.css';
+import { CourseLabel } from '@/shared/ui';
 
 /** Luz que acompanha o cursor dentro do card. */
 function trackPointer(event: PointerEvent<HTMLElement>) {
@@ -48,7 +49,9 @@ export function ProjectCard({
         </h3>
         <p className={styles.summary}>{project.summary}</p>
         <ul className={styles.tags} aria-label="Dados do projeto">
-          <li>{project.course.name}</li>
+          <li>
+            <CourseLabel name={project.course.name} />
+          </li>
           {project.category && <li>{project.category.name}</li>}
           <li>{`${total} ${total === 1 ? 'integrante' : 'integrantes'}`}</li>
         </ul>

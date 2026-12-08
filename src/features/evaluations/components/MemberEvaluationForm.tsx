@@ -1,6 +1,6 @@
 import { useId, type FormEvent } from 'react';
 import { cn } from '@/shared/lib/cn';
-import { Avatar, Button, type AvatarTone } from '@/shared/ui';
+import { Avatar, Button, type AvatarTone, CourseLabel } from '@/shared/ui';
 import type { TeamMember } from '@/features/teams';
 import {
   MEMBER_CRITERIA,
@@ -62,7 +62,8 @@ export function MemberEvaluationForm({
         <div className={styles.formMember}>
           <h2 id={`${formId}-member`}>{name}</h2>
           <p className={styles.caption}>
-            {member.student.course.name} · {member.role === 'LEADER' ? 'Líder' : 'Participante'}
+            <CourseLabel name={member.student.course.name} /> ·{' '}
+            {member.role === 'LEADER' ? 'Líder' : 'Participante'}
           </p>
         </div>
         {sent ? (

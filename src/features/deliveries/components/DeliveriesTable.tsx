@@ -9,7 +9,7 @@ import {
 } from '../lib/delivery-view';
 import type { TeacherProjectRow } from '../types';
 import { StatusBadge } from './StatusBadge';
-import { ButtonLink } from '@/shared/ui';
+import { ButtonLink, CourseLabel } from '@/shared/ui';
 import styles from './DeliveriesTable.module.css';
 
 interface DeliveriesTableProps {
@@ -63,7 +63,9 @@ export function DeliveriesTable({ deliveries, total }: DeliveriesTableProps) {
             <h2 id={titleId} className={styles.title}>
               {first.project.title}
             </h2>
-            <p className={styles.meta}>{`${first.team.name} · ${first.challenge_course.name}`}</p>
+            <p className={styles.meta}>
+              {first.team.name} · <CourseLabel name={first.challenge_course.name} />
+            </p>
             <ul className={styles.stages}>
               {rows.map((row) => {
                 const status = deliveryStatus(row);

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Modal } from '@/shared/ui';
+import { Button, CourseLabel, Modal } from '@/shared/ui';
 import type { TeamProjectSummary } from '../types';
 import styles from './ProjectPreviewDialog.module.css';
 
@@ -38,7 +38,7 @@ export function ProjectPreviewDialog({ teamName, project }: ProjectPreviewDialog
             {projectFields(project).map(([label, value]) => (
               <div key={label} className={styles.item}>
                 <dt>{label}</dt>
-                <dd>{value}</dd>
+                <dd>{label === 'Curso do desafio' ? <CourseLabel name={value} /> : value}</dd>
               </div>
             ))}
           </dl>

@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useId, useState, type SyntheticEvent } from 'react';
+import { useId, useState, type ReactNode, type SyntheticEvent } from 'react';
 import { usePageHeader } from '@/shared/lib/page-header';
 import {
   Alert,
   Avatar,
   Button,
+  CourseLabel,
   IconLock,
   IconUsers,
   LoadError,
@@ -57,10 +58,10 @@ function ProfileCard({ profile }: { profile: MyProfile }) {
   const remaining = ABOUT_MAX - length;
   const nearLimit = remaining <= 50;
 
-  const facts = [
+  const facts: [string, ReactNode][] = [
     ['E-mail', profile.email],
     ['Matrícula', profile.registration_number],
-    ['Curso', profile.course.name],
+    ['Curso', <CourseLabel key="curso" name={profile.course.name} />],
     ['Período', `${profile.term}º`],
   ];
 
@@ -76,7 +77,7 @@ function ProfileCard({ profile }: { profile: MyProfile }) {
             </h2>
             <p className={styles.name}>{profile.name}</p>
             <p className={styles.subtitle}>
-              {profile.course.name} · {profile.term}º período
+              <CourseLabel name={profile.course.name} /> · {profile.term}º{' '}período
             </p>
           </div>
         </div>
