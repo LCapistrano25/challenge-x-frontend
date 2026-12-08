@@ -5,20 +5,11 @@ import { editionLabel } from '../../lib/edition';
 import type { PublicEdition } from '../../types';
 import { BrandMark } from '../BrandMark';
 import { EASE } from '../motion';
+import { supportsWebGL } from '../scene/supportsWebGL';
 import styles from '../Landing.module.css';
 
 // Three.js fica num chunk próprio: só baixa no navegador com WebGL, depois do primeiro paint.
 const ConstellationScene = lazy(() => import('../scene/ConstellationScene'));
-
-function supportsWebGL() {
-  if (typeof window.WebGLRenderingContext === 'undefined') return false;
-  try {
-    const canvas = document.createElement('canvas');
-    return Boolean(canvas.getContext('webgl2') ?? canvas.getContext('webgl'));
-  } catch {
-    return false;
-  }
-}
 
 const rise = (delay: number) => ({
   initial: { opacity: 0, y: 28 },
