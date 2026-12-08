@@ -107,7 +107,9 @@ export function ProjectPreviewDialog({ teamName, project }: ProjectPreviewDialog
         onOpenChange={setOpen}
         title={
           <>
-            <span className={styles.team}>Equipe {teamName}</span>{' '}
+            <span className={styles.team}>
+              {/^equipe\b/i.test(teamName) ? teamName : `Equipe ${teamName}`}
+            </span>{' '}
             <span className={styles.projectTitle}>{project?.title.trim() || 'Projeto'}</span>
           </>
         }

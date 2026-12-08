@@ -144,3 +144,13 @@ describe('ProjectPreviewDialog', () => {
     expect(dialog.queryByRole('link')).not.toBeInTheDocument();
   });
 });
+
+describe('ProjectPreviewDialog, cabeçalho', () => {
+  it('não repete "Equipe" quando o nome da equipe já começa assim', async () => {
+    render(<ProjectPreviewDialog teamName="Equipe Maravilha" project={project} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Ver projeto' }));
+
+    expect(await screen.findByText('Equipe Maravilha')).toBeInTheDocument();
+    expect(screen.queryByText(/Equipe Equipe/)).not.toBeInTheDocument();
+  });
+});
