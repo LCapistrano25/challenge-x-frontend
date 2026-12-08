@@ -337,4 +337,14 @@ describe('Configuração da avaliação (administração)', () => {
       expect(await screen.findByText('Início da administração')).toBeInTheDocument();
     },
   );
+
+  it('trocar a edição no cadastro de etapa nova não sai da página', async () => {
+    const user = userEvent.setup({ delay: null });
+    renderAt('/admin/etapas/nova');
+
+    await user.selectOptions(await screen.findByLabelText('Edição atual'), '3');
+    expect(await screen.findByText('Publicada')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Cadastrar etapa' })).toBeVisible();
+    expect(screen.queryByText('Início da administração')).not.toBeInTheDocument();
+  });
 });
