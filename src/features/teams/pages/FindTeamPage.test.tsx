@@ -151,6 +151,67 @@ describe('FindTeamPage', () => {
     expect(leadershipLine(await teamCard('Sem Líder'))).toEqual(['Liderança', 0]);
   });
 
+  it('curso sem ícone próprio e com acento ganha monograma; sem cursos, nenhuma linha', async () => {
+    const team = {
+      member_count: 3,
+      available_slots: 3,
+      courses: [] as { id: number; name: string }[],
+      wanted_courses: [] as { id: number; name: string }[],
+      project: null,
+    };
+    const optica = { id: 90, name: 'Óptica Avançada' };
+    server.use(
+      http.get('*/api/teams', () =>
+        HttpResponse.json({
+          count: 2,
+          next: null,
+          previous: null,
+          results: [
+            { ...team, id: 31, name: 'Sem Cursos', code: 'DX27-SC31', leader: null },
+            {
+              ...team,
+              id: 32,
+              name: 'Só Procura',
+              code: 'DX27-SP32',
+              leader: { name: 'Ana', course: optica },
+              wanted_courses: [optica],
+            },
+          ],
+        }),
+      ),
+    );
+    renderPage();
+
+    const vazia = await teamCard('Sem Cursos');
+    expect(vazia.queryByText('Cursos na equipe')).not.toBeInTheDocument();
+    expect(vazia.queryByText('Procurando')).not.toBeInTheDocument();
+
+    const procura = await teamCard('Só Procura');
+    expect(procura.queryByText('Cursos na equipe')).not.toBeInTheDocument();
+    // O textContent inclui as iniciais desenhadas no SVG (aria-hidden).
+    expect(courseLine(procura, 'Procurando')).toEqual(['ÓAÓptica Avançada', 1]);
+    expect(leadershipLine(procura)).toEqual(['Liderança · ÓAÓptica Avançada', 1]);
+  });
+
+  it('a busca por nome e por curso continua filtrando os cartões', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await teamCard('Cidade em Rede');
+    const search = screen.getByLabelText('Buscar equipe');
+    const card = (name: string) => screen.queryByRole('listitem', { name });
+
+    await user.type(search, 'raizes');
+    await waitFor(() => expect(card('Cidade em Rede')).not.toBeInTheDocument());
+    expect(await teamCard('Raízes do Futuro')).toBeDefined();
+
+    await user.clear(search);
+    await teamCard('Cidade em Rede');
+    await user.type(search, 'Agronomia');
+    await waitFor(() => expect(card('Cidade em Rede')).not.toBeInTheDocument());
+    const raizes = await teamCard('Raízes do Futuro');
+    expect(courseLine(raizes, 'Cursos na equipe')[0]).toContain('Agronomia');
+  });
+
   it('"Ver projeto" abre o resumo; sem desafio, avisa', async () => {
     const user = userEvent.setup();
     renderPage();
