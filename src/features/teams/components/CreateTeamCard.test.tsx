@@ -249,4 +249,15 @@ describe('CreateTeamCard — prazo muda com o popup aberto', () => {
     await settle();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
+
+  it('popup fechado pelo bloqueio leva o foco ao título do cartão, não ao body', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Harness disabled={false} />);
+    await user.click(searchButton());
+    await screen.findByRole('dialog', { name: 'Buscar colegas' });
+
+    rerender(<Harness disabled />);
+    await settle();
+    expect(screen.getByRole('heading', { name: 'Criar uma equipe' })).toHaveFocus();
+  });
 });

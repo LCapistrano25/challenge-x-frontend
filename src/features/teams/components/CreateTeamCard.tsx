@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Avatar, Button, Input, notify, CourseLabel } from '@/shared/ui';
 import { cn } from '@/shared/lib/cn';
 import { getApiError } from '@/shared/lib/api-error';
@@ -48,6 +48,7 @@ export function CreateTeamCard({
   const studentsId = useId();
   const [searching, setSearching] = useState(false);
   const searchButton = useRef<HTMLButtonElement | null>(null);
+  const title = useRef<HTMLHeadingElement>(null);
   const selected = values.students;
 
   function removeStudent(id: number) {
@@ -63,6 +64,24 @@ export function CreateTeamCard({
     // O Modal não tem gatilho do Radix: o foco volta depois que a armadilha de foco sai.
     setTimeout(() => searchButton.current?.focus());
   }
+
+  const [focusTitle, setFocusTitle] = useState(false);
+
+  // Bloqueado com o popup aberto (prazo fechou, aluno ganhou equipe): fecha de vez, sem reabrir ao desbloquear.
+  if (disabled && searching) {
+    setSearching(false);
+    setFocusTitle(true);
+  }
+
+  useEffect(() => {
+    if (!focusTitle) return;
+    // O botão "Buscar colegas" fica desabilitado: o foco vai ao título, depois do foco devolvido pelo Radix.
+    const id = setTimeout(() => {
+      setFocusTitle(false);
+      title.current?.focus();
+    });
+    return () => clearTimeout(id);
+  }, [focusTitle]);
 
   function update<K extends keyof CreateTeamValues>(key: K, value: CreateTeamValues[K]) {
     setValues((current) => ({ ...current, [key]: value }));
@@ -104,7 +123,7 @@ export function CreateTeamCard({
       className={`${styles.card} ${styles.anchor}`}
       aria-labelledby={titleId}
     >
-      <h2 id={titleId} className={styles.cardTitle}>
+      <h2 id={titleId} ref={title} tabIndex={-1} className={styles.cardTitle}>
         Criar uma equipe
       </h2>
       <p className={styles.text}>
@@ -207,7 +226,7 @@ export function CreateTeamCard({
         </Button>
       </form>
 
-      {searching && !disabled && (
+      {searching && (
         <SearchStudentsDialog
           selected={selected}
           maxInvites={maxInvites}
