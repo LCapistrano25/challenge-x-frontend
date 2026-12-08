@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, vi } from 'vitest';
 import { http as mswHttp, HttpResponse } from 'msw';
@@ -85,6 +85,55 @@ describe('Projetos finalistas (avaliador externo)', () => {
       '/avaliador/projetos/40/avaliar',
     );
     expect(list.getByRole('link', { name: 'Ver avaliação: Transparência Já' })).toBeInTheDocument();
+  });
+
+  it('no celular, mantém pendentes primeiro, filtros e o estado vazio da busca', async () => {
+    stubMatchMedia(true);
+    const user = userEvent.setup({ delay: null });
+    await renderEvaluator('/avaliador');
+
+    const list = await screen.findByRole(
+      'list',
+      { name: 'Projetos finalistas' },
+      { timeout: 5000 },
+    );
+    const statuses = within(list)
+      .getAllByRole('listitem')
+      .map((item) => within(item).getByText(/^(Pendente|Enviada)$/).textContent);
+    expect(statuses).toEqual(['Pendente', 'Pendente', 'Enviada']);
+
+    await user.selectOptions(screen.getByLabelText('Status da avaliação'), 'Enviada');
+    expect(within(list).getAllByRole('listitem')).toHaveLength(1);
+
+    await user.selectOptions(screen.getByLabelText('Status da avaliação'), 'Todos os status');
+    await user.type(screen.getByLabelText('Buscar projeto ou equipe'), 'inexistente');
+    expect(await screen.findByText('Nenhum projeto encontrado')).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Projetos finalistas' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  it('troca a lista pela tabela quando a tela deixa de ser de celular', async () => {
+    const media = stubMatchMedia(true);
+    await renderEvaluator('/avaliador');
+    await screen.findByRole('list', { name: 'Projetos finalistas' }, { timeout: 5000 });
+
+    act(() => media.change(false));
+    expect(screen.getByRole('table', { name: 'Projetos finalistas' })).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Projetos finalistas' })).not.toBeInTheDocument();
+  });
+
+  it('no celular, sem finalistas mostra o mesmo estado vazio', async () => {
+    stubMatchMedia(true);
+    server.use(
+      mswHttp.get(FINALISTS, () =>
+        HttpResponse.json({ count: 0, next: null, previous: null, results: [] }),
+      ),
+    );
+    await renderEvaluator('/avaliador');
+    expect(
+      await screen.findByText('Nenhum projeto finalista', {}, { timeout: 5000 }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Projetos finalistas' })).not.toBeInTheDocument();
   });
 
   it('filtra por status e pela busca', async () => {
