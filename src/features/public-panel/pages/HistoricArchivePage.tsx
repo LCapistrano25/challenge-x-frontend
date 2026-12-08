@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useQueries, type UseQueryResult } from '@tanstack/react-query';
 import { usePageHeader } from '@/shared/lib/page-header';
-import { Alert, Badge, Button, EmptyState, Select, Spinner, TextField } from '@/shared/ui';
+import { Alert, Button, EmptyState, Select, Spinner, TextField } from '@/shared/ui';
 import { ProjectCard } from '../components/ProjectCard';
 import { ChampionCard, RunnerUpCard } from '../components/PodiumShowcase';
 import { fetchEditionWinners } from '../api/public.api';
@@ -44,7 +44,7 @@ type NavItem =
  * em destaque (campeão em painel escuro + 2º/3º) e, por fim, os projetos da edição com filtros.
  */
 export function HistoricArchivePage() {
-  usePageHeader('Acervo Histórico', 'Galeria de vencedores e projetos das edições do Desafio X.');
+  usePageHeader('Acervo Histórico');
   const publicSite = usePublicSite();
 
   const editionsQuery = useClosedEditions();
@@ -142,18 +142,6 @@ export function HistoricArchivePage() {
 
   return frame(
     <>
-      {!publicSite && (
-        <section className={styles.hero}>
-          <Badge tone="brand" shape="pill">
-            Acervo do Desafio X
-          </Badge>
-          <h2 className={styles.heroTitle}>Acervo Histórico</h2>
-          <p className={styles.heroSubtitle}>
-            Reveja a galeria de vencedores e os projetos das edições anteriores do Desafio X.
-          </p>
-        </section>
-      )}
-
       <EditionRail items={navItems} activeKey={activeKey} onSelect={setSelectedKey} />
 
       {activeItem && (

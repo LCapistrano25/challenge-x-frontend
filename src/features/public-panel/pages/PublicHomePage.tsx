@@ -2,6 +2,7 @@ import { NoOpenEdition } from '../components/NoOpenEdition';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/features/auth';
+import { usePageHeader } from '@/shared/lib/page-header';
 import {
   EditionHero,
   HelpResources,
@@ -65,7 +66,20 @@ const STUDENT_FAQ = { to: '/academico/duvidas', label: 'Perguntas frequentes' };
 /** Visitante vê a landing institucional; quem está logado continua com a home dentro do próprio layout. */
 export function PublicHomePage() {
   const { user } = useAuth();
-  return user ? <SignedInHome /> : <LandingPage />;
+  return user ? (
+    <>
+      {user.role === 'EXTERNAL_EVALUATOR' && <EvaluatorHomeHeader name={user.name} />}
+      <SignedInHome />
+    </>
+  ) : (
+    <LandingPage />
+  );
+}
+
+function EvaluatorHomeHeader({ name }: { name: string }) {
+  const firstName = name.trim().split(/\s+/)[0];
+  usePageHeader(firstName ? `Olá, ${firstName}!` : 'Olá!', 'Bem-vindo ao seu painel de avaliação.');
+  return null;
 }
 
 function SignedInHome() {
