@@ -3,9 +3,20 @@ import { act, render, screen, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { routes } from '@/app/router/routes';
 import { AuthProvider, simulateMicrosoftLogin } from '@/features/auth';
+import styles from '../components/LegalDocumentBody.module.css';
 import { PRIVACY_POLICY } from '../content/privacy-policy';
 import { TERMS_OF_USE } from '../content/terms-of-use';
 import type { LegalDocument } from '../types';
+
+/**
+ * Classe do CSS Module (o tipo admite undefined). Com `css: false` no Vitest, qualquer chave
+ * vira nome de classe: o teste confere a classe aplicada, não a regra no CSS.
+ */
+function cssClass(name: string) {
+  const className = styles[name];
+  if (!className) throw new Error(`classe .${name} ausente em LegalDocumentBody.module.css`);
+  return className;
+}
 
 function renderRoute(path: string) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -139,8 +150,29 @@ describe.each(LEGAL_PAGES)('$path: texto e links', ({ path, document, hrefs }) =
       if (link.getAttribute('target') === '_blank') {
         expect(link).toHaveAttribute('rel', 'noopener noreferrer');
       }
+      expect(link).toHaveClass(cssClass('link'));
     }
   });
+
+  it('só as tabelas de 2 colunas se ajustam à largura; as maiores rolam no container', async () => {
+    renderRoute(path);
+    const tables = within(await screen.findByRole('article')).getAllByRole('table');
+
+    for (const table of tables) {
+      const columns = within(table).getAllByRole('columnheader').length;
+      const wrap = table.parentElement;
+      if (columns === 2) expect(wrap).toHaveClass(cssClass('fit'));
+      else expect(wrap).not.toHaveClass(cssClass('fit'));
+    }
+  });
+});
+
+it('a Política tem a tabela de 3 colunas (perfis), que não recebe o ajuste', async () => {
+  renderRoute('/privacidade');
+  const profiles = await screen.findByRole('table', { name: '3. Perfis e limites de acesso' });
+
+  expect(within(profiles).getAllByRole('columnheader')).toHaveLength(3);
+  expect(profiles.parentElement).not.toHaveClass(cssClass('fit'));
 });
 
 describe('páginas legais com sessão', () => {
