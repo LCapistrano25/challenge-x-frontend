@@ -14,28 +14,6 @@
   --rail-bg: var(--paper, var(--color-bg-secondary));
 }
 
-/* --- Cabeçalho (apenas quando logado, sem o hero do site) --- */
-.hero {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--spacing-2);
-}
-
-.heroTitle {
-  margin: 0;
-  font-size: 28px;
-  font-weight: var(--font-weight-bold);
-  line-height: 1.2;
-}
-
-.heroSubtitle {
-  margin: 0;
-  max-width: 52ch;
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-body);
-}
-
 /* --- Seletor editorial de edições --- */
 .rail {
   /* Sangra até as bordas do container (padding da página) nos dois lados, mantendo
@@ -453,18 +431,18 @@
   }
 }
 
+@media (max-width: 48rem) {
+  .page:not(.wide) {
+    --rail-top: 4rem;
+  }
+}
+
 @media (max-width: 40rem) {
   .page {
     padding: var(--spacing-4) var(--spacing-4) var(--spacing-8);
   }
-  .page:not(.wide) {
-    --rail-top: 7rem;
-  }
   .filters {
     grid-template-columns: 1fr;
-  }
-  .heroTitle {
-    font-size: 24px;
   }
   /* Mobile: edições em slide horizontal, sem quebrar em grade. */
   .rail {
