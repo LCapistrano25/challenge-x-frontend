@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Outlet, ScrollRestoration } from 'react-router-dom';
 import { ROLE_LABEL, useAuth } from '@/features/auth';
 import { editionLabel, useCurrentEdition } from '@/features/public-panel';
@@ -31,9 +31,25 @@ function AppHeader({
   const { user } = useAuth();
   const content = usePageHeaderContent();
   const edition = useCurrentEdition().data?.edition;
+  const ref = useRef<HTMLElement>(null);
+
+  // A barra cresce quando o título quebra linha; elementos sticky (ex.: trilha do Acervo) usam a altura real.
+  useEffect(() => {
+    const header = ref.current;
+    if (!header || typeof ResizeObserver === 'undefined') return;
+    const root = document.documentElement.style;
+    const update = () => root.setProperty('--app-header-height', `${header.offsetHeight}px`);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(header);
+    return () => {
+      observer.disconnect();
+      root.removeProperty('--app-header-height');
+    };
+  }, []);
 
   return (
-    <header className="app-header">
+    <header ref={ref} className="app-header">
       <HeaderParticles />
       {onOpenMenu && (
         <button
