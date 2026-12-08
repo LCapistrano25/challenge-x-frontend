@@ -186,11 +186,6 @@
   font-size: var(--font-size-small);
 }
 
-.sentTable {
-  width: 100%;
-  min-width: 0;
-}
-
 .columns {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr);
@@ -368,83 +363,79 @@ legend.questionHead + * {
   .statsRow {
     grid-template-columns: minmax(0, 1fr);
   }
+}
 
-  .sentTable.sentTable {
-    overflow: visible;
-    border: 0;
-    background: transparent;
-  }
+/* ---- Lista de cards no celular (substitui a tabela; ver useIsMobile) ---- */
+.rowList {
+  display: grid;
+  gap: var(--spacing-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 
-  .sentTable.sentTable :global(table) {
-    display: block;
-    min-width: 0;
-    width: 100%;
-  }
+.rowCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  min-width: 0;
+  padding: var(--spacing-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-secondary);
+}
 
-  .sentTable :global(thead) {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    clip-path: inset(50%);
-  }
+.rowHead {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
 
-  .sentTable :global(tbody) {
-    display: grid;
-    gap: var(--spacing-3);
-  }
+.rowTitle {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
+}
 
-  .sentTable :global(tbody tr) {
-    display: grid;
-    min-width: 0;
-    padding: var(--spacing-2);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
-    background: var(--color-bg-secondary);
-  }
+.rowTeam {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  overflow-wrap: anywhere;
+}
 
-  .sentTable :global(tbody td) {
-    display: flex;
-    min-width: 0;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--spacing-3);
-    padding: var(--spacing-2);
-    border-bottom: 1px solid var(--color-border);
-    overflow-wrap: anywhere;
-  }
+.rowMeta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-3);
+  margin: 0;
+}
 
-  .sentTable :global(tbody td)::before {
-    flex: 0 0 auto;
-    color: var(--color-text-secondary);
-    font-size: var(--font-size-caption);
-    font-weight: var(--font-weight-semibold);
-    content: attr(data-label);
-  }
+.rowField {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
 
-  .sentTable :global(tbody td:first-child) {
-    display: block;
-  }
+.rowField dt {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-semibold);
+}
 
-  .sentTable :global(tbody td:first-child)::before {
-    display: block;
-    margin-bottom: var(--spacing-1);
-  }
+.rowField dd {
+  margin: 0;
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
 
-  .sentTable :global(tbody td:last-child) {
-    border-bottom: 0;
-  }
-
-  .sentTable :global(tbody td:last-child)::before {
-    content: none;
-  }
-
-  .sentTable :global(tbody td:last-child a) {
-    width: 100%;
-    justify-content: center;
-  }
+/* Botão de ação ocupa a largura do card e fica fácil de tocar. */
+.rowAction {
+  width: 100%;
+  justify-content: center;
 }
 
 /* Tema imersivo: contorno lilás e brilho neon (tokens em styles/tokens/immersive.css). */

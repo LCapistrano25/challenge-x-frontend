@@ -1,12 +1,14 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { afterEach, vi } from 'vitest';
 import { http as mswHttp, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { routes } from '@/app/router/routes';
 import { AuthProvider } from '@/features/auth';
 import { server } from '@/mocks/server';
 import { http } from '@/shared/lib/http';
+import { stubMatchMedia } from '@/test/match-media';
 
 async function renderEvaluator(path: string) {
   await http.post('/api/auth/sessions/password', {
@@ -26,6 +28,10 @@ async function renderEvaluator(path: string) {
 const FINALISTS = '*/api/evaluator/finalists';
 
 describe('Projetos finalistas (avaliador externo)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it('lista os finalistas com a situação da avaliação', async () => {
     await renderEvaluator('/avaliador');
 
@@ -57,6 +63,28 @@ describe('Projetos finalistas (avaliador externo)', () => {
     expect(counters.getByText('3 atribuídos')).toBeInTheDocument();
     expect(counters.getByText('2 pendentes')).toBeInTheDocument();
     expect(counters.getByText('1 enviadas')).toBeInTheDocument();
+  });
+
+  it('no celular, lista os finalistas como cards (sem tabela)', async () => {
+    stubMatchMedia(true);
+    await renderEvaluator('/avaliador');
+
+    const list = within(
+      await screen.findByRole('list', { name: 'Projetos finalistas' }, { timeout: 5000 }),
+    );
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(list.getAllByRole('listitem')).toHaveLength(3);
+    expect(list.getByText('Equipe Aurora')).toBeInTheDocument();
+    expect(list.getAllByText('Pendente')).toHaveLength(2);
+    expect(list.getByRole('link', { name: 'Inclusão Digital no Campo' })).toHaveAttribute(
+      'href',
+      '/avaliador/projetos/40',
+    );
+    expect(list.getByRole('link', { name: 'Avaliar: Inclusão Digital no Campo' })).toHaveAttribute(
+      'href',
+      '/avaliador/projetos/40/avaliar',
+    );
+    expect(list.getByRole('link', { name: 'Ver avaliação: Transparência Já' })).toBeInTheDocument();
   });
 
   it('filtra por status e pela busca', async () => {

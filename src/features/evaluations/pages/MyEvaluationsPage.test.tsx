@@ -8,6 +8,7 @@ import { AuthProvider } from '@/features/auth';
 import { publicProjects } from '@/mocks/fixtures/academic-home';
 import { server } from '@/mocks/server';
 import { http } from '@/shared/lib/http';
+import { stubMatchMedia } from '@/test/match-media';
 
 async function renderEvaluator(path: string) {
   await http.post('/api/auth/sessions/password', {
@@ -25,23 +26,6 @@ async function renderEvaluator(path: string) {
 }
 
 const FINALISTS = '*/api/evaluator/finalists';
-
-/** matchMedia que casa com uma media query fixa (ex.: simular o celular nos testes). */
-function stubMatchMedia(matches: boolean) {
-  vi.stubGlobal(
-    'matchMedia',
-    vi.fn().mockImplementation((query: string) => ({
-      matches,
-      media: query,
-      onchange: null,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-    })),
-  );
-}
 
 describe('Minhas avaliações', () => {
   afterEach(() => {
