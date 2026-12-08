@@ -143,6 +143,7 @@ const ERROR_MESSAGE: Record<string, string> = {
   team_name_taken: 'Já existe uma equipe com este nome nesta edição.',
   no_current_edition: 'Não há edição vigente no momento.',
   request_not_pending: 'Esta solicitação não está mais pendente.',
+  throttled: 'Muitas buscas seguidas. Aguarde um minuto e tente de novo.',
 };
 
 /** Mensagem para o usuário: código conhecido → texto da tela; senão a mensagem da API. */
@@ -151,6 +152,10 @@ export function describeTeamError(error: unknown, fallback: string) {
   if (!apiError) return fallback;
   return ERROR_MESSAGE[apiError.code] ?? apiError.message ?? fallback;
 }
+
+/** Busca de colegas: o 429 não se repete (cada tentativa gasta o limite); o resto tenta 1 vez, como o padrão. */
+export const retryUnlessThrottled = (failureCount: number, error: unknown) =>
+  failureCount < 1 && getApiError(error)?.code !== 'throttled';
 
 /** Códigos de erro que mudam o estado da lista (equipe lotou, prazo acabou…). */
 export const isTeamStateConflict = (error: unknown) => {

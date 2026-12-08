@@ -5,9 +5,12 @@ import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
 import { CreateTeamCard, type CreateTeamCardProps } from './CreateTeamCard';
 
-function renderCard(props: Partial<CreateTeamCardProps> = {}) {
+function renderCard(
+  props: Partial<CreateTeamCardProps> = {},
+  queries: { retry: number | false; retryDelay?: number } = { retry: false },
+) {
   const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    defaultOptions: { queries, mutations: { retry: false } },
   });
   const { container } = render(
     <QueryClientProvider client={queryClient}>
@@ -56,6 +59,43 @@ describe('CreateTeamCard — popup "Buscar colegas"', () => {
     await user.clear(field);
     await user.type(field, 'Mar');
     expect(await dialog.findByRole('button', { name: 'Adicionar Maria Souza' })).toBeEnabled();
+    expect(terms).toEqual(['Mar']);
+  });
+
+  it('ao abrir, o foco vai para o campo "Nome do colega"', async () => {
+    const user = userEvent.setup();
+    renderCard();
+    const dialog = await openSearch(user);
+
+    await waitFor(() => expect(dialog.getByLabelText('Nome do colega')).toHaveFocus());
+  });
+
+  it('no limite de buscas (429) mostra texto claro e não repete a chamada', async () => {
+    const terms = spySearch();
+    server.use(
+      http.get('*/api/me/invitable-students', () =>
+        HttpResponse.json(
+          {
+            error: {
+              code: 'throttled',
+              message: 'Pedido foi suprimido. Espera-se que esteja diponível em 52 segundos.',
+            },
+          },
+          { status: 429, headers: { 'Retry-After': '52' } },
+        ),
+      ),
+    );
+    const user = userEvent.setup();
+    // Mesmo padrão de produção (retry: 1), sem espera entre tentativas.
+    renderCard({}, { retry: 1, retryDelay: 0 });
+    const dialog = await openSearch(user);
+
+    await user.type(dialog.getByLabelText('Nome do colega'), 'Mar');
+
+    expect(await dialog.findByRole('alert')).toHaveTextContent(
+      'Muitas buscas seguidas. Aguarde um minuto e tente de novo.',
+    );
+    await settle();
     expect(terms).toEqual(['Mar']);
   });
 

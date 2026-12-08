@@ -37,9 +37,9 @@ async function signIn(email: string, name: string) {
   await http.post('/api/auth/sessions/password', { email, password: '123456' });
 }
 
-function renderPage() {
+function renderPage(queries: { retry: number | false; retryDelay?: number } = { retry: false }) {
   const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    defaultOptions: { queries, mutations: { retry: false } },
   });
   render(
     <QueryClientProvider client={queryClient}>
@@ -94,6 +94,30 @@ describe('MyTeamPage — líder', () => {
 
     await user.click(invite);
     await waitFor(() => expect(body).toEqual({ student_id: 42 }));
+  });
+
+  it('no limite de buscas (429) mostra texto claro e não repete a chamada', async () => {
+    const searched: string[] = [];
+    server.use(
+      mswHttp.get('*/api/teams/:teamId/invitable-students', ({ request }) => {
+        searched.push(new URL(request.url).searchParams.get('search') ?? '');
+        return HttpResponse.json(
+          { error: { code: 'throttled', message: 'Pedido foi suprimido.' } },
+          { status: 429, headers: { 'Retry-After': '52' } },
+        );
+      }),
+    );
+    const user = userEvent.setup({ delay: null });
+    // Mesmo padrão de produção (retry: 1), sem espera entre tentativas.
+    renderPage({ retry: 1, retryDelay: 0 });
+
+    await user.type(await screen.findByLabelText('Buscar estudante pelo nome'), 'Mar');
+
+    expect(
+      await screen.findByText('Muitas buscas seguidas. Aguarde um minuto e tente de novo.'),
+    ).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(searched).toEqual(['Mar']);
   });
 
   it('mostra a gestão da equipe como no Figma', async () => {

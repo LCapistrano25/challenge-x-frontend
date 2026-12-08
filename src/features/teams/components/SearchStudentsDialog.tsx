@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Avatar, Button, CourseLabel, Modal, TextField } from '@/shared/ui';
 import { useDebouncedValue } from '@/shared/lib/use-debounced-value';
 import { fetchMyInvitableStudents } from '../api/teams.api';
-import { describeTeamError } from '../lib/team-formation';
+import { describeTeamError, retryUnlessThrottled } from '../lib/team-formation';
 import type { InvitableStudent } from '../types';
 import styles from './FindTeam.module.css';
 
@@ -30,6 +30,7 @@ export function SearchStudentsDialog({
     queryKey: ['me', 'invitable-students', term],
     queryFn: () => fetchMyInvitableStudents(term),
     enabled: ready,
+    retry: retryUnlessThrottled,
   });
   const selectedIds = new Set(selected.map((student) => student.id));
   const full = selected.length >= maxInvites;
@@ -52,6 +53,8 @@ export function SearchStudentsDialog({
         <TextField
           label="Nome do colega"
           type="search"
+          // Foco inicial no campo, não no X: o Radix mantém o foco que já está dentro do popup.
+          autoFocus
           autoComplete="off"
           value={search}
           hint="Digite ao menos 3 letras. Aparecem só estudantes sem equipe."
