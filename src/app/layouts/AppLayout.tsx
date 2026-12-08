@@ -113,6 +113,9 @@ export function AppLayout({ area, nav }: AppLayoutProps) {
   const brand = user?.role === 'EXTERNAL_EVALUATOR';
   const barItems = items.filter((item) => item.mobileBar);
   const hybrid = barItems.length > 0;
+  // Áreas sem barra inferior (ex.: administração) usam gaveta pelo ☰, sem trilho lateral no celular.
+  const menuMode = !hybrid;
+  const hasDrawer = hybrid || menuMode;
   const [menuOpen, setMenuOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -133,7 +136,7 @@ export function AppLayout({ area, nav }: AppLayoutProps) {
   return (
     <PageHeaderProvider>
       <div
-        className={`layout app-shell${hybrid ? ' app-shell--hybrid' : ''}${brand ? ' app-shell--brand' : ''}`}
+        className={`layout app-shell${hybrid ? ' app-shell--hybrid' : ''}${menuMode ? ' app-shell--menu' : ''}${brand ? ' app-shell--brand' : ''}`}
       >
         <Sidebar
           area={area}
@@ -148,12 +151,12 @@ export function AppLayout({ area, nav }: AppLayoutProps) {
                 }
               : undefined
           }
-          drawer={hybrid ? { open: menuOpen, onClose: () => setMenuOpen(false) } : undefined}
+          drawer={hasDrawer ? { open: menuOpen, onClose: () => setMenuOpen(false) } : undefined}
         />
         <div className="app-main">
           <AppHeader
             area={area}
-            onOpenMenu={hybrid ? () => setMenuOpen(true) : undefined}
+            onOpenMenu={hasDrawer ? () => setMenuOpen(true) : undefined}
             onRequestLogout={() => setLogoutConfirmOpen(true)}
           />
           <main className="app-content">

@@ -70,7 +70,7 @@ describe('AdminDashboardPage — painel administrativo (RF20)', () => {
     renderPage();
 
     const teams = within(await screen.findByRole('region', { name: 'Equipes e projetos' }));
-    expect(teams.getByRole('link', { name: 'Ver todas' })).toHaveAttribute(
+    expect(teams.getByRole('link', { name: /Ver todas/ })).toHaveAttribute(
       'href',
       '/admin/equipes',
     );
