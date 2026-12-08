@@ -1,8 +1,5 @@
-import { useQuery } from '@tanstack/react-query';
-import { useId, useState, type FormEvent } from 'react';
-import { Button, Input, TextField, Textarea, notify, CourseLabel } from '@/shared/ui';
-import { useDebouncedValue } from '@/shared/lib/use-debounced-value';
-import { fetchMyInvitableStudents } from '../api/teams.api';
+import { useId, useRef, useState, type FormEvent } from 'react';
+import { Avatar, Button, Input, notify, CourseLabel } from '@/shared/ui';
 import { cn } from '@/shared/lib/cn';
 import { getApiError } from '@/shared/lib/api-error';
 import { useCreateTeam } from '../hooks/useTeamFormation';
@@ -16,11 +13,11 @@ import {
   type CreateTeamErrors,
   type CreateTeamValues,
 } from '../lib/team-formation';
-import type { InvitableStudent, Team } from '../types';
+import type { Team } from '../types';
+import { SearchStudentsDialog } from './SearchStudentsDialog';
 import styles from './FindTeam.module.css';
 
-const EMPTY: CreateTeamValues = { name: '', inviteEmails: '', students: [] };
-const MIN_SEARCH = 3;
+const EMPTY: CreateTeamValues = { name: '', students: [] };
 
 export interface CreateTeamCardProps {
   /** Nome do aluno logado (vira líder da equipe). */
@@ -48,27 +45,23 @@ export function CreateTeamCard({
   const limit = maxMembers ?? DEFAULT_MAX_MEMBERS;
   const minInvites = Math.max(1, (minMembers ?? 2) - 1);
   const maxInvites = Math.max(1, limit - 1);
-  const [search, setSearch] = useState('');
-  const term = useDebouncedValue(search.trim());
-  const ready = term.length >= MIN_SEARCH && !disabled;
-  const found = useQuery({
-    queryKey: ['me', 'invitable-students', term],
-    queryFn: () => fetchMyInvitableStudents(term),
-    enabled: ready,
-  });
-  const selected = values.students ?? [];
-  const selectedIds = new Set(selected.map((student) => student.id));
-
-  function addStudent(student: InvitableStudent) {
-    update('students', [...selected, student]);
-    if (errors.inviteEmails) setErrors((current) => ({ ...current, inviteEmails: undefined }));
-  }
+  const studentsId = useId();
+  const [searching, setSearching] = useState(false);
+  const searchButton = useRef<HTMLButtonElement | null>(null);
+  const selected = values.students;
 
   function removeStudent(id: number) {
     update(
       'students',
       selected.filter((student) => student.id !== id),
     );
+    searchButton.current?.focus();
+  }
+
+  function closeSearch() {
+    setSearching(false);
+    // O Modal não tem gatilho do Radix: o foco volta depois que a armadilha de foco sai.
+    setTimeout(() => searchButton.current?.focus());
   }
 
   function update<K extends keyof CreateTeamValues>(key: K, value: CreateTeamValues[K]) {
@@ -97,7 +90,7 @@ export function CreateTeamCard({
           return;
         }
         if (code === 'team_invitations_required') {
-          setErrors({ inviteEmails: describeTeamError(error, '') });
+          setErrors({ students: describeTeamError(error, '') });
           return;
         }
         notify.error(describeTeamError(error, 'Não foi possível criar a equipe. Tente de novo.'));
@@ -147,47 +140,23 @@ export function CreateTeamCard({
         </div>
 
         <div className={styles.field}>
-          <TextField
-            label="Buscar colega pelo nome"
-            type="search"
-            autoComplete="off"
-            value={search}
-            hint={`Convide de ${minInvites} a ${maxInvites} colegas, pela busca ou por e-mail. Digite ao menos 3 letras.`}
-            disabled={disabled}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-          {ready && found.isError && (
-            <p role="alert" className={styles.fieldError}>
-              {describeTeamError(found.error, 'Não foi possível buscar colegas.')}
-            </p>
-          )}
-          {ready && found.data && (
-            <ul aria-label="Colegas encontrados">
-              {found.data.results.length === 0 && (
-                <li className={styles.caption}>Nenhum colega disponível com esse nome.</li>
-              )}
-              {found.data.results
-                .filter((student) => !selectedIds.has(student.id))
-                .map((student) => (
-                  <li key={student.id} className={styles.text}>
-                    {student.name} · <CourseLabel name={student.course.name} />{' '}
-                    <Button
-                      size="small"
-                      variant="secondary"
-                      aria-label={`Adicionar ${student.name}`}
-                      onClick={() => addStudent(student)}
-                    >
-                      Adicionar
-                    </Button>
-                  </li>
-                ))}
-            </ul>
-          )}
+          <div className={styles.invitedHeader}>
+            <span id={`${studentsId}-label`} className={styles.label}>
+              Colegas convidados
+            </span>
+            <span className={styles.caption}>
+              {selected.length} de {maxInvites}
+            </span>
+          </div>
           {selected.length > 0 && (
-            <ul aria-label="Colegas convidados">
+            <ul className={styles.people} aria-labelledby={`${studentsId}-label`}>
               {selected.map((student) => (
-                <li key={student.id} className={styles.text}>
-                  {student.name} · <CourseLabel name={student.course.name} />{' '}
+                <li key={student.id} className={styles.personRow}>
+                  <Avatar name={student.name} />
+                  <span className={styles.personText}>
+                    <span className={styles.personName}>{student.name}</span>
+                    <CourseLabel name={student.course.name} className={styles.personMeta} />
+                  </span>
                   <Button
                     size="small"
                     variant="ghost"
@@ -201,19 +170,27 @@ export function CreateTeamCard({
               ))}
             </ul>
           )}
+          <Button
+            variant="secondary"
+            className={styles.action}
+            aria-describedby={errors.students ? `${studentsId}-error` : `${studentsId}-hint`}
+            disabled={disabled}
+            onClick={(event) => {
+              searchButton.current = event.currentTarget;
+              setSearching(true);
+            }}
+          >
+            Buscar colegas
+          </Button>
+          {errors.students && (
+            <p id={`${studentsId}-error`} role="alert" className={styles.fieldError}>
+              {errors.students}
+            </p>
+          )}
+          <p id={`${studentsId}-hint`} className={styles.caption}>
+            Convide de {minInvites} a {maxInvites} colegas.
+          </p>
         </div>
-
-        <Textarea
-          className={styles.field}
-          label="Convites por e-mail institucional"
-          placeholder="colega1@universidade.edu.br, colega2@universidade.edu.br"
-          hint="Para quem você não achou pelo nome. Separe por vírgula ou quebra de linha."
-          rows={2}
-          value={values.inviteEmails}
-          onChange={(event) => update('inviteEmails', event.target.value)}
-          error={errors.inviteEmails}
-          disabled={disabled}
-        />
 
         <p className={styles.text}>
           {studentName ? `Seu perfil: ${studentName}. ` : ''}Você será o líder da nova equipe.
@@ -229,6 +206,15 @@ export function CreateTeamCard({
           Criar equipe
         </Button>
       </form>
+
+      {searching && !disabled && (
+        <SearchStudentsDialog
+          selected={selected}
+          maxInvites={maxInvites}
+          onAdd={(student) => update('students', [...selected, student])}
+          onClose={closeSearch}
+        />
+      )}
     </section>
   );
 }

@@ -236,43 +236,148 @@ describe('FindTeamPage', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Criar equipe' }));
     expect(await screen.findByText('Informe o nome da equipe.')).toBeInTheDocument();
-    expect(
-      screen.getByText('Convide ao menos um colega: busque pelo nome ou informe o e-mail.'),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Buscar colegas' })).toHaveAccessibleDescription(
+      /Convide ao menos \d+ estudantes? para criar a equipe\./,
+    );
 
     await user.type(screen.getByLabelText('Nome da equipe *'), 'AB');
     await user.click(screen.getByRole('button', { name: 'Criar equipe' }));
     expect(await screen.findByText(/entre 3 e 60 caracteres/)).toBeInTheDocument();
   });
 
-  it('cria a equipe e leva para a página da equipe', async () => {
-    const user = userEvent.setup();
+  /** Escolhe os colegas no popup "Buscar colegas" e o fecha. */
+  async function invite(user: ReturnType<typeof userEvent.setup>, ...names: string[]) {
+    await user.click(await screen.findByRole('button', { name: 'Buscar colegas' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Buscar colegas' }));
+    await user.type(dialog.getByLabelText('Nome do colega'), 'Mari');
+    for (const name of names) {
+      await user.click(await dialog.findByRole('button', { name: `Adicionar ${name}` }));
+    }
+    await user.click(dialog.getByRole('button', { name: 'Concluir' }));
+  }
+
+  const invited = () => within(screen.getByRole('list', { name: 'Colegas convidados' }));
+
+  it('não tem mais o campo de convites por e-mail', async () => {
     renderPage();
 
-    await user.type(await screen.findByLabelText('Nome da equipe *'), 'Nova Equipe');
-    await user.type(
-      screen.getByLabelText('Convites por e-mail institucional'),
-      'ana@universidade.edu.br, bia@universidade.edu.br',
-    );
-    await user.click(screen.getByRole('button', { name: 'Criar equipe' }));
-
-    expect(await screen.findByText('Página da minha equipe')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Buscar colegas' })).toBeInTheDocument();
+    expect(screen.queryByLabelText(/e-mail/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Nome do colega')).not.toBeInTheDocument();
   });
 
-  it('cria a equipe com colegas escolhidos pela busca (#399)', async () => {
+  it('adiciona colegas pelo popup e envia só student_id', async () => {
+    let body: unknown;
+    server.use(
+      http.post('*/api/teams', async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({ id: 99, name: 'Nova Equipe' }, { status: 201 });
+      }),
+    );
     const user = userEvent.setup();
     renderPage();
 
     await user.type(await screen.findByLabelText('Nome da equipe *'), 'Nova Equipe');
-    await user.type(screen.getByLabelText('Buscar colega pelo nome'), 'Mari');
-    await user.click(await screen.findByRole('button', { name: 'Adicionar Maria Souza' }));
-    await user.click(screen.getByRole('button', { name: 'Adicionar Mariana Lima' }));
+    await invite(user, 'Maria Souza', 'Mariana Lima');
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Buscar colegas' })).toHaveFocus(),
+    );
+    expect(invited().getByText('Maria Souza')).toBeInTheDocument();
+    expect(screen.getByText('2 de 5')).toBeInTheDocument();
+
+    // Reabrir mantém os escolhidos, marcados como "Na lista".
+    await user.click(screen.getByRole('button', { name: 'Buscar colegas' }));
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(dialog.getByText('2 de 5 escolhidos')).toBeInTheDocument();
+    await user.type(dialog.getByLabelText('Nome do colega'), 'Mari');
+    expect(await dialog.findAllByText('Na lista')).toHaveLength(2);
+    await user.keyboard('{Escape}');
+
+    await user.click(screen.getByRole('button', { name: 'Criar equipe' }));
+    expect(await screen.findByText('Página da minha equipe')).toBeInTheDocument();
+    expect(body).toEqual({
+      name: 'Nova Equipe',
+      invitations: [{ student_id: 42 }, { student_id: 43 }],
+    });
+  });
+
+  it('remove um colega escolhido', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await invite(user, 'Maria Souza', 'Mariana Lima');
+
+    await user.click(screen.getByRole('button', { name: 'Remover Maria Souza' }));
+
+    expect(invited().queryByText('Maria Souza')).not.toBeInTheDocument();
+    expect(invited().getByText('Mariana Lima')).toBeInTheDocument();
+    expect(screen.getByText('1 de 5')).toBeInTheDocument();
+  });
+
+  it('no máximo de convites, desabilita os demais "Adicionar" e avisa', async () => {
+    server.use(withoutTeam({ min_members: 2, max_members: 2 }));
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText('Convide de 1 a 1 colegas.');
+
+    await user.click(screen.getByRole('button', { name: 'Buscar colegas' }));
+    const dialog = within(await screen.findByRole('dialog'));
+    await user.type(dialog.getByLabelText('Nome do colega'), 'Mari');
+    await user.click(await dialog.findByRole('button', { name: 'Adicionar Maria Souza' }));
+
+    expect(dialog.getByRole('button', { name: 'Adicionar Mariana Lima' })).toBeDisabled();
+    expect(dialog.getByText(/máximo de colegas/)).toBeInTheDocument();
+  });
+
+  it('na busca, avisa erro, nenhum resultado e que há mais resultados', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole('button', { name: 'Buscar colegas' }));
+    const dialog = within(await screen.findByRole('dialog'));
+    const field = dialog.getByLabelText('Nome do colega');
+
+    await user.type(field, 'zzz');
+    expect(await dialog.findByText('Nenhum colega disponível com esse nome.')).toBeInTheDocument();
+
+    server.use(
+      http.get('*/api/me/invitable-students', () =>
+        HttpResponse.json({ count: 30, next: 'x', previous: null, results: [] }),
+      ),
+    );
+    await user.clear(field);
+    await user.type(field, 'abc');
     expect(
-      within(screen.getByRole('list', { name: 'Colegas convidados' })).getByText(/Maria Souza/),
+      await dialog.findByText('Há mais resultados: digite mais letras do nome.'),
     ).toBeInTheDocument();
+
+    server.use(
+      http.get('*/api/me/invitable-students', () => new HttpResponse(null, { status: 500 })),
+    );
+    await user.clear(field);
+    await user.type(field, 'def');
+    expect(await dialog.findByRole('alert')).toHaveTextContent('Não foi possível buscar colegas.');
+  });
+
+  it('mostra junto de "Buscar colegas" a falta de convites apontada pela API', async () => {
+    server.use(
+      http.post('*/api/teams', () =>
+        HttpResponse.json(
+          { error: { code: 'team_invitations_required', message: 'Convide mais alunos.' } },
+          { status: 400 },
+        ),
+      ),
+    );
+    const user = userEvent.setup();
+    renderPage();
+    await user.type(await screen.findByLabelText('Nome da equipe *'), 'Nova Equipe');
+    await invite(user, 'Maria Souza', 'Mariana Lima');
     await user.click(screen.getByRole('button', { name: 'Criar equipe' }));
 
-    expect(await screen.findByText('Página da minha equipe')).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Convide mais alunos.');
+    expect(screen.getByRole('button', { name: 'Buscar colegas' })).toHaveAccessibleDescription(
+      'Convide mais alunos.',
+    );
   });
 
   it('mostra o erro de nome repetido no campo', async () => {
@@ -280,10 +385,7 @@ describe('FindTeamPage', () => {
     renderPage();
 
     await user.type(await screen.findByLabelText('Nome da equipe *'), 'EcoLab');
-    await user.type(
-      screen.getByLabelText('Convites por e-mail institucional'),
-      'ana@universidade.edu.br, bia@universidade.edu.br',
-    );
+    await invite(user, 'Maria Souza', 'Mariana Lima');
     await user.click(screen.getByRole('button', { name: 'Criar equipe' }));
 
     expect(
@@ -386,6 +488,7 @@ describe('FindTeamPage', () => {
 
     expect(await screen.findByText(/O prazo de formação terminou/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Criar equipe' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Buscar colegas' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Verificar código' })).toBeDisabled();
     const raizes = await teamCard('Raízes do Futuro');
     expect(raizes.getByRole('button', { name: /Solicitar entrada/ })).toBeDisabled();
