@@ -77,7 +77,7 @@ function ProfileCard({ profile }: { profile: MyProfile }) {
             </h2>
             <p className={styles.name}>{profile.name}</p>
             <p className={styles.subtitle}>
-              <CourseLabel name={profile.course.name} /> · {profile.term}º período
+              <CourseLabel name={profile.course.name} /> · {profile.term}º{' '}período
             </p>
           </div>
         </div>

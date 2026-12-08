@@ -53,6 +53,18 @@ describe('EditTeamDialog — bordas', () => {
     await waitFor(() => expect(bodies).toEqual([{ name: 'Nova Aurora', wanted_course_ids: [3] }]));
   });
 
+  it('cada curso tem o ícone no rótulo e o nome da caixa continua sendo o do curso', async () => {
+    renderDialog(buildMyTeam());
+
+    const cursos = await group();
+    const box = await cursos.findByRole('checkbox', { name: 'Design Digital' });
+    expect(box).toHaveAccessibleName('Design Digital');
+    expect(box.closest('label')?.querySelector('[data-course-icon]')).toBeInTheDocument();
+    for (const each of cursos.getAllByRole('checkbox')) {
+      expect(each.closest('label')?.querySelector('[data-course-icon]')).toBeInTheDocument();
+    }
+  });
+
   it('desmarcar todos os cursos envia []', async () => {
     const bodies = capturePatch();
     renderDialog(buildMyTeam());

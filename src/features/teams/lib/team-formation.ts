@@ -107,15 +107,6 @@ export function describeVacancies(team: Pick<TeamListing, 'member_count' | 'avai
   return `${team.member_count} de ${max} integrantes · ${plural(team.available_slots, 'vaga', 'vagas')}`;
 }
 
-/** "Liderança · Agronomia" (curso de quem lidera; os cursos da equipe têm linha própria). */
-export function describeLeadership(team: Pick<TeamListing, 'leader'>) {
-  return team.leader ? `Liderança · ${team.leader.course.name}` : 'Liderança';
-}
-
-/** "Agronomia · Engenharia de Software" */
-export const joinCourseNames = (courses: { name: string }[]) =>
-  courses.map((course) => course.name).join(' · ');
-
 /* --- Prazo de formação --- */
 
 export type FormationStatus = 'OPEN' | 'UPCOMING' | 'CLOSED' | 'UNKNOWN';

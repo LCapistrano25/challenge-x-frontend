@@ -56,6 +56,18 @@ function renderPage() {
 
 const teamCard = async (name: string) => within(await screen.findByRole('listitem', { name }));
 
+/** Linha "rótulo: cursos": o texto inteiro do valor e quantos ícones de curso ele tem. */
+function courseLine(card: ReturnType<typeof within>, label: string) {
+  const value = card.getByText(label).nextElementSibling;
+  return [value?.textContent, value?.querySelectorAll('[data-course-icon]').length];
+}
+
+/** "Liderança · <curso>": o texto inteiro e quantos ícones de curso ele tem. */
+function leadershipLine(card: ReturnType<typeof within>) {
+  const line = card.getByText(/^Liderança/);
+  return [line.textContent, line.querySelectorAll('[data-course-icon]').length];
+}
+
 describe('FindTeamPage', () => {
   beforeEach(() => server.use(withoutTeam()));
 
@@ -83,11 +95,7 @@ describe('FindTeamPage', () => {
     const raizes = await teamCard('Raízes do Futuro');
     expect(raizes.getByText('4 de 6 integrantes · 2 vagas')).toBeInTheDocument();
     expect(raizes.getByText('Marina Rocha')).toBeInTheDocument();
-    expect(raizes.getByText('Liderança · Agronomia')).toBeInTheDocument();
-    expect(raizes.getByText('Cursos na equipe')).toBeInTheDocument();
-    expect(raizes.getByText('Agronomia · Engenharia de Software')).toBeInTheDocument();
-    expect(raizes.getByText('Procurando')).toBeInTheDocument();
-    expect(raizes.getByText('Arquitetura · Sistemas de Informação')).toBeInTheDocument();
+    expect(leadershipLine(raizes)).toEqual(['Liderança · Agronomia', 1]);
     expect(raizes.getByRole('button', { name: /Solicitar entrada/ })).toBeEnabled();
 
     // Solicitação pendente fica indicada.
@@ -96,12 +104,51 @@ describe('FindTeamPage', () => {
     expect(ecolab.getByText(/Aguardando aprovação desde/)).toBeInTheDocument();
   });
 
+  it('mostra os cursos da equipe e os procurados, cada um com o ícone', async () => {
+    renderPage();
+
+    const raizes = await teamCard('Raízes do Futuro');
+    expect(courseLine(raizes, 'Cursos na equipe')).toEqual([
+      'Agronomia · Engenharia de Software',
+      2,
+    ]);
+    expect(courseLine(raizes, 'Procurando')).toEqual(['Arquitetura · Sistemas de Informação', 2]);
+  });
+
   it('não mostra "Procurando" quando a equipe não procura curso nenhum', async () => {
     renderPage();
 
     const cidade = await teamCard('Cidade em Rede');
     expect(cidade.getByText('Cursos na equipe')).toBeInTheDocument();
     expect(cidade.queryByText('Procurando')).not.toBeInTheDocument();
+  });
+
+  it('equipe sem liderança mostra só "Liderança", sem ícone', async () => {
+    server.use(
+      http.get('*/api/teams', () =>
+        HttpResponse.json({
+          count: 1,
+          next: null,
+          previous: null,
+          results: [
+            {
+              id: 30,
+              name: 'Sem Líder',
+              code: 'DX27-SL30',
+              member_count: 3,
+              available_slots: 3,
+              courses: [],
+              wanted_courses: [],
+              leader: null,
+              project: null,
+            },
+          ],
+        }),
+      ),
+    );
+    renderPage();
+
+    expect(leadershipLine(await teamCard('Sem Líder'))).toEqual(['Liderança', 0]);
   });
 
   it('"Ver projeto" abre o resumo; sem desafio, avisa', async () => {
@@ -214,6 +261,7 @@ describe('FindTeamPage', () => {
     await user.click(screen.getByRole('button', { name: 'Verificar código' }));
     const found = within(await screen.findByRole('status', { name: 'Equipe encontrada' }));
     expect(found.getByText('Cidade em Rede')).toBeInTheDocument();
+    expect(leadershipLine(found)).toEqual([expect.stringMatching(/^Liderança · \S/), 1]);
     expect(found.getByRole('button', { name: /Solicitar entrada/ })).toBeEnabled();
 
     // Equipe lotada não aparece na lista de equipes com vagas.

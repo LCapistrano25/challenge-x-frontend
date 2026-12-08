@@ -1,6 +1,5 @@
 import type { StageSchedule } from '@/shared/types/api';
 import {
-  describeLeadership,
   describeVacancies,
   getFormationWindow,
   normalizeTeamCode,
@@ -85,11 +84,6 @@ it('descreve vagas e liderança como no Figma', () => {
   expect(describeVacancies({ member_count: 6, available_slots: 0 })).toBe(
     '6 de 6 integrantes · Equipe completa',
   );
-  // Os cursos da equipe têm linha própria: o rótulo só fala da liderança.
-  expect(
-    describeLeadership({ leader: { name: 'Marina', course: { id: 2, name: 'Agronomia' } } }),
-  ).toBe('Liderança · Agronomia');
-  expect(describeLeadership({ leader: null })).toBe('Liderança');
 });
 
 describe('getFormationWindow', () => {
