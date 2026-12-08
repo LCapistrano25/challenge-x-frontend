@@ -5,6 +5,7 @@ import { useDebouncedValue } from '@/shared/lib/use-debounced-value';
 import { fetchInvitableStudents } from '../api/my-team.api';
 import { teamKey, useCreateInvitation } from '../hooks/useMyTeam';
 import { describeInviteError, describeMyTeamError, withMessage } from '../lib/my-team';
+import { retryUnlessThrottled } from '../lib/team-formation';
 import styles from './MyTeam.module.css';
 
 const MIN_SEARCH = 3;
@@ -18,6 +19,7 @@ export function InviteByName({ teamId, message = '' }: { teamId: number; message
     queryKey: [...teamKey(teamId), 'invitable-students', term],
     queryFn: () => fetchInvitableStudents(teamId, term),
     enabled: ready,
+    retry: retryUnlessThrottled,
   });
   const invite = useCreateInvitation(teamId);
 

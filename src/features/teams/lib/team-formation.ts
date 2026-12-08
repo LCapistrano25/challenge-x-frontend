@@ -13,30 +13,13 @@ export const DEFAULT_MAX_MEMBERS = 6;
 
 /* --- Criar equipe --- */
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 export interface CreateTeamValues {
   name: string;
-  inviteEmails: string;
   /** Colegas escolhidos pela busca por nome (#399); vão por student_id. */
-  students?: InvitableStudent[];
+  students: InvitableStudent[];
 }
 
 export type CreateTeamErrors = Partial<Record<keyof CreateTeamValues, string>>;
-
-/** Extrai e-mails únicos separados por vírgula, ponto e vírgula ou quebra de linha. */
-export function parseInviteEmails(raw: string): string[] {
-  const seen = new Set<string>();
-  const emails: string[] = [];
-  for (const part of raw.split(/[\s,;]+/)) {
-    const email = part.trim().toLowerCase();
-    if (email && !seen.has(email)) {
-      seen.add(email);
-      emails.push(email);
-    }
-  }
-  return emails;
-}
 
 export function validateCreateTeam(
   values: CreateTeamValues,
@@ -45,7 +28,6 @@ export function validateCreateTeam(
 ): CreateTeamErrors {
   const errors: CreateTeamErrors = {};
   const name = values.name.trim();
-  const emails = parseInviteEmails(values.inviteEmails);
   const maxInvites = Math.max(1, maxMembers - 1);
   const minInvites = Math.max(1, minMembers - 1);
 
@@ -53,15 +35,11 @@ export function validateCreateTeam(
   else if (name.length < TEAM_NAME_MIN || name.length > TEAM_NAME_MAX)
     errors.name = `O nome deve ter entre ${TEAM_NAME_MIN} e ${TEAM_NAME_MAX} caracteres.`;
 
-  const total = emails.length + (values.students?.length ?? 0);
-  if (total === 0) {
-    errors.inviteEmails = 'Convide ao menos um colega: busque pelo nome ou informe o e-mail.';
-  } else if (emails.some((email) => email.length > 254 || !EMAIL_PATTERN.test(email))) {
-    errors.inviteEmails = 'Há um e-mail inválido na lista de convites.';
-  } else if (total < minInvites) {
-    errors.inviteEmails = `Convide ao menos ${minInvites} ${minInvites === 1 ? 'estudante' : 'estudantes'} para criar a equipe.`;
+  const total = values.students.length;
+  if (total < minInvites) {
+    errors.students = `Convide ao menos ${minInvites} ${minInvites === 1 ? 'estudante' : 'estudantes'} para criar a equipe.`;
   } else if (total > maxInvites) {
-    errors.inviteEmails = `Convide no máximo ${maxInvites} estudantes na criação.`;
+    errors.students = `Convide no máximo ${maxInvites} estudantes na criação.`;
   }
 
   return errors;
@@ -71,10 +49,7 @@ export function validateCreateTeam(
 export function toTeamCreate(values: CreateTeamValues): TeamCreate {
   return {
     name: values.name.trim(),
-    invitations: [
-      ...(values.students ?? []).map((student) => ({ student_id: student.id })),
-      ...parseInviteEmails(values.inviteEmails).map((email) => ({ email })),
-    ],
+    invitations: values.students.map((student) => ({ student_id: student.id })),
   };
 }
 
@@ -168,6 +143,7 @@ const ERROR_MESSAGE: Record<string, string> = {
   team_name_taken: 'Já existe uma equipe com este nome nesta edição.',
   no_current_edition: 'Não há edição vigente no momento.',
   request_not_pending: 'Esta solicitação não está mais pendente.',
+  throttled: 'Muitas buscas seguidas. Aguarde um minuto e tente de novo.',
 };
 
 /** Mensagem para o usuário: código conhecido → texto da tela; senão a mensagem da API. */
@@ -176,6 +152,10 @@ export function describeTeamError(error: unknown, fallback: string) {
   if (!apiError) return fallback;
   return ERROR_MESSAGE[apiError.code] ?? apiError.message ?? fallback;
 }
+
+/** Busca de colegas: o 429 não se repete (cada tentativa gasta o limite); o resto tenta 1 vez, como o padrão. */
+export const retryUnlessThrottled = (failureCount: number, error: unknown) =>
+  failureCount < 1 && getApiError(error)?.code !== 'throttled';
 
 /** Códigos de erro que mudam o estado da lista (equipe lotou, prazo acabou…). */
 export const isTeamStateConflict = (error: unknown) => {

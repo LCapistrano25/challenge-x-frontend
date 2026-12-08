@@ -1,11 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Outlet, ScrollRestoration } from 'react-router-dom';
 import { ROLE_LABEL, useAuth } from '@/features/auth';
 import { editionLabel, useCurrentEdition } from '@/features/public-panel';
 import { NotificationBell } from '@/features/notifications';
 import { useStudentDashboard } from '@/features/teams';
 import { Avatar, ConfirmDialog, DropdownMenu, IconMenu, notify } from '@/shared/ui';
-import { BrandLogo } from '@/app/config/nav-icons';
 import type { NavItem } from '@/app/config/navigation';
 import { PageHeaderProvider } from './PageHeaderProvider';
 import { usePageHeaderContent } from './page-header-context';
@@ -32,9 +31,25 @@ function AppHeader({
   const { user } = useAuth();
   const content = usePageHeaderContent();
   const edition = useCurrentEdition().data?.edition;
+  const ref = useRef<HTMLElement>(null);
+
+  // A barra cresce quando o título quebra linha; elementos sticky (ex.: trilha do Acervo) usam a altura real.
+  useEffect(() => {
+    const header = ref.current;
+    if (!header || typeof ResizeObserver === 'undefined') return;
+    const root = document.documentElement.style;
+    const update = () => root.setProperty('--app-header-height', `${header.offsetHeight}px`);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(header);
+    return () => {
+      observer.disconnect();
+      root.removeProperty('--app-header-height');
+    };
+  }, []);
 
   return (
-    <header className="app-header">
+    <header ref={ref} className="app-header">
       <HeaderParticles />
       {onOpenMenu && (
         <button
@@ -87,70 +102,6 @@ function AppHeader({
   );
 }
 
-/**
- * Cabeçalho do avaliador externo (Figma: 06 - Avaliador › "Cabeçalho do sistema"): faixa em
- * degradê com a identificação do sistema e o perfil.
- */
-function BrandHeader({
-  area,
-  onOpenMenu,
-  onRequestLogout,
-}: {
-  area: string;
-  onOpenMenu?: () => void;
-  onRequestLogout: () => void;
-}) {
-  const { user } = useAuth();
-  const content = usePageHeaderContent();
-  return (
-    <header className="app-header app-header--brand">
-      {/* A moldura do avaliador não mostra o título, mas a página precisa de um h1. */}
-      {content && <h1 className="sr-only">{content.title}</h1>}
-      {onOpenMenu && (
-        <button
-          type="button"
-          className="app-header__menu"
-          onClick={onOpenMenu}
-          aria-label="Abrir menu"
-          title="Menu"
-        >
-          <IconMenu size={24} />
-        </button>
-      )}
-      <div className="app-header__brand">
-        <span className="app-header__logo" aria-hidden="true">
-          <BrandLogo />
-        </span>
-        <strong>Desafio X</strong>
-        <span className="app-header__tagline">Acompanhamento de projetos acadêmicos</span>
-      </div>
-      {user && (
-        <div className="app-header__account">
-          <NotificationBell />
-          <div className="app-header__profile">
-            <span className="app-header__name">{user.name}</span>
-            <span className="app-header__meta">{area}</span>
-          </div>
-          <DropdownMenu
-            align="end"
-            trigger={
-              <button
-                type="button"
-                className="app-header__avatar-trigger"
-                aria-label={`Abrir opções da conta de ${user.name}`}
-                title="Opções da conta"
-              >
-                <Avatar name={user.name} tone="blue" className="app-header__avatar" />
-              </button>
-            }
-            items={[{ label: 'Sair', tone: 'danger', onSelect: onRequestLogout }]}
-          />
-        </div>
-      )}
-    </header>
-  );
-}
-
 /** Layout das áreas autenticadas. Cada perfil passa o próprio menu. */
 export function AppLayout({ area, nav }: AppLayoutProps) {
   const { user, logout } = useAuth();
@@ -158,7 +109,7 @@ export function AppLayout({ area, nav }: AppLayoutProps) {
   const isLeader =
     useStudentDashboard({ enabled: user?.role === 'STUDENT' }).data?.is_leader === true;
   const items = nav.filter((item) => !item.leaderOnly || isLeader);
-  // O avaliador externo mantém a moldura própria com cabeçalho em degradê.
+  // O avaliador externo mantém a moldura própria, mas compartilha o cabeçalho contextual.
   const brand = user?.role === 'EXTERNAL_EVALUATOR';
   const barItems = items.filter((item) => item.mobileBar);
   const hybrid = barItems.length > 0;
@@ -200,19 +151,11 @@ export function AppLayout({ area, nav }: AppLayoutProps) {
           drawer={hybrid ? { open: menuOpen, onClose: () => setMenuOpen(false) } : undefined}
         />
         <div className="app-main">
-          {brand ? (
-            <BrandHeader
-              area={area}
-              onOpenMenu={hybrid ? () => setMenuOpen(true) : undefined}
-              onRequestLogout={() => setLogoutConfirmOpen(true)}
-            />
-          ) : (
-            <AppHeader
-              area={area}
-              onOpenMenu={hybrid ? () => setMenuOpen(true) : undefined}
-              onRequestLogout={() => setLogoutConfirmOpen(true)}
-            />
-          )}
+          <AppHeader
+            area={area}
+            onOpenMenu={hybrid ? () => setMenuOpen(true) : undefined}
+            onRequestLogout={() => setLogoutConfirmOpen(true)}
+          />
           <main className="app-content">
             <Outlet />
           </main>

@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState, type ReactNode } from 'react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Outlet, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from '@/features/auth';
 import { http } from '@/shared/lib/http';
 import {
@@ -41,13 +41,21 @@ function renderAt(path: string) {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <MemoryRouter initialEntries={[path]}>
-          <HeaderProbe>
-            <Routes>
+          <Routes>
+            {/* Como no AppLayout: o cabeçalho fica na rota de layout e enxerga os parâmetros da página. */}
+            <Route
+              element={
+                <HeaderProbe>
+                  <Outlet />
+                </HeaderProbe>
+              }
+            >
+              <Route path="/admin" element={<p>Início da administração</p>} />
               <Route path="/admin/avaliadores" element={<EvaluatorsPage />} />
               <Route path="/admin/avaliadores/novo" element={<EvaluatorInvitePage />} />
               <Route path="/admin/avaliadores/:linkId" element={<EvaluatorManagePage />} />
-            </Routes>
-          </HeaderProbe>
+            </Route>
+          </Routes>
         </MemoryRouter>
       </AuthProvider>
     </QueryClientProvider>,
@@ -127,5 +135,26 @@ describe('Avaliadores externos', () => {
     await user.click(screen.getByRole('button', { name: 'Cadastrar avaliador' }));
 
     expect(await screen.findByText('1–5 de 9 avaliadores')).toBeInTheDocument();
+  });
+
+  it('trocar a edição ao gerenciar um avaliador volta para o início da administração', async () => {
+    const user = userEvent.setup({ delay: null });
+    renderAt('/admin/avaliadores/601');
+
+    await screen.findByLabelText('Abrangência');
+    await user.selectOptions(screen.getByLabelText('Edição atual'), '3');
+    expect(await screen.findByText('Início da administração')).toBeInTheDocument();
+  });
+
+  it('trocar a edição no cadastro de avaliador não sai da página', async () => {
+    const user = userEvent.setup({ delay: null });
+    renderAt('/admin/avaliadores/novo');
+
+    await user.selectOptions(await screen.findByLabelText('Edição atual'), '3');
+    expect(screen.getByLabelText('Edição atual')).toHaveValue('3');
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Cadastrar avaliador externo' }),
+    ).toBeVisible();
+    expect(screen.queryByText('Início da administração')).not.toBeInTheDocument();
   });
 });

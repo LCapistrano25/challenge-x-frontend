@@ -4,26 +4,14 @@ import {
   getFormationWindow,
   normalizeTeamCode,
   sameTeamCode,
-  toTeamCreate,
   validateCreateTeam,
   validateTeamCode,
 } from './team-formation';
 
 const valid = {
   name: 'Raízes do Futuro',
-  inviteEmails: 'ana@universidade.edu.br',
+  students: [{ id: 31, name: 'Ana Souza', course: { id: 1, name: 'Direito' } }],
 };
-
-describe('validateCreateTeam — mínimo da edição', () => {
-  it('exige convites para chegar ao mínimo de integrantes (líder + convidados)', () => {
-    const one = { name: 'Alfa', inviteEmails: 'a@aluno.edu.br' };
-
-    expect(validateCreateTeam(one, 5, 3).inviteEmails).toBe(
-      'Convide ao menos 2 estudantes para criar a equipe.',
-    );
-    expect(validateCreateTeam({ ...one, inviteEmails: 'a@x.br, b@x.br' }, 5, 3)).toEqual({});
-  });
-});
 
 describe('validateCreateTeam', () => {
   it('aceita um formulário completo', () => {
@@ -31,11 +19,8 @@ describe('validateCreateTeam', () => {
   });
 
   it('exige nome e convites', () => {
-    const errors = validateCreateTeam({
-      name: ' ',
-      inviteEmails: '',
-    });
-    expect(Object.keys(errors).sort()).toEqual(['inviteEmails', 'name']);
+    const errors = validateCreateTeam({ name: ' ', students: [] });
+    expect(Object.keys(errors).sort()).toEqual(['name', 'students']);
   });
 
   it('limita o nome entre 3 e 60 caracteres (sem contar espaços nas pontas)', () => {
@@ -43,19 +28,6 @@ describe('validateCreateTeam', () => {
     expect(validateCreateTeam({ ...valid, name: 'a'.repeat(61) }).name).toContain('entre 3 e 60');
     expect(validateCreateTeam({ ...valid, name: 'abc' }).name).toBeUndefined();
     expect(validateCreateTeam({ ...valid, name: 'a'.repeat(60) }).name).toBeUndefined();
-  });
-});
-
-it('toTeamCreate monta o corpo de POST /api/teams', () => {
-  expect(
-    toTeamCreate({
-      ...valid,
-      name: '  EcoLab ',
-      inviteEmails: ' ana@univ.edu.br, beto@univ.edu.br ',
-    }),
-  ).toEqual({
-    name: 'EcoLab',
-    invitations: [{ email: 'ana@univ.edu.br' }, { email: 'beto@univ.edu.br' }],
   });
 });
 

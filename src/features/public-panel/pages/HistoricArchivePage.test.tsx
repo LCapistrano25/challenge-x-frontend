@@ -37,6 +37,15 @@ function renderPage() {
 }
 
 describe('HistoricArchivePage — acervo e galeria de vencedores (RF46)', () => {
+  it('começa direto no seletor de edições sem repetir o título interno', async () => {
+    renderPage();
+
+    expect(
+      await screen.findByRole('navigation', { name: 'Edições do acervo' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Acervo Histórico')).not.toBeInTheDocument();
+  });
+
   it('abre no pódio da edição encerrada mais recente, destacando o 1º lugar', async () => {
     renderPage();
 
