@@ -2,6 +2,9 @@
   display: flex;
   flex-direction: column;
   gap: var(--spacing-6);
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   padding: var(--spacing-6) var(--spacing-8) 0;
 }
 
@@ -23,6 +26,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--spacing-4);
+  min-width: 0;
   padding: var(--spacing-5);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-xl);
@@ -174,11 +178,17 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+  overflow-wrap: anywhere;
 }
 
 .cellLine span {
   color: var(--color-text-secondary);
   font-size: var(--font-size-small);
+}
+
+.sentTable {
+  width: 100%;
+  min-width: 0;
 }
 
 .columns {
@@ -343,6 +353,97 @@ legend.questionHead + * {
 @media (max-width: 48rem) {
   .page {
     padding: var(--spacing-4) var(--spacing-4) 0;
+  }
+}
+
+@media (max-width: 40rem) {
+  .page {
+    gap: var(--spacing-4);
+  }
+
+  .card {
+    padding: var(--spacing-4);
+  }
+
+  .statsRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sentTable.sentTable {
+    overflow: visible;
+    border: 0;
+    background: transparent;
+  }
+
+  .sentTable.sentTable :global(table) {
+    display: block;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .sentTable :global(thead) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    clip-path: inset(50%);
+  }
+
+  .sentTable :global(tbody) {
+    display: grid;
+    gap: var(--spacing-3);
+  }
+
+  .sentTable :global(tbody tr) {
+    display: grid;
+    min-width: 0;
+    padding: var(--spacing-2);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-bg-secondary);
+  }
+
+  .sentTable :global(tbody td) {
+    display: flex;
+    min-width: 0;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--spacing-3);
+    padding: var(--spacing-2);
+    border-bottom: 1px solid var(--color-border);
+    overflow-wrap: anywhere;
+  }
+
+  .sentTable :global(tbody td)::before {
+    flex: 0 0 auto;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-caption);
+    font-weight: var(--font-weight-semibold);
+    content: attr(data-label);
+  }
+
+  .sentTable :global(tbody td:first-child) {
+    display: block;
+  }
+
+  .sentTable :global(tbody td:first-child)::before {
+    display: block;
+    margin-bottom: var(--spacing-1);
+  }
+
+  .sentTable :global(tbody td:last-child) {
+    border-bottom: 0;
+  }
+
+  .sentTable :global(tbody td:last-child)::before {
+    content: none;
+  }
+
+  .sentTable :global(tbody td:last-child a) {
+    width: 100%;
+    justify-content: center;
   }
 }
 

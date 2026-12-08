@@ -151,7 +151,7 @@ export function FinalistProjectsPage() {
             description="Tente outro termo de busca ou outro filtro."
           />
         ) : (
-          <Table caption="Projetos finalistas">
+          <Table caption="Projetos finalistas" className={styles.sentTable}>
             <TableHead>
               <TableRow>
                 <TableHeader>Projeto / equipe</TableHeader>
@@ -163,13 +163,13 @@ export function FinalistProjectsPage() {
             <TableBody>
               {rows.map(({ project, team, my_evaluation_status: rowStatus }) => (
                 <TableRow key={project.id}>
-                  <TableCell>
+                  <TableCell data-label="Projeto / equipe">
                     <div className={styles.cellLine}>
                       <Link to={finalistPath(project.id)}>{project.title}</Link>
                       <span>{team.name}</span>
                     </div>
                   </TableCell>
-                  <TableCell>
+                  <TableCell data-label="Curso / ODS">
                     <div className={styles.cellLine}>
                       <CourseLabel name={project.course.name} />
                       <span>
@@ -177,12 +177,12 @@ export function FinalistProjectsPage() {
                       </span>
                     </div>
                   </TableCell>
-                  <TableCell>
+                  <TableCell data-label="Status">
                     <Badge tone={FINALIST_STATUS[rowStatus].tone}>
                       {FINALIST_STATUS[rowStatus].label}
                     </Badge>
                   </TableCell>
-                  <TableCell>
+                  <TableCell data-label="">
                     <ButtonLink
                       to={evaluatePath(project.id)}
                       size="small"

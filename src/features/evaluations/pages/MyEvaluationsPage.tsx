@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { usePageHeader } from '@/shared/lib/page-header';
 import {
   Alert,
@@ -18,10 +18,34 @@ import { FinalQueryError } from '../components/FinalQueryError';
 import { useFinalists } from '../hooks/useFinalEvaluation';
 import { FINALIST_STATUS, evaluatePath } from '../lib/final-evaluation';
 import styles from '../components/FinalEvaluation.module.css';
+import m from './MyEvaluationsPage.module.css';
 
 // shortcut: o contrato não tem "minhas avaliações"; usa a 1ª página (100) dos finalistas.
 // Paginar se a abrangência de um avaliador passar de 100 projetos.
 const ALL = { page_size: 100 } as const;
+
+const MOBILE_QUERY = '(max-width: 40rem)';
+
+/**
+ * Observa o viewport para alternar entre a tabela (telas maiores) e os cards (celular).
+ * Em ambientes sem matchMedia (ex.: jsdom nos testes) assume desktop, mantendo a tabela.
+ */
+function useIsMobile() {
+  const [isMobile, setIsMobile] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia?.(MOBILE_QUERY).matches === true,
+  );
+
+  useEffect(() => {
+    const mql = window.matchMedia?.(MOBILE_QUERY);
+    if (!mql) return;
+    const onChange = () => setIsMobile(mql.matches);
+    onChange();
+    mql.addEventListener('change', onChange);
+    return () => mql.removeEventListener('change', onChange);
+  }, []);
+
+  return isMobile;
+}
 
 /**
  * Minhas avaliações (task #19, Figma: 06 - Avaliador › "Minhas avaliações"): histórico das
@@ -35,6 +59,7 @@ export function MyEvaluationsPage() {
   );
   const finalists = useFinalists(ALL);
   const [search, setSearch] = useState('');
+  const isMobile = useIsMobile();
 
   if (finalists.isPending) return <Spinner label="Carregando suas avaliações..." />;
 
@@ -66,7 +91,7 @@ export function MyEvaluationsPage() {
   }
 
   return (
-    <div className={`page-flush ${styles.page}`}>
+    <div className={`page-flush ${styles.page} ${m.page}`}>
       {edition && (
         <p className={styles.eyebrow}>
           Avaliador externo · Edição {edition.year}.{edition.semester}
@@ -77,14 +102,14 @@ export function MyEvaluationsPage() {
         após o envio.
       </Alert>
 
-      <ul className={styles.statsRow} aria-label="Resumo das avaliações">
-        <li className={styles.card}>
+      <ul className={`${styles.statsRow} ${m.summaryList}`} aria-label="Resumo das avaliações">
+        <li className={`${styles.card} ${m.summaryCard}`}>
           <strong className={styles.title}>
             {sent.length === 1 ? '1 avaliação enviada' : `${sent.length} avaliações enviadas`}
           </strong>
           <span className={styles.muted}>Etapa final</span>
         </li>
-        <li className={styles.card}>
+        <li className={`${styles.card} ${m.summaryCard}`}>
           <strong className={styles.title}>
             {rows.length - sent.length === 1
               ? '1 projeto pendente'
@@ -116,6 +141,42 @@ export function MyEvaluationsPage() {
             />
             {shown.length === 0 ? (
               <p className={styles.muted}>Nenhuma avaliação encontrada para a busca.</p>
+            ) : isMobile ? (
+              <ul className={m.cardList} aria-label="Avaliações enviadas">
+                {shown.map(({ project, team, my_evaluation_status: status }) => (
+                  <li key={project.id} className={m.card}>
+                    <div className={m.cardHead}>
+                      <p className={m.cardTitle}>{project.title}</p>
+                      <p className={m.cardTeam}>{team.name}</p>
+                    </div>
+                    <dl className={m.cardMeta}>
+                      <div className={m.metaItem}>
+                        <dt>Etapa</dt>
+                        <dd>
+                          Final · {project.edition.year}.{project.edition.semester}
+                        </dd>
+                      </div>
+                      <div className={m.metaItem}>
+                        <dt>Status</dt>
+                        <dd>
+                          <Badge tone={FINALIST_STATUS[status].tone}>
+                            {FINALIST_STATUS[status].label}
+                          </Badge>
+                        </dd>
+                      </div>
+                    </dl>
+                    <ButtonLink
+                      to={evaluatePath(project.id)}
+                      variant="secondary"
+                      size="small"
+                      className={m.cardAction}
+                      aria-label={`Ver avaliação: ${project.title}`}
+                    >
+                      Ver avaliação
+                    </ButtonLink>
+                  </li>
+                ))}
+              </ul>
             ) : (
               <Table caption="Avaliações enviadas">
                 <TableHead>
@@ -164,7 +225,7 @@ export function MyEvaluationsPage() {
         )}
       </section>
 
-      <ButtonLink to="/avaliador" variant="secondary" className={styles.back}>
+      <ButtonLink to="/avaliador" variant="secondary" className={`${styles.back} ${m.back}`}>
         Ir aos projetos finalistas
       </ButtonLink>
     </div>

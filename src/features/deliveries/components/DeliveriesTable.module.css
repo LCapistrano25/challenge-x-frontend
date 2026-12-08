@@ -65,13 +65,23 @@
     padding: var(--spacing-4);
   }
 
+  /* Cada etapa vira um bloco empilhado e legível: nome, etiqueta de status,
+   * nota e, por fim, a ação em largura cheia — sem espremer texto nem colar
+   * etiqueta e botão lado a lado em telas estreitas. */
   .stage {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: var(--spacing-1) var(--spacing-3);
-    padding: var(--spacing-2) 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--spacing-2);
+    padding: var(--spacing-3) 0;
   }
 
-  .stage > :nth-child(2) {
-    justify-self: end;
+  .stage > :nth-child(1) {
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .stage .action {
+    width: 100%;
+    justify-content: center;
   }
 }

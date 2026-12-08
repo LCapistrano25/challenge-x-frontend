@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
+import { afterEach, vi } from 'vitest';
 import { http as mswHttp, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { routes } from '@/app/router/routes';
@@ -25,7 +26,28 @@ async function renderEvaluator(path: string) {
 
 const FINALISTS = '*/api/evaluator/finalists';
 
+/** matchMedia que casa com uma media query fixa (ex.: simular o celular nos testes). */
+function stubMatchMedia(matches: boolean) {
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn().mockImplementation((query: string) => ({
+      matches,
+      media: query,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })),
+  );
+}
+
 describe('Minhas avaliações', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it('resume e lista as avaliações finais', async () => {
     await renderEvaluator('/avaliador/avaliacoes');
 
@@ -37,8 +59,10 @@ describe('Minhas avaliações', () => {
     expect(summary.getByText('2 projetos pendentes')).toBeInTheDocument();
 
     // Só as avaliações enviadas entram no histórico.
+    // Em telas maiores (jsdom não tem matchMedia → desktop) o histórico é uma tabela.
     const table = within(screen.getByRole('table', { name: 'Avaliações enviadas' }));
     expect(table.getAllByRole('row')).toHaveLength(2);
+    expect(table.getByText('Transparência Já').closest('td')).toBeInTheDocument();
     expect(table.getByRole('link', { name: 'Ver avaliação: Transparência Já' })).toHaveAttribute(
       'href',
       '/avaliador/projetos/42/avaliar',
@@ -46,6 +70,22 @@ describe('Minhas avaliações', () => {
     expect(screen.getByRole('link', { name: 'Ir aos projetos finalistas' })).toHaveAttribute(
       'href',
       '/avaliador',
+    );
+  });
+
+  it('no celular, lista as avaliações como cards (sem tabela)', async () => {
+    stubMatchMedia(true);
+    await renderEvaluator('/avaliador/avaliacoes');
+
+    // No celular a tabela dá lugar a uma lista de cards legíveis.
+    const list = within(
+      await screen.findByRole('list', { name: 'Avaliações enviadas' }, { timeout: 5000 }),
+    );
+    expect(list.getByText('Transparência Já')).toBeInTheDocument();
+    expect(screen.queryByRole('table', { name: 'Avaliações enviadas' })).not.toBeInTheDocument();
+    expect(list.getByRole('link', { name: 'Ver avaliação: Transparência Já' })).toHaveAttribute(
+      'href',
+      '/avaliador/projetos/42/avaliar',
     );
   });
 

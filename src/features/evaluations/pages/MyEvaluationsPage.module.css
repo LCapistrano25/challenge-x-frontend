@@ -1,0 +1,111 @@
+/*
+ * Estilos próprios de "Minhas avaliações" (MyEvaluationsPage).
+ * Mantidos aqui para NÃO alterar FinalEvaluation.module.css, que é compartilhado
+ * com o formulário e o detalhe das avaliações.
+ */
+
+/* ---- Cartões de resumo ---- */
+/* A .statsRow compartilhada não zera o recuo padrão do <ul>; sem isto os cards
+ * ficam deslocados (padding-left e marcador de lista do navegador). */
+.summaryList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* No celular ficam mais compactos (sem caixas altas e vazias). */
+@media (max-width: 40rem) {
+  .summaryList .summaryCard {
+    gap: var(--spacing-1);
+    padding: var(--spacing-4);
+  }
+}
+
+/* ---- Lista de avaliações no celular (substitui a tabela) ---- */
+/* Fora do mobile a lista não é usada (renderizamos a tabela). */
+.cardList {
+  display: grid;
+  gap: var(--spacing-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  min-width: 0;
+  padding: var(--spacing-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-secondary);
+}
+
+.cardHead {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cardTitle {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.cardTeam {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  overflow-wrap: anywhere;
+}
+
+.cardMeta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-3);
+  margin: 0;
+}
+
+.metaItem {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.metaItem dt {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-semibold);
+}
+
+.metaItem dd {
+  margin: 0;
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+
+/* Botão de ação ocupa a largura do card e fica fácil de tocar. */
+.cardAction {
+  width: 100%;
+  justify-content: center;
+}
+
+/* ---- Ajustes só de celular ---- */
+@media (max-width: 40rem) {
+  /* Folga abaixo do último elemento para não encostar na navbar fixa. */
+  .page {
+    padding-bottom: var(--spacing-8);
+  }
+
+  /* "Ir aos projetos finalistas" alinhado aos cards (largura cheia). */
+  .back {
+    align-self: stretch;
+    width: 100%;
+    justify-content: center;
+  }
+}
