@@ -37,7 +37,7 @@ function Block({ block, caption }: { block: LegalBlock; caption: string }) {
     );
   }
   return (
-    <Table caption={caption} className={styles.table}>
+    <Table caption={caption} className={block.table.head.length === 2 ? styles.fit : undefined}>
       <TableHead>
         <TableRow>
           {block.table.head.map((cell, index) => (

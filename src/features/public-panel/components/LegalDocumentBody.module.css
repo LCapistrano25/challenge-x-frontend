@@ -36,16 +36,31 @@
   padding-left: var(--spacing-6);
 }
 
-/* Texto corrido: a tabela cabe na largura; a rolagem do Table fica só como reserva. */
-.table table {
+/*
+ * Tabelas de 2 colunas cabem na largura: na coluna de conteúdo, palavras longas (CNPJ, URL)
+ * quebram; a primeira coluna mantém as palavras inteiras. As de 3 ou mais mantêm a largura
+ * mínima do Table e rolam dentro do próprio container.
+ */
+.fit table {
   min-width: 0;
+}
+
+.fit th {
+  white-space: normal;
+}
+
+.fit td + td {
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 .cell {
   vertical-align: top;
 }
 
-/* URLs longas (formulário do titular) quebram em vez de alargar a tabela. */
+/* Sublinhado: o reset global tira cor e sublinhado dos links (WCAG 1.4.1). */
 .link {
+  color: var(--color-primary);
+  text-decoration: underline;
   overflow-wrap: anywhere;
 }
