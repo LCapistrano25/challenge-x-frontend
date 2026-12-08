@@ -2,6 +2,7 @@ import { lazy } from 'react';
 export { PublicHomePage } from './pages/PublicHomePage';
 export { ProjectShowcasePage } from './pages/ProjectShowcasePage';
 export { HistoricArchivePage } from './pages/HistoricArchivePage';
+export { TermsOfUsePage, PrivacyPolicyPage } from './pages/LegalPages';
 export { EditionHero } from './components/EditionHero';
 export { editionLabel } from './lib/edition';
 export { NewsList } from './components/NewsList';
