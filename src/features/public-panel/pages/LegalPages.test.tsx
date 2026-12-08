@@ -1,8 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { routes } from '@/app/router/routes';
-import { AuthProvider } from '@/features/auth';
+import { AuthProvider, simulateMicrosoftLogin } from '@/features/auth';
+import { PRIVACY_POLICY } from '../content/privacy-policy';
+import { TERMS_OF_USE } from '../content/terms-of-use';
+import type { LegalDocument } from '../types';
 
 function renderRoute(path: string) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -14,6 +17,7 @@ function renderRoute(path: string) {
       </AuthProvider>
     </QueryClientProvider>,
   );
+  return router;
 }
 
 const TITULARES_URL =
@@ -82,5 +86,110 @@ describe('páginas legais públicas', () => {
     ).toBeInTheDocument();
     expect(screen.queryByText(/Registro de aprovação/)).not.toBeInTheDocument();
     expect(screen.queryByText(/em construção/i)).not.toBeInTheDocument();
+  });
+});
+
+/** Texto que cada documento deve mostrar, na ordem: versão, títulos, parágrafos, itens e células. */
+function expectedTexts(document: LegalDocument) {
+  const texts = [document.meta];
+  for (const section of document.sections) {
+    texts.push(section.title);
+    for (const block of section.blocks) {
+      if (typeof block === 'string') texts.push(block);
+      else if ('list' in block)
+        texts.push(...block.list.map((i) => (typeof i === 'string' ? i : `${i.lead} ${i.text}`)));
+      else texts.push(...block.table.head, ...block.table.rows.flat());
+    }
+  }
+  return texts;
+}
+
+const TERMS_PAGE = {
+  path: '/termos',
+  document: TERMS_OF_USE,
+  hrefs: ['https://to.catolica.edu.br', 'https://to.catolica.edu.br', TITULARES_URL],
+};
+const PRIVACY_PAGE = {
+  path: '/privacidade',
+  document: PRIVACY_POLICY,
+  hrefs: [
+    TITULARES_URL,
+    TITULARES_URL,
+    'https://to.catolica.edu.br/portal/conheca/institucional/documentos-institucionais/protecao-de-dados-pessoais-ubec/',
+  ],
+};
+const LEGAL_PAGES = [TERMS_PAGE, PRIVACY_PAGE];
+
+describe.each(LEGAL_PAGES)('$path: texto e links', ({ path, document, hrefs }) => {
+  it('mostra todo o texto dos dados, na ordem, sem perder pedaço em volta dos links', async () => {
+    renderRoute(path);
+    const article = await screen.findByRole('article');
+
+    const shown = [...article.querySelectorAll('p, h2, li, th, td')].map((el) => el.textContent);
+    expect(shown).toEqual(expectedTexts(document));
+  });
+
+  it('cada URL vira link com o próprio texto no href; nova aba exige rel noopener noreferrer', async () => {
+    renderRoute(path);
+    const links = within(await screen.findByRole('article')).getAllByRole('link');
+
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(hrefs);
+    for (const link of links) {
+      expect(link).toHaveAttribute('href', link.textContent);
+      if (link.getAttribute('target') === '_blank') {
+        expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+      }
+    }
+  });
+});
+
+describe('páginas legais com sessão', () => {
+  it.each(LEGAL_PAGES)(
+    'aluno logado em $path: o h1 vem do cabeçalho do perfil, sem h1 duplicado',
+    async ({ path, document }) => {
+      await simulateMicrosoftLogin('participante@exemplo.com');
+      renderRoute(path);
+
+      expect(await screen.findByRole('article')).toBeInTheDocument();
+      const banner = screen.getByRole('banner');
+      expect(
+        await within(banner).findByRole('heading', { level: 1, name: document.title }),
+      ).toBeInTheDocument();
+      expect(within(banner).getByText(document.subtitle)).toBeInTheDocument();
+      expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+      // Sem a faixa de abertura do visitante.
+      expect(screen.queryByText('Documentos')).not.toBeInTheDocument();
+    },
+  );
+
+  // A tela de aceite e o primeiro acesso abrem /termos e /privacidade em nova aba, na mesma
+  // sessão: a rota pública não pode mandar quem tem pendência de volta para essas telas.
+  it.each([
+    { email: 'aceite.pendente@exemplo.com', from: '/aceite', heading: 'Aceite os termos' },
+    { email: 'novo.aluno@exemplo.com', from: '/cadastro', heading: 'Preencher dados' },
+  ])('com pendência ($from), abre os dois textos pelos links da tela', async (pending) => {
+    await simulateMicrosoftLogin(pending.email);
+    const router = renderRoute(pending.from);
+
+    expect(await screen.findByRole('heading', { name: pending.heading })).toBeInTheDocument();
+    for (const [name, page] of [
+      ['Termos de uso', TERMS_PAGE],
+      ['Política de privacidade', PRIVACY_PAGE],
+    ] as const) {
+      const link = await screen.findByRole('link', { name });
+      expect(link).toHaveAttribute('href', page.path);
+      expect(link).toHaveAttribute('target', '_blank');
+      expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+
+      await act(() => router.navigate(page.path));
+      expect(
+        await screen.findByRole('heading', { level: 1, name: page.document.title }),
+      ).toBeInTheDocument();
+      expect(await screen.findByRole('article')).toBeInTheDocument();
+      expect(router.state.location.pathname).toBe(page.path);
+
+      await act(() => router.navigate(pending.from));
+      expect(await screen.findByRole('heading', { name: pending.heading })).toBeInTheDocument();
+    }
   });
 });
