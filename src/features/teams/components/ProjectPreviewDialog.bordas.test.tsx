@@ -73,6 +73,7 @@ describe('ProjectPreviewDialog bordas', () => {
 
     expect(dialog.queryByRole('link')).not.toBeInTheDocument();
     expect(dialog.getByText('Link de referência')).toBeInTheDocument();
+    expect(dialog.getByText(reference_url.trim(), { normalizer: (s) => s.trim() })).toBeVisible();
   });
 
   it('texto com <script> e HTML aparece como texto, sem criar elementos', async () => {

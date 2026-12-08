@@ -7,7 +7,7 @@ import styles from './Modal.module.css';
 export interface ModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  title: string;
+  title: ReactNode;
   description?: string;
   children?: ReactNode;
   footer?: ReactNode;

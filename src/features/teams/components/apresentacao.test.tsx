@@ -103,7 +103,8 @@ describe('ProjectPreviewDialog — bordas', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Ver projeto' }));
 
     const dialog = within(await screen.findByRole('dialog'));
-    for (const label of ['Título', 'Resumo', 'Objetivo', 'Eixo']) {
+    expect(screen.getByRole('dialog', { name: 'Equipe Aurora Projeto' })).toBeVisible();
+    for (const label of ['Resumo', 'Objetivo', 'Eixo:']) {
       expect(dialog.queryByText(label)).not.toBeInTheDocument();
     }
     expect(dialog.getByText('Desafio.')).toBeInTheDocument();
@@ -115,6 +116,6 @@ describe('ProjectPreviewDialog — bordas', () => {
     render(<ProjectPreviewDialog teamName="Aurora" project={null} />);
     await userEvent.click(screen.getByRole('button', { name: 'Ver projeto' }));
 
-    expect(await screen.findByRole('dialog', { name: 'Projeto da equipe Aurora' })).toBeVisible();
+    expect(await screen.findByRole('dialog', { name: 'Equipe Aurora Projeto' })).toBeVisible();
   });
 });

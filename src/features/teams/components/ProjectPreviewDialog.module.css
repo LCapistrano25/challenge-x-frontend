@@ -2,29 +2,104 @@
   align-self: flex-start;
 }
 
-.list {
+.team {
+  display: block;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-regular);
+  letter-spacing: normal;
+}
+
+.projectTitle {
+  display: block;
+  font-size: var(--font-size-h2);
+  line-height: var(--line-height-h2);
+}
+
+/* Textos longos ou com várias linhas não podem estourar a tela de 375 px. */
+.details {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-5);
+  overflow-wrap: anywhere;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  padding: var(--spacing-1) var(--spacing-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-small);
+}
+
+/* A cor da ODS fica na borda e no fundo claro; o texto segue escuro (contraste AA). */
+.sdg {
+  border-color: var(--sdg);
+  background: color-mix(in srgb, var(--sdg) 12%, var(--color-bg-secondary));
+  color: var(--color-text-primary);
+}
+
+.challenge {
+  padding: var(--spacing-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-muted);
+}
+
+.challenge p {
+  margin: 0;
+  white-space: pre-line;
+}
+
+.heading {
+  margin: 0 0 var(--spacing-2);
+  font-size: var(--font-size-body);
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--spacing-4);
   margin: 0;
 }
 
-.item {
-  min-width: 0;
+.wide {
+  grid-column: 1 / -1;
 }
 
-.item dt {
+.fields dt {
   color: var(--color-text-secondary);
   font-size: var(--font-size-small);
 }
 
-/* Textos longos ou com várias linhas não podem estourar a tela de 375 px. */
-.item dd {
+.fields dd {
   margin: 0;
-  overflow-wrap: anywhere;
   white-space: pre-line;
+}
+
+.fields a {
+  color: var(--color-primary);
+  text-decoration: underline;
 }
 
 .empty {
   margin: 0;
   color: var(--color-text-secondary);
+}
+
+@media (max-width: 560px) {
+  .field {
+    grid-column: 1 / -1;
+  }
 }
