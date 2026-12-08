@@ -16,7 +16,6 @@ import { AuthLayout } from '../layouts/AuthLayout';
 import { PublicLayout } from '../layouts/PublicLayout';
 import { NAV_ITEMS, ROLE_AREA } from '@/app/config/navigation';
 import { Spinner } from '@/shared/ui';
-import { PagePlaceholder } from '@/shared/ui/dev/PagePlaceholder';
 import { AcademicHomePage } from '../pages/AcademicHomePage';
 import { TeacherHomePage } from '../pages/TeacherHomePage';
 import { ErrorPage } from '../pages/ErrorPage';
@@ -74,8 +73,8 @@ const publicRoutes: RouteObject = {
     { path: '/projetos', lazy: lazyPage(publicPanel, 'ProjectShowcasePage') },
     { path: '/projetos/:projectId', lazy: lazyPage(projects, 'ProjectDetailPage') },
     { path: '/acervo', lazy: lazyPage(publicPanel, 'HistoricArchivePage') },
-    { path: '/termos', element: <PagePlaceholder title="Termos de uso" /> },
-    { path: '/privacidade', element: <PagePlaceholder title="Política de privacidade" /> },
+    { path: '/termos', lazy: lazyPage(publicPanel, 'TermsOfUsePage') },
+    { path: '/privacidade', lazy: lazyPage(publicPanel, 'PrivacyPolicyPage') },
     { path: '/acesso-negado', element: <ForbiddenPage /> },
     { path: '*', element: <NotFoundPage /> },
   ],

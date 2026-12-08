@@ -131,3 +131,19 @@ export interface NewsItem {
   summary: string;
   href?: string;
 }
+
+/** Item de lista; `lead` é o destaque em negrito do início do item. */
+export type LegalListItem = string | { lead: string; text: string };
+
+/** Bloco de uma seção: parágrafo, lista ou tabela (a primeira linha é o cabeçalho). */
+export type LegalBlock =
+  string | { list: LegalListItem[] } | { table: { head: string[]; rows: string[][] } };
+
+/** Documento legal estático (Termos de Uso, Política de Privacidade), em content/. */
+export interface LegalDocument {
+  title: string;
+  subtitle: string;
+  /** Código, versão e situação do documento (ex.: "DX-TERM-001 | Versão 1.0 | …"). */
+  meta: string;
+  sections: { title: string; blocks: LegalBlock[] }[];
+}

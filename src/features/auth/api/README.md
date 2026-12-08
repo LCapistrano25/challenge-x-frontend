@@ -33,7 +33,9 @@ quantidade de períodos (hoje 1º a 10º).
 - Com `terms_pending` verdadeiro, a área do perfil leva a `/aceite`, que envia
   `POST /api/auth/terms-acceptance` (204) e relê a sessão. Avaliador externo e admin ficam fora.
 - Versão errada: `400 validation_error` em `accepted_terms_version`; a tela mostra a mensagem.
-- **Não publicar sem os textos de `/termos` e `/privacidade`**, que dependem do dono.
+- Textos de `/termos` (DX-TERM-001 v1.0) e `/privacidade` (DX-PRIV-001 v1.0) em
+  `src/features/public-panel/content/`, ainda sem aprovação da Reitoria (por isso sem a tabela
+  "Registro de aprovação"). Texto novo não muda a versão sozinho: a versão do aceite é a da API.
 
 ### Regras de acesso
 

@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState, type ReactNode } from 'react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Outlet, Route, Routes } from 'react-router-dom';
 import { http as mswHttp, HttpResponse } from 'msw';
 import { AuthProvider } from '@/features/auth';
 import { server } from '@/mocks/server';
@@ -45,15 +45,23 @@ function renderAt(path: string) {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <MemoryRouter initialEntries={[path]}>
-          <HeaderProbe>
-            <Routes>
+          <Routes>
+            {/* Como no AppLayout: o cabeçalho fica na rota de layout e enxerga os parâmetros da página. */}
+            <Route
+              element={
+                <HeaderProbe>
+                  <Outlet />
+                </HeaderProbe>
+              }
+            >
+              <Route path="/admin" element={<p>Início da administração</p>} />
               <Route path="/admin/etapas" element={<StagesPage />} />
               <Route path="/admin/etapas/nova" element={<StageFormPage />} />
               <Route path="/admin/etapas/:stageId" element={<StageFormPage />} />
               <Route path="/admin/criterios-rubricas" element={<CriteriaRubricsPage />} />
               <Route path="/admin/etapas/:stageId/avaliacao" element={<StageEvaluationPage />} />
-            </Routes>
-          </HeaderProbe>
+            </Route>
+          </Routes>
         </MemoryRouter>
       </AuthProvider>
     </QueryClientProvider>,
@@ -314,5 +322,29 @@ describe('Configuração da avaliação (administração)', () => {
     expect(await screen.findByText('1 · Entrega Preliminar')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Cadastrar etapa' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Consultar Entrega Preliminar' })).toBeVisible();
+    // Na lista, trocar a edição não sai da página.
+    expect(screen.getByRole('heading', { level: 1, name: 'Etapas da edição' })).toBeVisible();
+    expect(screen.queryByText('Início da administração')).not.toBeInTheDocument();
+  });
+
+  it.each(['/admin/etapas/73', '/admin/etapas/74/avaliacao'])(
+    'trocar a edição em %s volta para o início da administração',
+    async (path) => {
+      const user = userEvent.setup({ delay: null });
+      renderAt(path);
+
+      await user.selectOptions(await screen.findByLabelText('Edição atual'), '3');
+      expect(await screen.findByText('Início da administração')).toBeInTheDocument();
+    },
+  );
+
+  it('trocar a edição no cadastro de etapa nova não sai da página', async () => {
+    const user = userEvent.setup({ delay: null });
+    renderAt('/admin/etapas/nova');
+
+    await user.selectOptions(await screen.findByLabelText('Edição atual'), '3');
+    expect(await screen.findByText('Publicada')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Cadastrar etapa' })).toBeVisible();
+    expect(screen.queryByText('Início da administração')).not.toBeInTheDocument();
   });
 });
