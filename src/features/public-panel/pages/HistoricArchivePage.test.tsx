@@ -37,23 +37,38 @@ function renderPage() {
 }
 
 describe('HistoricArchivePage — acervo e galeria de vencedores (RF46)', () => {
-  it('abre na aba Vencedores com o pódio de cada edição e a vigente "em breve"', async () => {
+  it('abre no pódio da edição encerrada mais recente, destacando o 1º lugar', async () => {
     renderPage();
 
-    // Edição vigente aparece como "em breve".
-    expect(await screen.findByText('Em breve')).toBeInTheDocument();
-
-    // Pódio da edição encerrada mais recente.
     const podium = within(
       await screen.findByRole('region', { name: 'Vencedores de Desafio X 2025/2' }),
     );
-    expect(podium.getByText('1º · Grande Vencedor')).toBeInTheDocument();
-    expect(podium.getByText('EcoRota Universitária')).toBeInTheDocument();
+    expect(await podium.findByText('EcoRota Universitária')).toBeInTheDocument();
+    // Um "Grande Vencedor" (1º lugar) por categoria.
+    expect(podium.getAllByText('Grande Vencedor').length).toBeGreaterThan(0);
+  });
 
-    // Há pódios de mais de uma edição passada.
+  it('mostra 3 colocados por categoria', async () => {
+    renderPage();
+
+    const edition = await screen.findByRole('region', { name: 'Vencedores de Desafio X 2025/2' });
+    const proto = await within(edition).findByRole('list', { name: 'Protótipos e Artefatos' });
+    expect(within(proto).getAllByRole('heading', { level: 3 })).toHaveLength(3);
+    expect(within(edition).getByRole('list', { name: 'Impacto Social' })).toBeInTheDocument();
+  });
+
+  it('a edição vigente aparece na barra e, ao selecioná-la, mostra "em breve"', async () => {
+    renderPage();
+
+    await screen.findByRole('region', { name: 'Vencedores de Desafio X 2025/2' });
+    expect(screen.queryByText('Em breve')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: /Desafio X 2026\/1/ }));
+
+    expect(await screen.findByText('Em breve')).toBeInTheDocument();
     expect(
-      screen.getByRole('region', { name: 'Vencedores de Desafio X 2024/2' }),
-    ).toBeInTheDocument();
+      screen.queryByRole('region', { name: 'Vencedores de Desafio X 2025/2' }),
+    ).not.toBeInTheDocument();
   });
 
   it('separa o pódio por categoria', async () => {
@@ -92,41 +107,60 @@ describe('HistoricArchivePage — acervo e galeria de vencedores (RF46)', () => 
     expect(within(edition).getByRole('list', { name: 'Processos' })).toBeInTheDocument();
   });
 
-  it('na aba Projetos passados, o link preserva o contexto (?from=/acervo)', async () => {
+  it('nos projetos da edição, o link preserva o contexto (?from=/acervo)', async () => {
     renderPage();
 
-    await userEvent.click(await screen.findByRole('tab', { name: 'Projetos passados' }));
-
     const section = within(await screen.findByRole('region', { name: 'Projetos passados' }));
-    expect(section.getByRole('link', { name: /EcoRota Universitária/ })).toHaveAttribute(
+    expect(await section.findByRole('link', { name: /EcoRota Universitária/ })).toHaveAttribute(
       'href',
       '/projetos/600?from=/acervo',
     );
   });
 
-  it('na aba Vencedores, filtra o pódio pela edição escolhida (#399)', async () => {
+  it('troca a edição ativa pela barra de edições (#399)', async () => {
     renderPage();
 
     await screen.findByRole('region', { name: 'Vencedores de Desafio X 2025/2' });
-    await userEvent.selectOptions(screen.getByLabelText('Ir para a edição'), 'Desafio X 2024/2');
+    await userEvent.click(screen.getByRole('button', { name: /Desafio X 2024\/2/ }));
 
     expect(
-      screen.getByRole('region', { name: 'Vencedores de Desafio X 2024/2' }),
+      await screen.findByRole('region', { name: 'Vencedores de Desafio X 2024/2' }),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole('region', { name: 'Vencedores de Desafio X 2025/2' }),
     ).not.toBeInTheDocument();
-    expect(screen.queryByText('Em breve')).not.toBeInTheDocument();
   });
 
-  it('troca a edição na aba Projetos passados', async () => {
+  it('limpa os filtros ao trocar de edição', async () => {
     renderPage();
 
-    await userEvent.click(await screen.findByRole('tab', { name: 'Projetos passados' }));
-    await screen.findByRole('link', { name: /EcoRota Universitária/ });
-    await userEvent.selectOptions(screen.getByLabelText('Edição'), 'Desafio X 2024/2');
+    const region = await screen.findByRole('region', { name: 'Projetos passados' });
+    await within(region).findByRole('link', { name: /EcoRota Universitária/ });
 
-    expect(await screen.findByRole('link', { name: /Energia na Escola/ })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /EcoRota Universitária/ })).not.toBeInTheDocument();
+    const search = screen.getByRole('searchbox', { name: 'Buscar projeto' });
+    await userEvent.type(search, 'EcoRota');
+    expect(search).toHaveValue('EcoRota');
+
+    await userEvent.click(screen.getByRole('button', { name: /Desafio X 2024\/2/ }));
+
+    await screen.findByRole('region', { name: 'Vencedores de Desafio X 2024/2' });
+    expect(screen.getByRole('searchbox', { name: 'Buscar projeto' })).toHaveValue('');
+  });
+
+  it('os projetos acompanham a edição escolhida na barra', async () => {
+    renderPage();
+
+    const region = await screen.findByRole('region', { name: 'Projetos passados' });
+    expect(
+      await within(region).findByRole('link', { name: /EcoRota Universitária/ }),
+    ).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: /Desafio X 2024\/2/ }));
+
+    const projects = () => within(screen.getByRole('region', { name: 'Projetos passados' }));
+    expect(await projects().findByRole('link', { name: /Energia na Escola/ })).toBeInTheDocument();
+    expect(
+      projects().queryByRole('link', { name: /EcoRota Universitária/ }),
+    ).not.toBeInTheDocument();
   });
 });

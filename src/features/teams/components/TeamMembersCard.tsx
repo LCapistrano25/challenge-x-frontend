@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Avatar, type AvatarTone } from '@/shared/ui';
+import { Avatar, type AvatarTone, CourseLabel } from '@/shared/ui';
 import { cn } from '@/shared/lib/cn';
 import type { TeamMember } from '../types';
 import styles from './TeamHome.module.css';
@@ -42,7 +42,9 @@ export function TeamMembersCard({ members, summary, className }: TeamMembersCard
             />
             <span className={styles.personText}>
               <span className={styles.personName}>{member.student.name}</span>
-              <span className={styles.personMeta}>{member.student.course.name}</span>
+              <span className={styles.personMeta}>
+                <CourseLabel name={member.student.course.name} />
+              </span>
               {member.role === 'LEADER' && <span className={styles.personMeta}>Líder</span>}
             </span>
           </li>

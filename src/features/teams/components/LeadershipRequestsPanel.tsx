@@ -14,6 +14,7 @@ import {
   TextField,
   Textarea,
   notify,
+  CourseLabel,
 } from '@/shared/ui';
 import { getApiError } from '@/shared/lib/api-error';
 import { describeLeadershipDecisionError, formatDateHour, formatDateTime } from '../lib/leadership';
@@ -190,7 +191,11 @@ export function LeadershipRequestsPanel() {
                         <span className={`${styles.tag} ${styles.tagNeutral}`}>Pendente</span>
                       </div>
                       {request.project && <p className={styles.rowMeta}>{request.project.title}</p>}
-                      {request.course && <p className={styles.rowMeta}>{request.course}</p>}
+                      {request.course && (
+                        <p className={styles.rowMeta}>
+                          <CourseLabel name={request.course} />
+                        </p>
+                      )}
                       <p className={styles.rowMeta}>
                         <span className={styles.rowMetaStrong}>
                           Solicitante: {request.requester.name}
@@ -356,7 +361,11 @@ function DetailHeader({ request, badge }: { request: LeadershipRequest; badge: R
           {request.team.name}
           {request.project ? ` • ${request.project.title}` : ''}
         </h3>
-        {request.course && <p className={styles.detailMeta}>{request.course}</p>}
+        {request.course && (
+          <p className={styles.detailMeta}>
+            <CourseLabel name={request.course} />
+          </p>
+        )}
       </div>
       {badge}
     </div>

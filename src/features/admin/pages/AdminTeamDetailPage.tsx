@@ -19,6 +19,7 @@ import {
   TextField,
   Textarea,
   notify,
+  CourseLabel,
 } from '@/shared/ui';
 import { FinalFeedbackSection } from '@/features/evaluations';
 import { ProjectHistory, useProjectDeliverables, useTeamProject } from '@/features/projects';
@@ -227,7 +228,9 @@ function TeamDetail({ team }: { team: Team }) {
               <TableRow key={member.id}>
                 <TableCell>{member.student.name}</TableCell>
                 <TableCell>{member.role === 'LEADER' ? 'Líder' : 'Integrante'}</TableCell>
-                <TableCell>{member.student.course.name}</TableCell>
+                <TableCell>
+                  <CourseLabel name={member.student.course.name} />
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>

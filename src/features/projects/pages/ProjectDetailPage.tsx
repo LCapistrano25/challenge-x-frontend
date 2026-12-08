@@ -24,6 +24,7 @@ import {
   IconFile,
   IconInfo,
   Spinner,
+  CourseLabel,
 } from '@/shared/ui';
 import { ProjectDetailFields } from '../components/ProjectDetailFields';
 import styles from './ProjectDetailPage.module.css';
@@ -142,7 +143,9 @@ export function ProjectDetailPage() {
         <span className={site.heroChip}>
           <i aria-hidden="true" /> ODS {data.sdg.number} · {data.sdg.title}
         </span>
-        <span className={site.heroChip}>{data.course.name}</span>
+        <span className={site.heroChip}>
+          <CourseLabel name={data.course.name} />
+        </span>
         {data.category && <span className={site.heroChip}>{data.category.name}</span>}
         {data.status_label && <span className={site.heroChip}>{data.status_label}</span>}
         {metaLine && <span className={site.heroChip}>{metaLine}</span>}
@@ -199,7 +202,9 @@ export function ProjectDetailPage() {
               <dl className={styles.infoList}>
                 <div>
                   <dt className={styles.infoLabel}>Curso</dt>
-                  <dd className={styles.infoValue}>{data.course.name}</dd>
+                  <dd className={styles.infoValue}>
+                    <CourseLabel name={data.course.name} />
+                  </dd>
                 </div>
                 <div>
                   <dt className={styles.infoLabel}>Objetivo de Desenvolvimento Sustentável</dt>

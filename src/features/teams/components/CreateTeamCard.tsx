@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useId, useState, type FormEvent } from 'react';
-import { Button, Input, TextField, Textarea, notify } from '@/shared/ui';
+import { Button, Input, TextField, Textarea, notify, CourseLabel } from '@/shared/ui';
 import { useDebouncedValue } from '@/shared/lib/use-debounced-value';
 import { fetchMyInvitableStudents } from '../api/teams.api';
 import { cn } from '@/shared/lib/cn';
@@ -170,7 +170,7 @@ export function CreateTeamCard({
                 .filter((student) => !selectedIds.has(student.id))
                 .map((student) => (
                   <li key={student.id} className={styles.text}>
-                    {student.name} · {student.course.name}{' '}
+                    {student.name} · <CourseLabel name={student.course.name} />{' '}
                     <Button
                       size="small"
                       variant="secondary"
@@ -187,7 +187,7 @@ export function CreateTeamCard({
             <ul aria-label="Colegas convidados">
               {selected.map((student) => (
                 <li key={student.id} className={styles.text}>
-                  {student.name} · {student.course.name}{' '}
+                  {student.name} · <CourseLabel name={student.course.name} />{' '}
                   <Button
                     size="small"
                     variant="ghost"

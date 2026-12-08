@@ -2,10 +2,11 @@ import { Link, Outlet } from 'react-router-dom';
 import { cn } from '@/shared/lib/cn';
 import { IconHelp } from '@/shared/ui';
 import styles from './AuthLayout.module.css';
+import { NightBackdrop } from './NightBackdrop';
 
 type AuthLayoutProps = {
-  /** `photo` usa a foto de fundo das telas de primeiro acesso. */
-  variant?: 'plain' | 'photo';
+  /** `photo` é o fundo das telas de primeiro acesso; `night` é o tema noite do login. */
+  variant?: 'plain' | 'photo' | 'night';
   /**
    * Sem barra superior: a própria página traz a marca e a ajuda (login imersivo).
    * Padrão `true` para as demais telas de acesso.
@@ -23,9 +24,11 @@ export function AuthLayout({ variant = 'plain', showHeader = true }: AuthLayoutP
       className={cn(
         styles.page,
         variant === 'photo' && styles.photo,
+        variant === 'night' && styles.night,
         !showHeader && styles.immersive,
       )}
     >
+      {variant === 'night' && <NightBackdrop />}
       {showHeader && (
         <header className={styles.header}>
           <Link to="/" className={styles.brand}>

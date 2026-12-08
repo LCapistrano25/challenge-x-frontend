@@ -13,6 +13,7 @@ import {
   Textarea,
   TextField,
   notify,
+  CourseLabel,
 } from '@/shared/ui';
 import { FinalQueryError } from '../components/FinalQueryError';
 import { useFinalEvaluation, useSaveFinalEvaluation } from '../hooks/useFinalEvaluation';
@@ -152,7 +153,7 @@ function ProjectCard({ data }: { data: FinalEvaluationForm }) {
       <Badge tone="brand">ODS {project.sdg.number}</Badge>
       <h3 className={styles.title}>{project.title}</h3>
       <p className={styles.muted}>
-        {project.sdg.title} · {project.course.name}
+        {project.sdg.title} · <CourseLabel name={project.course.name} />
       </p>
       <ButtonLink
         to={finalistPath(project.id)}
@@ -422,7 +423,7 @@ function SentConfirmation({ data }: { data: FinalEvaluationForm }) {
         <div className={styles.successCard}>
           <h3 className={styles.title}>{data.project.title}</h3>
           <p className={styles.muted}>
-            {data.project.course.name} · {data.form.title ?? 'Avaliação final'}
+            <CourseLabel name={data.project.course.name} /> · {data.form.title ?? 'Avaliação final'}
           </p>
         </div>
         <ButtonLink to="/avaliador">Voltar aos projetos finalistas</ButtonLink>

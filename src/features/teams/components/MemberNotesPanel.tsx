@@ -1,5 +1,14 @@
 import { useMemo, useState } from 'react';
-import { Alert, Button, EmptyState, IconLock, Select, Spinner, TextField } from '@/shared/ui';
+import {
+  Alert,
+  Button,
+  EmptyState,
+  IconLock,
+  Select,
+  Spinner,
+  TextField,
+  CourseLabel,
+} from '@/shared/ui';
 import { formatDateAtHour, formatShortDate } from '../lib/leadership';
 import { useTeacherTeams, useTeamMemberNotes } from '../hooks/useTeacherMembers';
 import type { MemberNote } from '../types';
@@ -223,7 +232,11 @@ function ConfidentialNote({
             {[teamName, projectTitle].filter(Boolean).join(' • ')}
           </p>
         )}
-        {courseName && <p className={styles.detailMeta}>{courseName}</p>}
+        {courseName && (
+          <p className={styles.detailMeta}>
+            <CourseLabel name={courseName} />
+          </p>
+        )}
       </div>
 
       <div className={styles.decided}>

@@ -1,7 +1,7 @@
 import { useParams } from 'react-router-dom';
 import { editionLabel } from '@/features/public-panel';
 import { usePageHeader } from '@/shared/lib/page-header';
-import { Alert, Avatar, Badge, ButtonLink, Spinner } from '@/shared/ui';
+import { Alert, Avatar, Badge, ButtonLink, Spinner, CourseLabel } from '@/shared/ui';
 import { FinalQueryError } from '../components/FinalQueryError';
 import { useFinalEvaluation } from '../hooks/useFinalEvaluation';
 import { evaluatePath } from '../lib/final-evaluation';
@@ -99,7 +99,9 @@ export function FinalistProjectDetailPage() {
             </h3>
             <dl className={styles.info}>
               <dt>Curso</dt>
-              <dd>{project.course.name}</dd>
+              <dd>
+                <CourseLabel name={project.course.name} />
+              </dd>
               <dt>Objetivo de Desenvolvimento Sustentável</dt>
               <dd>
                 <Badge tone="brand">ODS {project.sdg.number}</Badge> {project.sdg.title}

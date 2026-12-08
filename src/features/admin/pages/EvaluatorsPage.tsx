@@ -8,6 +8,7 @@ import {
   Pagination,
   Spinner,
   TextField,
+  CourseLabel,
 } from '@/shared/ui';
 import { LinkEvaluatorDialog } from '../components/setup/LinkEvaluatorDialog';
 import registry from '../components/setup/Registry.module.css';
@@ -151,7 +152,13 @@ export function EvaluatorsPage() {
                         <td>{item.evaluator.name}</td>
                         <td>{item.evaluator.institution ?? '—'}</td>
                         <td>{item.evaluator.email}</td>
-                        <td>{item.course?.name ?? 'Todos os cursos'}</td>
+                        <td>
+                          {item.course ? (
+                            <CourseLabel name={item.course.name} />
+                          ) : (
+                            'Todos os cursos'
+                          )}
+                        </td>
                         <td>
                           <ButtonLink
                             to={`${EVALUATORS_PATH}/${item.id}`}

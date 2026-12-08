@@ -39,8 +39,8 @@ const publicPanel = () => import('@/features/public-panel');
 
 /** Telas de acesso: moldura própria, sem sidebar. */
 const authRoutes: RouteObject = {
-  // Login imersivo: sem barra superior; marca e ajuda ficam dentro da própria tela.
-  element: <AuthLayout variant="photo" showHeader={false} />,
+  // Login em tema noite: sem barra superior; marca e ajuda ficam dentro da própria tela.
+  element: <AuthLayout variant="night" showHeader={false} />,
   children: [
     { path: '/login', element: <LoginPage /> },
     { path: '/admin/login', element: <LoginPage adminOnly /> },

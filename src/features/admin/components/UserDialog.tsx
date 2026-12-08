@@ -11,6 +11,7 @@ import {
   Spinner,
   TextField,
   notify,
+  CourseLabel,
 } from '@/shared/ui';
 import {
   fetchAdminUser,
@@ -77,7 +78,7 @@ function UserDetails({ user }: { user: AdminUser }) {
           <dd>{user.registration_number}</dd>
           <dt>Curso</dt>
           <dd>
-            {user.course.name} · {user.term}º período
+            <CourseLabel name={user.course.name} /> · {user.term}º período
           </dd>
         </>
       )}

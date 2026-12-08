@@ -8,6 +8,23 @@ import styles from '../Landing.module.css';
 const SCALE = 0.135;
 const ASSEMBLE_SECONDS = 2.4;
 
+/**
+ * Como as partículas chegam ao X.
+ * - `scatter` (página inicial): partem de uma nuvem larga que ocupa toda a tela.
+ * - `bloom` (login, caixa estreita): nascem num núcleo no centro do próprio X, acendem
+ *   em tempos diferentes e se abrem até a forma. Nada parte de fora da caixa, então a
+ *   entrada nunca revela os limites retangulares do canvas.
+ */
+export type SceneEntrance = 'scatter' | 'bloom';
+
+/** No bloom, cada partícula começa até 40% do tempo depois da primeira: acende aos poucos. */
+const BLOOM_MAX_DELAY = 0.4;
+
+function gaussian() {
+  // Box-Muller: núcleo denso no centro e borda que se dissolve, sem contorno.
+  return Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
+}
+
 /** Pontos sorteados dentro da silhueta do X do logotipo (proporcional à área de cada triângulo). */
 function sampleBrandX(count: number) {
   const svg = new SVGLoader().parse(`<svg><path d="${BRAND_X_PATH}"/></svg>`);
@@ -67,19 +84,34 @@ function useDotTexture() {
   }, []);
 }
 
-function buildParticles(count: number, reduce: boolean) {
+function buildParticles(count: number, reduce: boolean, entrance: SceneEntrance) {
   const target = sampleBrandX(count);
   const origin = new Float32Array(count * 3);
   const colors = new Float32Array(count * 3);
   const seeds = new Float32Array(count);
+  const delays = new Float32Array(count);
+  const bloom = entrance === 'bloom';
   const blue = new THREE.Color('#2f8bff');
   const violet = new THREE.Color('#a855ff');
   const c = new THREE.Color();
   for (let i = 0; i < count; i++) {
-    origin.set(
-      [(Math.random() - 0.5) * 16, (Math.random() - 0.5) * 11, (Math.random() - 0.5) * 8],
-      i * 3,
-    );
+    if (bloom) {
+      // Núcleo gaussiano no centro, já levemente puxado para o destino (o X se "abre").
+      origin.set(
+        [
+          (target[i * 3] ?? 0) * 0.12 + gaussian() * 0.3,
+          (target[i * 3 + 1] ?? 0) * 0.12 + gaussian() * 0.3,
+          gaussian() * 0.6,
+        ],
+        i * 3,
+      );
+      delays[i] = Math.random() * BLOOM_MAX_DELAY;
+    } else {
+      origin.set(
+        [(Math.random() - 0.5) * 16, (Math.random() - 0.5) * 11, (Math.random() - 0.5) * 8],
+        i * 3,
+      );
+    }
     // Neon: azul a roxo, com alguns pontos quase brancos (cintilam).
     c.copy(blue).lerp(violet, Math.random());
     if (Math.random() < 0.1) c.lerp(new THREE.Color('#ffffff'), 0.6);
@@ -87,11 +119,29 @@ function buildParticles(count: number, reduce: boolean) {
     seeds[i] = Math.random() * Math.PI * 2;
   }
   const current = reduce ? target.slice() : origin.slice();
-  return { target, origin, colors, seeds, current };
+  // Cor exibida. No bloom ela leva um canal alfa (RGBA) que começa em zero e acende junto
+  // com o movimento de cada partícula: escurecer só o RGB não basta, porque o canvas é
+  // transparente e o alfa da textura ainda escureceria o fundo. Sem movimento, nasce acesa.
+  const fades = bloom && !reduce;
+  const shown = fades ? new Float32Array(count * 4) : colors.slice();
+  if (fades) {
+    for (let i = 0; i < count; i++) {
+      shown.set([colors[i * 3] ?? 0, colors[i * 3 + 1] ?? 0, colors[i * 3 + 2] ?? 0, 0], i * 4);
+    }
+  }
+  return { target, origin, shown, shownSize: fades ? 4 : 3, seeds, delays, current, bloom };
 }
 
 /** O X formado por milhares de ideias (partículas de luz) que se juntam. */
-function ParticleX({ count, reduce }: { count: number; reduce: boolean }) {
+function ParticleX({
+  count,
+  reduce,
+  entrance,
+}: {
+  count: number;
+  reduce: boolean;
+  entrance: SceneEntrance;
+}) {
   const texture = useDotTexture();
   const ref = useRef<THREE.Points>(null);
   const pointer = useRef(new THREE.Vector2(99, 99));
@@ -130,7 +180,9 @@ function ParticleX({ count, reduce }: { count: number; reduce: boolean }) {
     };
   }, [canvas]);
 
-  const data = useMemo(() => buildParticles(count, reduce), [count, reduce]);
+  const data = useMemo(() => buildParticles(count, reduce, entrance), [count, reduce, entrance]);
+  // Depois que todas acenderam, a cor não muda mais: o laço deixa de reescrevê-la.
+  const lit = useRef(!data.bloom || reduce);
 
   useFrame((state, delta) => {
     const points = ref.current;
@@ -138,7 +190,6 @@ function ParticleX({ count, reduce }: { count: number; reduce: boolean }) {
     const t = state.clock.elapsedTime;
     if (start.current === null) start.current = t;
     const raw = Math.min((t - start.current) / ASSEMBLE_SECONDS, 1);
-    const p = 1 - Math.pow(1 - raw, 3);
 
     // Cursor no plano do X (z = 0) para dispersar as partículas próximas.
     const { viewport } = state;
@@ -157,9 +208,14 @@ function ParticleX({ count, reduce }: { count: number; reduce: boolean }) {
       }
     }
 
-    const { target, origin, seeds } = data;
+    const { target, origin, seeds, delays } = data;
     const attr = points.geometry.getAttribute('position');
     const current = attr.array as Float32Array;
+    // Como as posições: a cor exibida é escrita no atributo da geometria, não em `data`.
+    const tint = points.geometry.getAttribute('color');
+    const shown = tint.array as Float32Array;
+    const fading = !lit.current;
+    const span = data.bloom ? 1 - BLOOM_MAX_DELAY : 1;
     const k = 1 - Math.exp(-delta * 6);
     for (let i = 0; i < count; i++) {
       const j = i * 3;
@@ -167,6 +223,15 @@ function ParticleX({ count, reduce }: { count: number; reduce: boolean }) {
       const ty = target[j + 1] ?? 0;
       const tz = target[j + 2] ?? 0;
       const s = seeds[i] ?? 0;
+      // Progresso próprio de cada partícula (no scatter, o mesmo para todas).
+      const local = Math.min(Math.max((raw - (delays[i] ?? 0)) / span, 0), 1);
+      const p = 1 - Math.pow(1 - local, 3);
+      if (fading) {
+        // Acende no primeiro terço do trajeto (smoothstep): sem estouro de brilho.
+        const f = Math.min(local / 0.35, 1);
+        const glow = f * f * (3 - 2 * f);
+        shown[i * 4 + 3] = glow;
+      }
       let x = (origin[j] ?? 0) + (tx - (origin[j] ?? 0)) * p + Math.sin(t * 0.8 + s) * 0.025;
       let y =
         (origin[j + 1] ?? 0) + (ty - (origin[j + 1] ?? 0)) * p + Math.cos(t * 0.9 + s) * 0.025;
@@ -185,6 +250,10 @@ function ParticleX({ count, reduce }: { count: number; reduce: boolean }) {
       current[j + 2] = (current[j + 2] ?? 0) + (z - (current[j + 2] ?? 0)) * (reduce ? 1 : k);
     }
     attr.needsUpdate = true;
+    if (fading) {
+      tint.needsUpdate = true;
+      if (raw >= 1) lit.current = true;
+    }
     // Responsivo: o X (~3,8 un. de largura) cabe na área visível com folga.
     points.scale.setScalar(Math.min(1, viewport.width / 5.2, viewport.height / 4.8));
     // Tela larga: o X fica à direita (o texto ocupa a esquerda); estreita: centralizado.
@@ -204,7 +273,7 @@ function ParticleX({ count, reduce }: { count: number; reduce: boolean }) {
     <points ref={ref}>
       <bufferGeometry>
         <bufferAttribute attach="attributes-position" args={[data.current, 3]} />
-        <bufferAttribute attach="attributes-color" args={[data.colors, 3]} />
+        <bufferAttribute attach="attributes-color" args={[data.shown, data.shownSize]} />
       </bufferGeometry>
       <pointsMaterial
         size={0.11}
@@ -219,7 +288,12 @@ function ParticleX({ count, reduce }: { count: number; reduce: boolean }) {
   );
 }
 
-export default function ConstellationScene() {
+export default function ConstellationScene({
+  entrance = 'scatter',
+}: {
+  /** Padrão `scatter`, o da página inicial; o login usa `bloom`. */
+  entrance?: SceneEntrance;
+}) {
   const container = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(true);
   const [ready, setReady] = useState(false);
@@ -249,7 +323,7 @@ export default function ConstellationScene() {
         frameloop={reduce ? 'demand' : visible ? 'always' : 'never'}
         onCreated={() => setReady(true)}
       >
-        <ParticleX count={lowPower ? 1800 : 4200} reduce={reduce} />
+        <ParticleX count={lowPower ? 1800 : 4200} reduce={reduce} entrance={entrance} />
       </Canvas>
     </div>
   );

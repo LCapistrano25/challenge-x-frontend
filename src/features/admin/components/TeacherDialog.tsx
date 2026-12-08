@@ -1,7 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useId, useState, type FormEvent } from 'react';
 import type { CourseSummary } from '@/shared/types/api';
-import { Alert, Button, Checkbox, ConfirmDialog, Modal, TextField, notify } from '@/shared/ui';
+import {
+  Alert,
+  Button,
+  Checkbox,
+  ConfirmDialog,
+  Modal,
+  TextField,
+  notify,
+  CourseLabel,
+} from '@/shared/ui';
 import {
   fetchCourseCoordinator,
   setTeacherStatus,
@@ -168,7 +177,7 @@ export function TeacherDialog({
               return (
                 <div key={course.id} role="group" aria-label={course.name}>
                   <Checkbox
-                    label={course.name}
+                    label={<CourseLabel name={course.name} />}
                     checked={linked}
                     onChange={(e) => setSelected(toggled(selected, course.id, e.target.checked))}
                   />

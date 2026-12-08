@@ -53,6 +53,41 @@ describe('EditTeamDialog — bordas', () => {
     await waitFor(() => expect(bodies).toEqual([{ name: 'Nova Aurora', wanted_course_ids: [3] }]));
   });
 
+  it('cada curso tem o ícone no rótulo e o nome da caixa continua sendo o do curso', async () => {
+    renderDialog(buildMyTeam());
+
+    const cursos = await group();
+    const box = await cursos.findByRole('checkbox', { name: 'Design Digital' });
+    expect(box).toHaveAccessibleName('Design Digital');
+    expect(box.closest('label')?.querySelector('[data-course-icon]')).toBeInTheDocument();
+    for (const each of cursos.getAllByRole('checkbox')) {
+      expect(each.closest('label')?.querySelector('[data-course-icon]')).toBeInTheDocument();
+    }
+  });
+
+  it('curso com monograma: as iniciais não entram no nome da caixa e o id é enviado', async () => {
+    server.use(
+      http.get('*/api/courses', () => HttpResponse.json([{ id: 90, name: 'Óptica Avançada' }])),
+    );
+    const bodies = capturePatch();
+    renderDialog({ ...buildMyTeam(), wanted_courses: [] });
+
+    const cursos = await group();
+    const box = await cursos.findByRole('checkbox', { name: 'Óptica Avançada' });
+    expect(box).toHaveAccessibleName('Óptica Avançada');
+    expect(
+      box.closest('label')?.querySelector('[data-course-icon="monogram"]'),
+    ).toBeInTheDocument();
+    // Clicar no ícone (dentro do rótulo) também marca a caixa.
+    await userEvent.click(box.closest('label')!.querySelector('svg')!);
+    expect(box).toBeChecked();
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+
+    await waitFor(() =>
+      expect(bodies).toEqual([{ name: 'Equipe Aurora', wanted_course_ids: [90] }]),
+    );
+  });
+
   it('desmarcar todos os cursos envia []', async () => {
     const bodies = capturePatch();
     renderDialog(buildMyTeam());

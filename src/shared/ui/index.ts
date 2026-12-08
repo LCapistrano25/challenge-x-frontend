@@ -2,6 +2,7 @@ export { Button } from './Button/Button';
 export { ButtonLink } from './Button/ButtonLink';
 export type { ButtonLinkProps } from './Button/ButtonLink';
 export { Avatar, AvatarGroup } from './Avatar/Avatar';
+export { CourseLabel } from './CourseLabel';
 export { getInitials } from './Avatar/initials';
 export { AVATAR_TONES, toneAt } from './Avatar/tones';
 export type { AvatarProps, AvatarTone } from './Avatar/Avatar';
