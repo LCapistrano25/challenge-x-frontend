@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, vi } from 'vitest';
 import { http as mswHttp, HttpResponse } from 'msw';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
@@ -71,6 +72,18 @@ describe('Minhas avaliações', () => {
       'href',
       '/avaliador/projetos/42/avaliar',
     );
+  });
+
+  it('no celular, a busca sem resultado mostra o aviso e esconde a lista', async () => {
+    stubMatchMedia(true);
+    const user = userEvent.setup({ delay: null });
+    await renderEvaluator('/avaliador/avaliacoes');
+    await screen.findByRole('list', { name: 'Avaliações enviadas' }, { timeout: 5000 });
+
+    await user.type(screen.getByLabelText('Buscar avaliação'), 'inexistente');
+    expect(screen.getByText('Nenhuma avaliação encontrada para a busca.')).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Avaliações enviadas' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
   it('sem avaliações enviadas mostra o histórico vazio', async () => {
