@@ -1,9 +1,10 @@
 import { http as mswHttp, HttpResponse } from 'msw';
-import { PUBLISHED_EDITION_ID } from '@/mocks/fixtures/evaluation-setup';
+import { PUBLISHED_EDITION_ID, SETUP_EDITION_ID } from '@/mocks/fixtures/evaluation-setup';
 import { server } from '@/mocks/server';
-import { resetAdminEditionSelection } from '../hooks/useAdminEdition';
+import { resetAdminEditionSelection, selectAdminEdition } from '../hooks/useAdminEdition';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { useState, type ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { AuthProvider } from '@/features/auth';
@@ -101,6 +102,56 @@ describe('AdminDashboardPage — painel administrativo (RF20)', () => {
     expect(screen.getByLabelText('Edição atual')).toHaveValue(String(PUBLISHED_EDITION_ID));
     expect(window.sessionStorage.getItem('desafio-x:admin-edition')).toBeNull();
     // Sem equipes, nada a apontar.
+    expect(screen.queryByRole('region', { name: 'Precisa de atenção' })).not.toBeInTheDocument();
+  });
+
+  it('respeita a edição já escolhida pelo usuário, mesmo não sendo a publicada', async () => {
+    selectAdminEdition(SETUP_EDITION_ID);
+    renderPage();
+
+    expect(await screen.findByRole('link', { name: 'Gerenciar edição' })).toHaveAttribute(
+      'href',
+      `/admin/edicoes/${SETUP_EDITION_ID}`,
+    );
+    expect(screen.getByLabelText('Edição atual')).toHaveValue(String(SETUP_EDITION_ID));
+    expect(window.sessionStorage.getItem('desafio-x:admin-edition')).toBe(String(SETUP_EDITION_ID));
+  });
+
+  it('segue a troca de edição feita no seletor do cabeçalho', async () => {
+    const user = userEvent.setup({ delay: null });
+    renderPage();
+    const picker = await screen.findByLabelText('Edição atual');
+    expect(picker).toHaveValue(String(PUBLISHED_EDITION_ID));
+
+    await user.selectOptions(picker, String(SETUP_EDITION_ID));
+    expect(screen.getByRole('link', { name: 'Gerenciar edição' })).toHaveAttribute(
+      'href',
+      `/admin/edicoes/${SETUP_EDITION_ID}`,
+    );
+    await screen.findByRole('region', { name: 'Equipes e projetos' });
+    expect(screen.getByLabelText('Edição atual')).toHaveValue(String(SETUP_EDITION_ID));
+  });
+
+  it('sem pendências nas equipes, o bloco "Precisa de atenção" não aparece', async () => {
+    const results = [1, 2].map((id) => ({
+      id,
+      edition_id: PUBLISHED_EDITION_ID,
+      name: `Equipe ${id}`,
+      code: `EQ-${id}`,
+      status: 'ACTIVE',
+      situation: 'COMPLETE',
+      member_count: 3,
+      project: { id: id + 100, title: `Projeto ${id}` },
+    }));
+    server.use(
+      mswHttp.get('*/api/admin/teams', () =>
+        HttpResponse.json({ count: results.length, next: null, previous: null, results }),
+      ),
+    );
+    renderPage();
+
+    const teams = within(await screen.findByRole('region', { name: 'Equipes e projetos' }));
+    expect(await teams.findAllByText('Completa')).toHaveLength(2);
     expect(screen.queryByRole('region', { name: 'Precisa de atenção' })).not.toBeInTheDocument();
   });
 

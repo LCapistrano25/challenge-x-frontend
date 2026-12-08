@@ -1,5 +1,5 @@
 import type { Stage } from '../types';
-import { endOfDayIso, startOfDayIso } from './dates';
+import { endOfDayIso, formatPeriod, startOfDayIso, todayInput } from './dates';
 import { buildPhases, daysBetween, heroFromPhases, listNames } from './phases';
 
 function stage(id: number, name: string, start: string, end: string): Stage {
@@ -80,10 +80,48 @@ describe('heroFromPhases', () => {
   });
 });
 
+describe('bordas do dia (horário de Brasília) e da virada de ano', () => {
+  it('etapa que termina hoje segue em andamento, no "Último dia", até 23h59 de Brasília', () => {
+    // 01h00 UTC do dia 13 ainda é 22h00 do dia 12 em Brasília.
+    const today = todayInput(new Date('2027-03-13T01:00:00Z'));
+    expect(today).toBe('2027-03-12');
+    expect(buildPhases(STAGES, today)[1]?.state).toBe('current');
+    expect(hero(STAGES, today)).toEqual({
+      headline: 'Último dia',
+      lead: 'Ideação termina em 12/03/2027.',
+    });
+    // 03h00 UTC do dia 13 já é o dia 13 em Brasília: a etapa acabou.
+    expect(buildPhases(STAGES, todayInput(new Date('2027-03-13T03:00:00Z')))[1]?.state).toBe(
+      'done',
+    );
+  });
+
+  it('etapa que começa hoje conta até o fim dela, não "Começa hoje"', () => {
+    expect(hero(STAGES, '2027-03-15')).toEqual({
+      headline: 'Faltam 5 dias',
+      lead: 'Protótipo termina em 20/03/2027.',
+    });
+  });
+
+  it('conta os dias atravessando o ano', () => {
+    const stages = [stage(1, 'Recesso', '2027-12-20', '2028-01-02')];
+    expect(hero(stages, '2027-12-30')).toEqual({
+      headline: 'Faltam 3 dias',
+      lead: 'Recesso termina em 02/01/2028.',
+    });
+  });
+});
+
 describe('daysBetween e listNames', () => {
   it('conta dias inteiros e devolve 0 sem data', () => {
     expect(daysBetween('2027-02-27', '2027-03-01')).toBe(2);
     expect(daysBetween('', '2027-03-01')).toBe(0);
+  });
+
+  it('período da linha do tempo: ano só no fim; na virada, os dois completos', () => {
+    expect(formatPeriod('2027-03-01', '2027-03-19')).toBe('01/03 a 19/03/2027');
+    expect(formatPeriod('2027-12-20', '2028-01-02')).toBe('20/12/2027 a 02/01/2028');
+    expect(formatPeriod('', '2027-03-19')).toBe('—');
   });
 
   it('junta nomes com vírgula e "e"', () => {
