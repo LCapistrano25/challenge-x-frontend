@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Button, TextField, notify } from '@/shared/ui';
+import { Button, TextField, notify, CourseLabel } from '@/shared/ui';
 import { useDebouncedValue } from '@/shared/lib/use-debounced-value';
 import { fetchInvitableStudents } from '../api/my-team.api';
 import { teamKey, useCreateInvitation } from '../hooks/useMyTeam';
@@ -56,7 +56,9 @@ export function InviteByName({ teamId, message = '' }: { teamId: number; message
                 <li key={student.id} className={styles.row}>
                   <div className={styles.code}>
                     <span>{student.name}</span>
-                    <span className={styles.caption}>{student.course.name}</span>
+                    <span className={styles.caption}>
+                      <CourseLabel name={student.course.name} />
+                    </span>
                   </div>
                   <Button
                     size="small"

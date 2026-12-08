@@ -1,13 +1,8 @@
 import { useId, useState, type FormEvent } from 'react';
-import { Button, Input } from '@/shared/ui';
+import { Button, CourseLabel, Input } from '@/shared/ui';
 import { cn } from '@/shared/lib/cn';
 import { useFindTeamByCode } from '../hooks/useTeamFormation';
-import {
-  describeLeadership,
-  describeVacancies,
-  normalizeTeamCode,
-  validateTeamCode,
-} from '../lib/team-formation';
+import { describeVacancies, normalizeTeamCode, validateTeamCode } from '../lib/team-formation';
 import type { JoinRequest } from '../types';
 import { JoinTeamButton } from './JoinTeamButton';
 import { ProjectPreviewDialog } from './ProjectPreviewDialog';
@@ -107,7 +102,15 @@ export function JoinByCodeCard({ pendingByTeam, disabled = false }: JoinByCodeCa
             <p className={styles.codeResultName}>{team.name}</p>
             <span className={styles.vacancies}>{describeVacancies(team)}</span>
           </div>
-          <p className={styles.caption}>{describeLeadership(team)}</p>
+          <p className={styles.caption}>
+            Liderança
+            {team.leader && (
+              <>
+                {' · '}
+                <CourseLabel name={team.leader.course.name} />
+              </>
+            )}
+          </p>
           <TeamCourses team={team} />
           <ProjectPreviewDialog teamName={team.name} project={team.project} />
           <JoinTeamButton

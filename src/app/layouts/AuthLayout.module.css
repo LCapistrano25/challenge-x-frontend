@@ -95,21 +95,6 @@
   pointer-events: none;
 }
 
-/*
- * Login imersivo: no lugar das bolinhas, o símbolo oficial em padrão alternado.
- * O desenho é o mesmo de public/logo.svg (path e cor originais, só reduzido a
- * 14px) embutido num tile SVG de 64px: sem requisição extra nem imagem pesada.
- * Opacidade baixa e a mesma máscara radial: textura de fundo, nunca conteúdo.
- * É estático, então não há o que reduzir com prefers-reduced-motion.
- */
-.photo.immersive::before {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cg fill='%230F64CA'%3E%3Cpath transform='translate(9 9) scale(0.4375)' d='M14.7402 27.4015H2.80315C4.81928 26.8017 7.04763 27.835 16.0945 14.8976L8.31496 5.22827H14.7402L19.7795 11.559L25.4173 5.22827H30.8976L22.6457 14.8976L30.8976 27.4015H25.4173L19.7795 18.2991L14.7402 27.4015Z'/%3E%3Cpath transform='translate(41 41) scale(0.4375)' d='M14.7402 27.4015H2.80315C4.81928 26.8017 7.04763 27.835 16.0945 14.8976L8.31496 5.22827H14.7402L19.7795 11.559L25.4173 5.22827H30.8976L22.6457 14.8976L30.8976 27.4015H25.4173L19.7795 18.2991L14.7402 27.4015Z'/%3E%3C/g%3E%3C/svg%3E");
-  background-size: 4rem 4rem;
-  opacity: 0.14;
-  /* Máscara mais aberta que a das bolinhas: o padrão aparece nas margens, ao redor da moldura. */
-  mask-image: radial-gradient(ellipse 95% 85% at 50% 45%, black 35%, transparent 95%);
-}
-
 .photo .header {
   position: sticky;
   top: 0;
@@ -123,8 +108,23 @@
   border-top: 1px solid color-mix(in srgb, var(--color-border) 60%, transparent);
 }
 
-/* ---- Sem barra superior (login imersivo) ----
-   A moldura do login ocupa a altura útil da janela; o rodapé vira uma linha discreta. */
+/* ---- Tema noite (login) ----
+   Mesmo fundo do hero do painel público: noite azul-marinho com brilho azul-violeta no alto
+   à direita. A cena e o X estático vêm do NightBackdrop, atrás do conteúdo. */
+.night {
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+  background: var(--gradient-header);
+  color: var(--color-text-on-dark);
+}
+
+.night .footer {
+  color: color-mix(in srgb, var(--color-text-on-dark) 78%, transparent);
+}
+
+/* ---- Sem barra superior (login) ----
+   A tela ocupa a altura útil da janela; o rodapé vira uma linha discreta. */
 .immersive .content {
   padding: var(--spacing-8) var(--spacing-6);
 }

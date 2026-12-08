@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, ConfirmDialog, EmptyState, notify } from '@/shared/ui';
+import { Button, ConfirmDialog, EmptyState, notify, CourseLabel } from '@/shared/ui';
 import { Notice, SetupCard, SetupContext, SetupFooter } from '../components/setup/SetupParts';
 import styles from '../components/setup/Setup.module.css';
 import { setupStateView } from '../components/setup/SetupState';
@@ -139,7 +139,9 @@ function Flow({
           groupByCourse(rows).map(({ course, rows: courseRows }) => (
             <div key={course.id} className={styles.tableWrap}>
               <table className={styles.table}>
-                <caption className={styles.cardSubtitle}>{course.name}</caption>
+                <caption className={styles.cardSubtitle}>
+                  <CourseLabel name={course.name} />
+                </caption>
                 <thead>
                   <tr>
                     <th scope="col">Finalista</th>

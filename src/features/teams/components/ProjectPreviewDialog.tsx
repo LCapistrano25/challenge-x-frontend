@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { isValidUrl } from '@/shared/lib/url';
-import { Button, Modal } from '@/shared/ui';
+import { Button, CourseLabel, Modal } from '@/shared/ui';
 import type { TeamProjectSummary } from '../types';
 import styles from './ProjectPreviewDialog.module.css';
 
@@ -46,7 +46,9 @@ export function ProjectPreviewDialog({ teamName, project }: ProjectPreviewDialog
               <div key={label} className={styles.item}>
                 <dt>{label}</dt>
                 <dd>
-                  {label === 'Link de referência' && isValidUrl(value.trim()) ? (
+                  {label === 'Curso do desafio' ? (
+                    <CourseLabel name={value} />
+                  ) : label === 'Link de referência' && isValidUrl(value.trim()) ? (
                     <a href={value.trim()} target="_blank" rel="noopener noreferrer">
                       {value}
                     </a>

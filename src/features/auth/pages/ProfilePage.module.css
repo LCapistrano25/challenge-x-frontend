@@ -1,7 +1,34 @@
-.card {
+/*
+ * "Meu perfil": à esquerda a identidade (só leitura), à direita o editor
+ * "Sobre mim", que é o único campo editável e por isso ganha o maior espaço.
+ * Em telas estreitas as duas partes empilham, identidade primeiro.
+ */
+.layout {
   display: grid;
+  /* Resumo estreito e fixo, editor com o resto da largura útil. */
+  grid-template-columns: minmax(17rem, 22rem) minmax(0, 1fr);
+  gap: var(--spacing-6);
+  /* Os dois cartões têm a mesma altura e preenchem a área visível da página. */
+  align-items: stretch;
+  width: min(100%, 80rem);
+  min-height: min(42rem, calc(100dvh - 12rem));
+}
+
+@media (max-width: 56rem) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--spacing-4);
+    align-items: start;
+    min-height: 0;
+  }
+}
+
+/* ---- Identidade (só leitura) ---- */
+.identity {
+  display: grid;
+  /* Resumo com altura natural, no topo: não estica junto com o editor. */
+  align-self: start;
   gap: var(--spacing-5);
-  width: min(100%, 40rem);
   min-width: 0;
   padding: var(--spacing-6);
   border: 1px solid var(--color-border);
@@ -9,15 +36,45 @@
   background: var(--color-bg-secondary);
 }
 
-.title {
+.identityHead {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+  min-width: 0;
+}
+
+.identityName {
+  min-width: 0;
+}
+
+.name {
   margin: 0;
+  color: var(--color-text-primary);
+  font-size: var(--font-size-h3);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-h3);
+  overflow-wrap: anywhere;
+}
+
+.subtitle {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
 }
 
 .facts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-  gap: var(--spacing-4);
+  gap: var(--spacing-3);
   margin: 0;
+  padding-top: var(--spacing-5);
+  border-top: 1px solid var(--color-border);
+}
+
+/* Em telas médias, os dados cabem em duas colunas sob o nome. */
+@media (max-width: 56rem) and (min-width: 30rem) {
+  .facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .fact {
@@ -26,15 +83,196 @@
 
 .fact dt {
   color: var(--color-text-secondary);
-  font-size: var(--font-size-small);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
 }
 
 .fact dd {
   margin: 0;
+  color: var(--color-text-primary);
+  /* Tamanho de apoio: e-mails institucionais longos cabem na coluna sem quebrar. */
+  font-size: var(--font-size-small);
   overflow-wrap: anywhere;
 }
 
-.form {
+.readOnly {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+}
+
+/* ---- Editor "Sobre mim" ---- */
+.about {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-5);
+  min-width: 0;
+  padding: var(--spacing-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-bg-secondary);
+  box-shadow: var(--shadow-sm);
+}
+
+@media (max-width: 30rem) {
+  .identity,
+  .about {
+    padding: var(--spacing-5) var(--spacing-4);
+  }
+}
+
+.aboutHead {
   display: grid;
-  gap: var(--spacing-4);
+  max-width: 44rem;
+  gap: var(--spacing-1);
+}
+
+/* O rótulo do campo é o próprio título da seção: visível e clicável. */
+.aboutTitle {
+  color: var(--color-text-primary);
+  font-size: var(--font-size-h2);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-h2);
+}
+
+.aboutIntro {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+/* Quem vê o texto: destacado, não escondido numa dica pequena embaixo do campo. */
+.audience {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-3);
+  padding: var(--spacing-3) var(--spacing-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.audience svg {
+  flex: 0 0 auto;
+  margin-top: 0.125rem;
+}
+
+.audience p {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: var(--font-size-small);
+}
+
+.editor {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
+
+.textarea {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  flex: 1;
+  min-height: 14rem;
+  padding: var(--spacing-4) var(--spacing-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-primary);
+  color: var(--color-text-primary);
+  font: inherit;
+  line-height: var(--line-height-body);
+  resize: vertical;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    background-color 160ms ease;
+}
+
+.textarea::placeholder {
+  color: var(--color-text-secondary);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .textarea:hover {
+    border-color: color-mix(in srgb, var(--color-primary) 40%, var(--color-border));
+  }
+}
+
+/* Foco bem visível: borda na cor da marca e anel suave. */
+.textarea:focus {
+  border-color: var(--color-primary);
+  background: var(--color-bg-secondary);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 22%, transparent);
+}
+
+.editorFooter {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+}
+
+.meter {
+  flex: 1;
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--color-border);
+}
+
+.meterFill {
+  display: block;
+  height: 100%;
+  background: var(--color-primary);
+  transform-origin: left;
+  transition: transform 160ms ease-out;
+}
+
+/* Perto do limite (50 ou menos restantes): barra e número em âmbar. */
+.meterFill[data-near] {
+  background: var(--color-warning);
+}
+
+.counter {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.counter[data-near] {
+  color: var(--color-warning-text);
+  font-weight: var(--font-weight-semibold);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (max-width: 30rem) {
+  .actions > * {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .textarea,
+  .meterFill {
+    transition: none;
+  }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

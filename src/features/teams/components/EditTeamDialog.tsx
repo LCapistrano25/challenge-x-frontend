@@ -1,6 +1,6 @@
 import { useId, useState, type FormEvent } from 'react';
 import { useCourses } from '@/features/public-panel';
-import { Button, Checkbox, Input, LoadError, Modal, notify } from '@/shared/ui';
+import { Button, Checkbox, CourseLabel, Input, LoadError, Modal, notify } from '@/shared/ui';
 import { getApiError } from '@/shared/lib/api-error';
 import { useUpdateTeam } from '../hooks/useMyTeam';
 import {
@@ -122,7 +122,7 @@ export function EditTeamDialog({ team, open, onOpenChange }: EditTeamDialogProps
           {courses.data?.map((course) => (
             <Checkbox
               key={course.id}
-              label={course.name}
+              label={<CourseLabel name={course.name} />}
               checked={wanted.includes(course.id)}
               onChange={(event) =>
                 setWanted((ids) =>

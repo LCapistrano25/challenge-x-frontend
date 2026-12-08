@@ -1,6 +1,6 @@
-import { Avatar } from '@/shared/ui';
+import { Avatar, CourseLabel } from '@/shared/ui';
 import { cn } from '@/shared/lib/cn';
-import { describeLeadership, describeVacancies, formatDayMonth } from '../lib/team-formation';
+import { describeVacancies, formatDayMonth } from '../lib/team-formation';
 import type { JoinRequest, TeamListing } from '../types';
 import { JoinTeamButton } from './JoinTeamButton';
 import { ProjectPreviewDialog } from './ProjectPreviewDialog';
@@ -37,7 +37,15 @@ export function AvailableTeamCard({ team, pendingRequest, blocked }: AvailableTe
           <Avatar name={leaderName} tone="blue" />
           <div className={styles.personText}>
             <span className={styles.personName}>{leaderName}</span>
-            <span className={styles.personMeta}>{describeLeadership(team)}</span>
+            <span className={styles.personMeta}>
+              Liderança
+              {team.leader && (
+                <>
+                  {' · '}
+                  <CourseLabel name={team.leader.course.name} />
+                </>
+              )}
+            </span>
           </div>
         </div>
         <JoinTeamButton team={team} pendingRequest={pendingRequest} blocked={blocked} />

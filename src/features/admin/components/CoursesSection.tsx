@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { getApiError } from '@/shared/lib/api-error';
-import { Button, Modal, Select, TextField, notify } from '@/shared/ui';
+import { Button, Modal, Select, TextField, notify, CourseLabel } from '@/shared/ui';
 import { createCourse, deleteCourse, fetchAllCourses, updateCourse } from '../api/catalog.api';
 import { describeSetupError } from '../lib/errors';
 import type { AdminCourse } from '../types';
@@ -27,7 +27,7 @@ export function CoursesSection() {
       remove={(course) => deleteCourse(course.id)}
       nameOf={(course) => course.name}
       columns={[
-        { header: 'Curso', cell: (course) => course.name },
+        { header: 'Curso', cell: (course) => <CourseLabel name={course.name} /> },
         { header: 'Períodos', cell: (course) => course.term_count },
       ]}
       dialog={(course, onClose) => <CourseDialog course={course} onClose={onClose} />}

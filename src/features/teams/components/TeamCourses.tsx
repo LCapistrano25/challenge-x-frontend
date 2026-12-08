@@ -1,4 +1,5 @@
-import { joinCourseNames } from '../lib/team-formation';
+import { Fragment } from 'react';
+import { CourseLabel } from '@/shared/ui';
 import type { TeamListing } from '../types';
 import styles from './FindTeam.module.css';
 
@@ -15,7 +16,14 @@ export function TeamCourses({ team }: { team: Pick<TeamListing, 'courses' | 'wan
         .map(([label, courses]) => (
           <div key={label} className={styles.courseLine}>
             <dt>{label}</dt>
-            <dd>{joinCourseNames(courses)}</dd>
+            <dd>
+              {courses.map((course, index) => (
+                <Fragment key={course.id}>
+                  {index > 0 && ' · '}
+                  <CourseLabel name={course.name} />
+                </Fragment>
+              ))}
+            </dd>
           </div>
         ))}
     </dl>

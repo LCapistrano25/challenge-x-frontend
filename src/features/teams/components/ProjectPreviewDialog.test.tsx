@@ -40,6 +40,15 @@ describe('ProjectPreviewDialog', () => {
     expect(dialog.getByText('Protótipos e Artefatos')).toBeInTheDocument();
   });
 
+  it('mostra o curso do desafio com o ícone, e só ele', async () => {
+    const dialog = await open(project);
+
+    const value = dialog.getByText('Curso do desafio').nextElementSibling;
+    expect(value).toHaveTextContent(/^Engenharia de Software$/);
+    expect(value?.querySelector('[data-course-icon]')).toBeInTheDocument();
+    expect(screen.getByRole('dialog').querySelectorAll('[data-course-icon]')).toHaveLength(1);
+  });
+
   it('omite o que está vazio', async () => {
     const dialog = await open({
       ...project,
