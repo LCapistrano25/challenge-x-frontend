@@ -1,5 +1,5 @@
 import { useId, type FormHTMLAttributes, type ReactNode, type Ref } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '@/features/auth';
 import { cn } from '@/shared/lib/cn';
 import { IconAlert, IconCheckCircle, IconInfo, Select } from '@/shared/ui';
@@ -11,6 +11,9 @@ import styles from './Setup.module.css';
 /** Seletor "Edição atual" e a situação da edição, à direita do título (Figma: "Edição atual"). */
 export function EditionPicker({ preferPublished }: { preferPublished?: boolean }) {
   const { editions, edition } = useAdminEdition({ preferPublished });
+  const navigate = useNavigate();
+  // Etapa e avaliador pertencem a uma edição: em outra edição, o id não vale mais.
+  const { stageId, linkId } = useParams();
   if (!edition) return null;
   const situationClass =
     edition.status === 'PUBLISHED'
@@ -27,7 +30,10 @@ export function EditionPicker({ preferPublished }: { preferPublished?: boolean }
           value: String(item.id),
           label: editionLabel(item, editions),
         }))}
-        onChange={(event) => selectAdminEdition(Number(event.target.value))}
+        onChange={(event) => {
+          selectAdminEdition(Number(event.target.value));
+          if (stageId || linkId) navigate('/admin');
+        }}
       />
       <span className={cn(styles.situation, situationClass)}>
         {EDITION_STATUS_LABEL[edition.status]}
