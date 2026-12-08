@@ -2,6 +2,7 @@ import { useState, type ChangeEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useCourses } from '@/features/public-panel';
 import { usePageHeader } from '@/shared/lib/page-header';
+import { useIsMobile } from '@/shared/lib/use-is-mobile';
 import {
   Badge,
   EmptyState,
@@ -44,6 +45,7 @@ export function FinalistProjectsPage() {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<'' | FinalEvaluationStatus>('');
   const courses = useCourses();
+  const isMobile = useIsMobile();
   const finalists = useFinalists({
     page,
     page_size: PAGE_SIZE,
@@ -150,8 +152,49 @@ export function FinalistProjectsPage() {
             title="Nenhum projeto encontrado"
             description="Tente outro termo de busca ou outro filtro."
           />
+        ) : isMobile ? (
+          <ul className={styles.rowList} aria-label="Projetos finalistas">
+            {rows.map(({ project, team, my_evaluation_status: rowStatus }) => (
+              <li key={project.id} className={styles.rowCard}>
+                <div className={styles.rowHead}>
+                  <p className={styles.rowTitle}>
+                    <Link to={finalistPath(project.id)}>{project.title}</Link>
+                  </p>
+                  <p className={styles.rowTeam}>{team.name}</p>
+                </div>
+                <dl className={styles.rowMeta}>
+                  <div className={styles.rowField}>
+                    <dt>Curso / ODS</dt>
+                    <dd className={styles.cellLine}>
+                      <CourseLabel name={project.course.name} />
+                      <span>
+                        ODS {project.sdg.number} · {project.sdg.title}
+                      </span>
+                    </dd>
+                  </div>
+                  <div className={styles.rowField}>
+                    <dt>Status</dt>
+                    <dd>
+                      <Badge tone={FINALIST_STATUS[rowStatus].tone}>
+                        {FINALIST_STATUS[rowStatus].label}
+                      </Badge>
+                    </dd>
+                  </div>
+                </dl>
+                <ButtonLink
+                  to={evaluatePath(project.id)}
+                  size="small"
+                  variant={rowStatus === 'EVALUATED' ? 'secondary' : 'primary'}
+                  className={styles.rowAction}
+                  aria-label={`${rowStatus === 'EVALUATED' ? 'Ver avaliação' : 'Avaliar'}: ${project.title}`}
+                >
+                  {rowStatus === 'EVALUATED' ? 'Ver avaliação' : 'Avaliar'}
+                </ButtonLink>
+              </li>
+            ))}
+          </ul>
         ) : (
-          <Table caption="Projetos finalistas" className={styles.sentTable}>
+          <Table caption="Projetos finalistas">
             <TableHead>
               <TableRow>
                 <TableHeader>Projeto / equipe</TableHeader>
@@ -163,13 +206,13 @@ export function FinalistProjectsPage() {
             <TableBody>
               {rows.map(({ project, team, my_evaluation_status: rowStatus }) => (
                 <TableRow key={project.id}>
-                  <TableCell data-label="Projeto / equipe">
+                  <TableCell>
                     <div className={styles.cellLine}>
                       <Link to={finalistPath(project.id)}>{project.title}</Link>
                       <span>{team.name}</span>
                     </div>
                   </TableCell>
-                  <TableCell data-label="Curso / ODS">
+                  <TableCell>
                     <div className={styles.cellLine}>
                       <CourseLabel name={project.course.name} />
                       <span>
@@ -177,12 +220,12 @@ export function FinalistProjectsPage() {
                       </span>
                     </div>
                   </TableCell>
-                  <TableCell data-label="Status">
+                  <TableCell>
                     <Badge tone={FINALIST_STATUS[rowStatus].tone}>
                       {FINALIST_STATUS[rowStatus].label}
                     </Badge>
                   </TableCell>
-                  <TableCell data-label="">
+                  <TableCell>
                     <ButtonLink
                       to={evaluatePath(project.id)}
                       size="small"
