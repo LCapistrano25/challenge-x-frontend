@@ -261,3 +261,78 @@ describe('CreateTeamCard — prazo muda com o popup aberto', () => {
     expect(screen.getByRole('heading', { name: 'Criar uma equipe' })).toHaveFocus();
   });
 });
+
+describe('CreateTeamCard — depois do fechamento pelo bloqueio', () => {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+  function Harness({ disabled }: { disabled: boolean }) {
+    return (
+      <QueryClientProvider client={queryClient}>
+        <button type="button">Fora do cartão</button>
+        <CreateTeamCard maxMembers={6} minMembers={2} disabled={disabled} />
+      </QueryClientProvider>
+    );
+  }
+
+  it('desbloqueado de novo, "Buscar colegas" reabre o popup e mantém os escolhidos', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Harness disabled={false} />);
+    const dialog = await openSearch(user);
+    await user.type(dialog.getByLabelText('Nome do colega'), 'Mari');
+    await user.click(await dialog.findByRole('button', { name: 'Adicionar Maria Souza' }));
+
+    rerender(<Harness disabled />);
+    await settle();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByText('Maria Souza')).toBeInTheDocument();
+    expect(screen.getByText('1 de 5')).toBeInTheDocument();
+
+    rerender(<Harness disabled={false} />);
+    await settle();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    const reopened = await openSearch(user);
+    expect(reopened.getByLabelText('Nome do colega')).toBeInTheDocument();
+
+    await user.keyboard('{Escape}');
+    await settle();
+    expect(searchButton()).toHaveFocus();
+    expect(screen.getByText('Maria Souza')).toBeInTheDocument();
+  });
+
+  it('bloqueio sem popup aberto não tira o foco de onde ele está', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Harness disabled={false} />);
+    await openSearch(user);
+    await user.keyboard('{Escape}');
+    await settle();
+
+    const outside = screen.getByRole('button', { name: 'Fora do cartão' });
+    outside.focus();
+    rerender(<Harness disabled />);
+    await settle();
+    expect(outside).toHaveFocus();
+
+    rerender(<Harness disabled={false} />);
+    await settle();
+    expect(outside).toHaveFocus();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('bloquear e desbloquear antes do foco ir ao título não reabre nem quebra', async () => {
+    const user = userEvent.setup();
+    const { rerender, unmount } = render(<Harness disabled={false} />);
+    await openSearch(user);
+
+    rerender(<Harness disabled />);
+    rerender(<Harness disabled={false} />);
+    await settle();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Criar uma equipe' })).toHaveFocus();
+    expect(searchButton()).toBeEnabled();
+
+    await openSearch(user);
+    rerender(<Harness disabled />);
+    unmount(); // cartão sai da tela (aluno ganhou equipe) antes do setTimeout do foco
+    await settle();
+  });
+});
