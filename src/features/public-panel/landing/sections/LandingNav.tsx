@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { IconClose, IconMenu } from '@/shared/ui';
 import { BrandMark } from '../BrandMark';
+import { useAccessLink } from '../useAccessLink';
 import styles from '../Landing.module.css';
 
 /** Seções da home viram "/#secao" para funcionar também a partir da vitrine e do acervo. */
@@ -43,6 +44,7 @@ function NavItems({ onNavigate }: { onNavigate?: () => void }) {
 export function LandingNav({ overHero = true }: { overHero?: boolean }) {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  const access = useAccessLink();
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -76,8 +78,8 @@ export function LandingNav({ overHero = true }: { overHero?: boolean }) {
           <NavItems />
         </nav>
 
-        <Link to="/login" className={styles.navLogin}>
-          Entrar
+        <Link to={access.to} className={styles.navLogin}>
+          {access.label}
         </Link>
 
         <button
@@ -95,8 +97,8 @@ export function LandingNav({ overHero = true }: { overHero?: boolean }) {
       {open && (
         <nav id="landing-menu" aria-label="Menu" className={styles.drawer}>
           <NavItems onNavigate={close} />
-          <Link to="/login" className={styles.drawerLogin} onClick={close}>
-            Entrar
+          <Link to={access.to} className={styles.drawerLogin} onClick={close}>
+            {access.label}
           </Link>
         </nav>
       )}

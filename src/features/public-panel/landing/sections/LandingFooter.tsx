@@ -1,8 +1,10 @@
 import { Link } from 'react-router-dom';
 import { BrandMark } from '../BrandMark';
+import { useAccessLink } from '../useAccessLink';
 import styles from '../Landing.module.css';
 
 export function LandingFooter() {
+  const access = useAccessLink();
   return (
     <footer className={styles.footer}>
       <div className={`${styles.container} ${styles.footerGrid}`}>
@@ -47,7 +49,7 @@ export function LandingFooter() {
             <h2 className={styles.footerTitle}>Plataforma</h2>
             <ul>
               <li>
-                <Link to="/login">Entrar</Link>
+                <Link to={access.to}>{access.label}</Link>
               </li>
               <li>
                 <Link to="/termos">Termos de uso</Link>
