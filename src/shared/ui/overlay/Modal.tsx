@@ -1,5 +1,5 @@
 import * as Dialog from '@radix-ui/react-dialog';
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { cn } from '@/shared/lib/cn';
 import { IconClose } from '../icons';
 import styles from './Modal.module.css';
@@ -24,6 +24,8 @@ export function Modal({
   footer,
   size = 'md',
 }: ModalProps) {
+  const returnFocus = useRef<HTMLElement | null>(null);
+
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
@@ -31,6 +33,15 @@ export function Modal({
         <Dialog.Content
           className={cn(styles.content, styles[size])}
           {...(description ? {} : { 'aria-describedby': undefined })} // sem descrição, evita o aviso do Radix
+          // Sem Dialog.Trigger, o Radix devolveria o foco ao body: guarda quem tinha o foco ao abrir.
+          onOpenAutoFocus={() => {
+            returnFocus.current = document.activeElement as HTMLElement | null;
+          }}
+          onCloseAutoFocus={(event) => {
+            if (!returnFocus.current?.isConnected) return;
+            event.preventDefault();
+            returnFocus.current.focus();
+          }}
         >
           <header className={styles.header}>
             <div>
