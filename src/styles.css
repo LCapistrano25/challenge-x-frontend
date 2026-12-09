@@ -696,13 +696,22 @@
     padding-top: var(--spacing-4);
   }
 
-  /* Painel público: gaveta pelo ☰, sem barra inferior (poucas telas). */
+  /* Painel público e administração: gaveta pelo ☰, sem barra inferior (poucas telas). */
   .app-shell--menu {
     grid-template-columns: minmax(0, 1fr);
   }
 
   .app-shell--menu > .app-main {
     grid-column: 1;
+  }
+
+  .app-shell--menu .app-header {
+    justify-content: flex-start;
+    gap: var(--spacing-3);
+  }
+
+  .app-shell--menu .app-header__title {
+    flex: 1 1 auto;
   }
 
   .app-header--menu {

@@ -7,67 +7,7 @@
   padding: var(--spacing-6) var(--spacing-8) var(--spacing-8);
 }
 
-/* --- Métricas --- */
-.metrics {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--spacing-4);
-  margin: 0;
-}
-
-.metric {
-  display: grid;
-  gap: var(--spacing-1);
-  padding: var(--spacing-5);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl);
-  background: var(--color-bg-secondary);
-  box-shadow: var(--shadow-card);
-}
-
-.metricHead {
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-small);
-}
-
-.metricIcon {
-  display: inline-flex;
-  color: var(--color-primary);
-}
-
-.metricValue {
-  margin: 0;
-  font-size: 30px;
-  font-weight: var(--font-weight-bold);
-  line-height: 1.2;
-}
-
-.metricCaption {
-  margin: 0;
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-caption);
-}
-
-/* --- Ações rápidas --- */
-.quick {
-  display: grid;
-  gap: var(--spacing-3);
-}
-
-.quickLabel {
-  margin: 0;
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-small);
-  font-weight: var(--font-weight-semibold);
-}
-
-.quickActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--spacing-3);
-}
-
-/* --- Cartões --- */
+/* --- Cartão base --- */
 .card {
   display: grid;
   gap: var(--spacing-4);
@@ -81,7 +21,8 @@
 
 .cardHead {
   display: flex;
-  align-items: flex-start;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
   gap: var(--spacing-3);
 }
@@ -94,102 +35,143 @@
 }
 
 .cardMeta {
-  margin: 2px 0 0;
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-small);
-}
-
-.subTitle {
   margin: 0;
-  font-size: var(--font-size-body);
-  font-weight: var(--font-weight-bold);
-}
-
-/* --- Progresso --- */
-.progressBox {
-  display: grid;
-  gap: var(--spacing-2);
-  padding: var(--spacing-4);
-  border-radius: var(--radius-lg);
-  background: var(--color-primary-soft);
-}
-
-.progressLabels {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--spacing-2);
-  font-size: var(--font-size-small);
   color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
 }
 
-.percent {
+/* Link de texto azul, com a seta como enfeite (aria-hidden). */
+.inlineLink {
+  justify-self: start;
   color: var(--color-primary);
-  font-size: var(--font-size-body);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.inlineLink:hover {
+  text-decoration: underline;
+}
+
+/* --- Destaque "Acontecendo agora" --- */
+.hero {
+  gap: var(--spacing-3);
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--color-primary);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.heroTitle {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: var(--font-weight-bold);
+  line-height: 1.15;
+  color: var(--color-text-primary);
+}
+
+.heroLead {
+  margin: 0;
+  max-width: 60ch;
+  color: var(--color-text-secondary);
 }
 
 .timeline {
   display: grid;
-  gap: var(--spacing-3);
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  gap: var(--spacing-4);
+  margin: var(--spacing-2) 0 0;
+  padding: 0;
+  list-style: none;
 }
 
-/* --- Nota de pontuação --- */
-.pointsNote {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--spacing-3);
-  padding: var(--spacing-4) var(--spacing-5);
-  border-radius: var(--radius-lg);
-}
-
-.valid {
-  background: var(--color-success-soft);
-}
-.valid .pointsIcon,
-.valid .pointsText strong {
-  color: var(--color-success-text);
-}
-.invalid {
-  background: var(--color-danger-soft);
-}
-.invalid .pointsIcon,
-.invalid .pointsText strong {
-  color: var(--color-danger-text);
-}
-
-.pointsIcon {
-  flex: 0 0 auto;
-  margin-top: 2px;
-}
-
-.pointsText {
+.phase {
   display: grid;
   gap: 2px;
   min-width: 0;
+  padding-top: var(--spacing-3);
+  border-top: 3px solid var(--color-border);
 }
 
-.pointsText p {
-  margin: 0;
+.phaseState {
   color: var(--color-text-secondary);
-  font-size: var(--font-size-small);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-semibold);
 }
 
-.pointsHint {
-  margin-left: auto;
-  flex: 0 0 auto;
+.phaseName {
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.phaseDates {
   color: var(--color-text-secondary);
-  font-size: var(--font-size-small);
+  font-size: var(--font-size-caption);
 }
 
-/* --- Inferior: equipes + pendências --- */
-.bottom {
+.phase[data-state='current'] {
+  border-top-color: var(--color-primary);
+}
+
+.phase[data-state='current'] .phaseState {
+  color: var(--color-primary);
+}
+
+.phase[data-state='done'] {
+  border-top-color: var(--color-success-text);
+}
+
+.phase[data-state='done'] .phaseState {
+  color: var(--color-success-text);
+}
+
+/* --- Estatísticas --- */
+.stats {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--spacing-6);
-  align-items: start;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--spacing-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
+.statCard {
+  display: grid;
+  gap: var(--spacing-1);
+  align-content: start;
+  min-width: 0;
+  padding: var(--spacing-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background: var(--color-bg-secondary);
+  box-shadow: var(--shadow-card);
+}
+
+.statLabel {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+}
+
+.statValue {
+  font-size: 2rem;
+  font-weight: var(--font-weight-bold);
+  line-height: 1.1;
+  color: var(--color-text-primary);
+}
+
+.statCaption {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+}
+
+/* --- Listas (equipes / pendências) --- */
 .teamList,
 .pendList {
   display: grid;
@@ -223,57 +205,80 @@
 
 .teamName,
 .pendTitle {
-  font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
 }
 
 .teamMeta,
 .pendDesc {
   color: var(--color-text-secondary);
   font-size: var(--font-size-small);
+  overflow-wrap: anywhere;
 }
 
-.footer {
-  margin: 0;
-  padding-top: var(--spacing-4);
-  border-top: 1px solid var(--color-border);
-  color: var(--color-text-secondary);
+/* --- Selos de situação (mesmas cores da lista de equipes) --- */
+.tag {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
   font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
 }
 
-@media (max-width: 64rem) {
-  .metrics {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .bottom {
-    grid-template-columns: 1fr;
-  }
+.neutral {
+  background: var(--color-bg-50);
+  color: var(--color-text-secondary);
 }
 
+.progress {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.success {
+  background: var(--color-success-soft);
+  color: var(--color-success-text);
+}
+
+.danger {
+  background: var(--color-danger-soft);
+  color: var(--color-danger-text);
+}
+
+/* --- Responsivo --- */
 @media (max-width: 40rem) {
   .page {
+    gap: var(--spacing-4);
     padding: var(--spacing-4) var(--spacing-4) var(--spacing-6);
   }
-  .card {
+
+  .card,
+  .statCard {
     padding: var(--spacing-5);
   }
-  .metrics {
+
+  .stats {
     grid-template-columns: 1fr;
   }
-  .quickActions :global(.button) {
-    flex: 1 1 auto;
+
+  .heroTitle {
+    font-size: 1.75rem;
   }
 }
 
 /* Tema imersivo: contorno lilás e brilho neon (tokens em styles/tokens/immersive.css). */
-.metric,
-.card {
+.card,
+.statCard {
   border-color: var(--color-card-border);
   box-shadow: var(--glow-card-rest);
   transition: box-shadow 200ms ease;
 }
 
-.metric:hover,
-.card:hover {
+.card:hover,
+.statCard:hover {
   box-shadow: var(--glow-card);
 }
