@@ -1,6 +1,13 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { StrictMode, useState } from 'react';
+import {
+  createMemoryRouter,
+  Outlet,
+  RouterProvider,
+  useNavigate,
+  useOutletContext,
+} from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { ConfirmDialog } from './ConfirmDialog';
 import { DropdownMenu } from './DropdownMenu';
@@ -289,5 +296,170 @@ describe('Modal aberto de um item de DropdownMenu', () => {
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     await waitFor(() => expect(document.activeElement).toBe(document.body));
+  });
+});
+
+describe('Origem guardada na renderização que abre', () => {
+  function ComOrigem({ autoFocus = false }: { autoFocus?: boolean }) {
+    const [open, setOpen] = useState(false);
+    controle.setOpen = setOpen;
+    return (
+      <>
+        <button type="button" onClick={() => setOpen(true)}>
+          Abrir
+        </button>
+        <Modal open={open} onOpenChange={setOpen} title="Título">
+          {autoFocus ? <input aria-label="Nome" autoFocus /> : <p>Conteúdo</p>}
+        </Modal>
+      </>
+    );
+  }
+  const controle: { setOpen: (open: boolean) => void } = { setOpen: () => {} };
+
+  it.each([false, true])(
+    'em StrictMode (autoFocus=%s): o foco fica dentro enquanto aberto e volta à origem ao fechar',
+    async (autoFocus) => {
+      const user = userEvent.setup();
+      render(
+        <StrictMode>
+          <ComOrigem autoFocus={autoFocus} />
+        </StrictMode>,
+      );
+      await user.click(screen.getByRole('button', { name: 'Abrir' }));
+      await settle();
+      expect(screen.getByRole('dialog')).toContainElement(document.activeElement as HTMLElement);
+
+      await user.keyboard('{Escape}');
+      await settle();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Abrir' })).toHaveFocus();
+    },
+  );
+
+  it('open alternado (true, false, true) antes dos timers: o foco fica dentro e, ao fechar, vai ao body', async () => {
+    const user = userEvent.setup();
+    render(<ComOrigem />);
+    await user.click(screen.getByRole('button', { name: 'Abrir' }));
+    act(() => controle.setOpen(false));
+    act(() => controle.setOpen(true));
+    await settle();
+
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+
+    await user.keyboard('{Escape}');
+    await settle();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    // A reabertura acontece com o foco no body (o Radix ainda não devolveu o foco): é a origem.
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('montado já aberto pelo pai, com a origem que some depois: fecha sem erro e o foco vai ao body', async () => {
+    function Pai() {
+      const [show, setShow] = useState(false);
+      return (
+        <>
+          {!show && (
+            <button type="button" onClick={() => setShow(true)}>
+              Detalhes
+            </button>
+          )}
+          {show && (
+            <Modal open onOpenChange={(open) => !open && setShow(false)} title="Detalhes">
+              <p>Conteúdo</p>
+            </Modal>
+          )}
+        </>
+      );
+    }
+    const user = userEvent.setup();
+    render(<Pai />);
+    await user.click(screen.getByRole('button', { name: 'Detalhes' }));
+    await settle();
+    expect(screen.getByRole('dialog')).toContainElement(document.activeElement as HTMLElement);
+
+    await user.keyboard('{Escape}');
+    await settle();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(document.body);
+  });
+});
+
+describe('Modal que fica montado e fecha numa troca de rota', () => {
+  function Layout() {
+    const [open, setOpen] = useState(false);
+    const navigate = useNavigate();
+    return (
+      <>
+        <Outlet context={setOpen} />
+        <ConfirmDialog
+          open={open}
+          onOpenChange={setOpen}
+          title="Ir para a lista?"
+          onConfirm={() => {
+            setOpen(false);
+            void navigate('/lista');
+          }}
+        />
+      </>
+    );
+  }
+  function Pagina() {
+    const setOpen = useOutletContext<(open: boolean) => void>();
+    return (
+      <button type="button" onClick={() => setOpen(true)}>
+        Concluir
+      </button>
+    );
+  }
+
+  it('a origem sai com a página: fecha sem erro, sem foco num nó solto', async () => {
+    const router = createMemoryRouter(
+      [
+        {
+          element: <Layout />,
+          children: [
+            { path: '/', element: <Pagina /> },
+            { path: '/lista', element: <h1>Lista</h1> },
+          ],
+        },
+      ],
+      { initialEntries: ['/'] },
+    );
+    const user = userEvent.setup();
+    render(<RouterProvider router={router} />);
+    await user.click(screen.getByRole('button', { name: 'Concluir' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Confirmar' }));
+    await settle();
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Lista' })).toBeInTheDocument();
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('voltar à rota de origem e reabrir guarda o botão novo, não o antigo', async () => {
+    const router = createMemoryRouter(
+      [
+        {
+          element: <Layout />,
+          children: [
+            { path: '/', element: <Pagina /> },
+            { path: '/lista', element: <h1>Lista</h1> },
+          ],
+        },
+      ],
+      { initialEntries: ['/'] },
+    );
+    const user = userEvent.setup();
+    render(<RouterProvider router={router} />);
+    await user.click(screen.getByRole('button', { name: 'Concluir' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Confirmar' }));
+    await settle();
+    await act(() => router.navigate('/'));
+
+    await user.click(screen.getByRole('button', { name: 'Concluir' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancelar' }));
+    await settle();
+    expect(screen.getByRole('button', { name: 'Concluir' })).toHaveFocus();
   });
 });
