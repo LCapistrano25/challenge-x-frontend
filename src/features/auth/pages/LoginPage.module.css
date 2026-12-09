@@ -106,6 +106,13 @@
 }
 
 .accent {
+  /*
+   * O degradê só pinta dentro da caixa do elemento. Com o espaçamento negativo do título, o "o"
+   * final passa da caixa e perdia a lateral direita: a folga à direita estende o degradê até o
+   * fim da letra, e a margem negativa devolve o espaço, sem mexer no alinhamento.
+   */
+  padding-inline-end: 0.08em;
+  margin-inline-end: -0.08em;
   background: var(--gradient-neon);
   -webkit-background-clip: text;
   background-clip: text;
@@ -129,7 +136,12 @@
   border: 1px solid color-mix(in srgb, var(--color-neon-violet) 28%, transparent);
   border-radius: var(--radius-xl);
   background: color-mix(in srgb, var(--color-shell-deep) 72%, transparent);
-  box-shadow: var(--glow-card);
+  /*
+   * Uma borda só e brilho centrado. O --glow-card soma um anel de 1px à borda (contorno duplo)
+   * e desloca o brilho 12px para baixo: a borda de baixo e as laterais perto dela pareciam mais
+   * grossas que a de cima, sobretudo no celular.
+   */
+  box-shadow: 0 0 2rem color-mix(in srgb, var(--color-neon-blue) 18%, transparent);
   backdrop-filter: blur(14px);
   color: var(--on-night);
   color-scheme: dark;
