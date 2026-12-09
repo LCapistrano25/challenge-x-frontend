@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { AuthProvider } from '@/features/auth';
+import { AuthProvider, simulateMicrosoftLogin } from '@/features/auth';
 import { buildPublicProjectDetail } from '@/mocks/fixtures/academic-home';
 import { server } from '@/mocks/server';
 import { ProjectDetailPage } from './ProjectDetailPage';
@@ -104,6 +104,17 @@ describe('ProjectDetailPage — tela compartilhada', () => {
       'href',
       '/acervo',
     );
+  });
+
+  it('professor com cadastro pendente vê o projeto como visitante', async () => {
+    await simulateMicrosoftLogin('novo.professor@exemplo.com');
+    renderPage();
+
+    expect(
+      await screen.findByRole('heading', { name: 'Inclusão Digital no Campo' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Projeto dos seus cursos vinculados')).not.toBeInTheDocument();
+    expect(screen.getByText(/^Desafio X \/ Área pública/)).toBeInTheDocument();
   });
 
   it('mostra erro quando o projeto não existe', async () => {

@@ -133,6 +133,23 @@ describe('home pública', () => {
     );
   });
 
+  // Os links dos termos em /cadastro e /aceite abrem nova aba; a marca dali leva para "/".
+  it.each([
+    ['cadastro pendente', 'novo.aluno@exemplo.com'],
+    ['aceite pendente', 'aceite.pendente@exemplo.com'],
+  ])('logado com %s: vê a home do visitante, não a do perfil', async (_caso, email) => {
+    await simulateMicrosoftLogin(email);
+    renderHome();
+
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Ideias que viram soluções para o mundo real.',
+      }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Perguntas frequentes' })).not.toBeInTheDocument();
+  });
+
   it('leva o aluno logado direto para as dúvidas', async () => {
     await simulateMicrosoftLogin('academico@exemplo.com');
     renderHome();
