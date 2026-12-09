@@ -64,6 +64,32 @@ describe('Modal: devolução do foco nas bordas', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Editar' })).toHaveFocus();
   });
+
+  it('com campo autoFocus no conteúdo: o foco volta à origem ao fechar', async () => {
+    function ComAutoFocus() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>
+            Buscar
+          </button>
+          <Modal open={open} onOpenChange={setOpen} title="Buscar">
+            <input aria-label="Nome" autoFocus />
+          </Modal>
+        </>
+      );
+    }
+    const user = userEvent.setup();
+    render(<ComAutoFocus />);
+    await user.click(screen.getByRole('button', { name: 'Buscar' }));
+    expect(screen.getByLabelText('Nome')).toHaveFocus();
+
+    await user.keyboard('{Escape}');
+    await settle();
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Buscar' })).toHaveFocus();
+  });
 });
 
 describe('Modal sobre Modal', () => {
