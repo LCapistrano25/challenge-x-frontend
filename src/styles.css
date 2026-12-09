@@ -579,6 +579,8 @@
   }
 
   .sidebar--expanded {
+    /* Aberta no celular, a barra flutua sobre a página: os dois cantos da direita arredondados. */
+    border-radius: 0 1.25rem 1.25rem 0;
     position: fixed;
     top: 0;
     left: 0;
