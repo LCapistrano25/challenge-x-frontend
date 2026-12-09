@@ -59,7 +59,7 @@ A tela tem três visões, decididas por `StudentDashboard.is_leader` e pela pres
 
 - `TeamListing` e `Team` trazem `wanted_courses`; a busca mostra "Cursos na equipe" e, se houver, "Procurando".
 - `PATCH /api/teams/{team_id}` exige `name`: o diálogo envia sempre `wanted_course_ids` junto, com os atuais marcados (omitido mantém, `[]` limpa).
-- `TeamListing.project` e `JoinRequest.team.project` (`TeamProjectSummary`, nulo sem desafio) alimentam "Ver projeto".
+- `TeamListing.project` e `JoinRequest.team.project` (`TeamProjectSummary`, nulo sem desafio) alimentam "Ver projeto"; além do desafio, trazem `problem`, `methodology`, `target_audience`, `location`, `advisor_name` e `reference_url` (`""` quando vazios; sem e-mail de quem orienta).
 - `about` do aluno vem em `JoinRequest.student` e `Team.members[].student` (só liderança e integrantes); vazio não aparece.
 
 ### Regras da tela

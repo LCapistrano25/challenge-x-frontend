@@ -120,6 +120,13 @@ export interface TeamProjectSummary {
   objective: string;
   challenge: { id: number; description: string; course: CourseSummary; sdg: SdgSummary };
   category: { id: number; name: string } | null;
+  /** Dados descritivos; vazios (`""`) quando não preenchidos. Sem e-mail de quem orienta. */
+  problem: string;
+  methodology: string;
+  target_audience: string;
+  location: string;
+  advisor_name: string;
+  reference_url: string;
 }
 
 /** JoinRequestTeam — equipe de um pedido de entrada; `project` é nulo sem desafio escolhido. */

@@ -36,7 +36,7 @@ export function buildAdminTeams(): AdminTeam[] {
     name,
     code,
     status: 'ACTIVE',
-    situation: 'REGULAR',
+    situation: 'COMPLETE',
     member_count: 4,
     project: { id: id + 1000, title: project },
   });

@@ -2,6 +2,9 @@
   display: flex;
   flex-direction: column;
   gap: var(--spacing-6);
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   padding: var(--spacing-6) var(--spacing-8) 0;
 }
 
@@ -23,6 +26,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--spacing-4);
+  min-width: 0;
   padding: var(--spacing-5);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-xl);
@@ -174,6 +178,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+  overflow-wrap: anywhere;
 }
 
 .cellLine span {
@@ -344,6 +349,93 @@ legend.questionHead + * {
   .page {
     padding: var(--spacing-4) var(--spacing-4) 0;
   }
+}
+
+@media (max-width: 40rem) {
+  .page {
+    gap: var(--spacing-4);
+  }
+
+  .card {
+    padding: var(--spacing-4);
+  }
+
+  .statsRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---- Lista de cards no celular (substitui a tabela; ver useIsMobile) ---- */
+.rowList {
+  display: grid;
+  gap: var(--spacing-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rowCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  min-width: 0;
+  padding: var(--spacing-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-secondary);
+}
+
+.rowHead {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rowTitle {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.rowTeam {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  overflow-wrap: anywhere;
+}
+
+.rowMeta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-3);
+  margin: 0;
+}
+
+.rowField {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rowField dt {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-semibold);
+}
+
+.rowField dd {
+  margin: 0;
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+
+/* Botão de ação ocupa a largura do card e fica fácil de tocar. */
+.rowAction {
+  width: 100%;
+  justify-content: center;
 }
 
 /* Tema imersivo: contorno lilás e brilho neon (tokens em styles/tokens/immersive.css). */
