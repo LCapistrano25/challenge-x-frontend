@@ -1,5 +1,5 @@
 import { Navigate, useLocation } from 'react-router-dom';
-import { hasPendingMicrosoftOAuthState, useAuth } from '@/features/auth';
+import { hasPendingMicrosoftOAuthState, needsProfile, needsTerms, useAuth } from '@/features/auth';
 import { PublicSite } from '@/features/public-panel';
 import { NAV_ITEMS, ROLE_AREA } from '@/app/config/navigation';
 import { AppLayout } from './AppLayout';
@@ -7,7 +7,8 @@ import { AppLayout } from './AppLayout';
 /**
  * Páginas públicas (vitrine, acervo, painel). Quem está logado continua vendo o layout
  * do próprio perfil — a barra lateral não muda ao abrir "Projetos" ou "Acervo". O visitante
- * vê o Painel Público com a moldura institucional (PublicSite).
+ * vê o Painel Público com a moldura institucional (PublicSite), assim como quem ainda tem
+ * cadastro ou aceite dos termos pendente (abre /termos e /privacidade antes de entrar).
  */
 export function PublicLayout() {
   const { user } = useAuth();
@@ -25,7 +26,7 @@ export function PublicLayout() {
     }
   }
 
-  if (user) {
+  if (user && !needsProfile(user) && !needsTerms(user)) {
     return <AppLayout area={ROLE_AREA[user.role]} nav={NAV_ITEMS[user.role]} />;
   }
 
