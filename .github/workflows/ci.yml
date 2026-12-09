@@ -120,7 +120,7 @@ jobs:
     env:
       # O GHCR exige nome em minúsculas.
       IMAGE: ghcr.io/lcapistrano25/challenge-x-frontend
-      SITE_URL: https://3-133-196-50.sslip.io
+      SITE_URL: https://desafioxis.com.br
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
