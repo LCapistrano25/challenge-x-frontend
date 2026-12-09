@@ -1,7 +1,7 @@
 import { NoOpenEdition } from '../components/NoOpenEdition';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { useAuth } from '@/features/auth';
+import { needsProfile, needsTerms, useAuth } from '@/features/auth';
 import { usePageHeader } from '@/shared/lib/page-header';
 import {
   EditionHero,
@@ -63,10 +63,13 @@ function SectionState({
 const VISITOR_FAQ = { to: '/login', label: 'Entrar para tirar dúvidas' };
 const STUDENT_FAQ = { to: '/academico/duvidas', label: 'Perguntas frequentes' };
 
-/** Visitante vê a landing institucional; quem está logado continua com a home dentro do próprio layout. */
+/**
+ * Visitante vê a landing institucional; quem está logado continua com a home dentro do próprio
+ * layout. Cadastro ou aceite pendente fica na moldura pública (PublicLayout) e vê a landing.
+ */
 export function PublicHomePage() {
   const { user } = useAuth();
-  return user ? (
+  return user && !needsProfile(user) && !needsTerms(user) ? (
     <>
       {user.role === 'EXTERNAL_EVALUATOR' && <EvaluatorHomeHeader name={user.name} />}
       <SignedInHome />
