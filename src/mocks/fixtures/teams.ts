@@ -26,6 +26,12 @@ const WATER_PROJECT: TeamProjectSummary = {
     sdg: { id: 6, number: 6, title: 'Água potável e saneamento' },
   },
   category: { id: 2, name: 'Protótipos e Artefatos' },
+  problem: 'A rede perde água sem que ninguém perceba o vazamento.',
+  methodology: 'Instalar sensores, coletar dados toda semana e ajustar o painel.',
+  target_audience: 'Moradores e síndicos do bairro.',
+  location: 'Campus Sul',
+  advisor_name: 'Profa. Ana Lima',
+  reference_url: 'https://exemplo.org/monitoramento-de-agua',
 };
 
 /** Equipe da edição com o total de integrantes; `available_slots` sai do limite (6). */
@@ -67,7 +73,19 @@ export function buildMockTeams(): MockTeam[] {
       courses: [AMB, ADM],
       wanted_courses: [PSI],
       // Desafio escolhido, dados do projeto ainda em branco: só o desafio aparece.
-      project: { ...WATER_PROJECT, title: '', summary: '', objective: '', category: null },
+      project: {
+        ...WATER_PROJECT,
+        title: '',
+        summary: '',
+        objective: '',
+        category: null,
+        problem: '',
+        methodology: '',
+        target_audience: '',
+        location: '',
+        advisor_name: '',
+        reference_url: '',
+      },
       leader: { name: 'Luiza Costa', course: AMB },
       created_at: daysAgo(3),
     },
