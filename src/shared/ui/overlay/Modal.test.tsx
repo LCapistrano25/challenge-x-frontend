@@ -73,3 +73,34 @@ describe('Modal', () => {
     expect(screen.queryByRole('button', { name: 'Abrir' })).not.toBeInTheDocument();
   });
 });
+
+describe('Modal montado e aberto de novo', () => {
+  function DoisBotoes() {
+    const [open, setOpen] = useState(false);
+    return (
+      <>
+        <button type="button" onClick={() => setOpen(true)}>
+          Primeiro
+        </button>
+        <button type="button" onClick={() => setOpen(true)}>
+          Segundo
+        </button>
+        <Modal open={open} onOpenChange={setOpen} title="Título">
+          <input aria-label="Nome" autoFocus />
+        </Modal>
+      </>
+    );
+  }
+
+  it('aberto de novo por outro botão, devolve o foco ao segundo botão', async () => {
+    const user = userEvent.setup();
+    render(<DoisBotoes />);
+    await user.click(screen.getByRole('button', { name: 'Primeiro' }));
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Primeiro' })).toHaveFocus());
+
+    await user.click(screen.getByRole('button', { name: 'Segundo' }));
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Segundo' })).toHaveFocus());
+  });
+});

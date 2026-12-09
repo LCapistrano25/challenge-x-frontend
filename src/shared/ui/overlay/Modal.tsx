@@ -1,5 +1,5 @@
 import * as Dialog from '@radix-ui/react-dialog';
-import { useRef, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { cn } from '@/shared/lib/cn';
 import { IconClose } from '../icons';
 import styles from './Modal.module.css';
@@ -24,7 +24,14 @@ export function Modal({
   footer,
   size = 'md',
 }: ModalProps) {
-  const returnFocus = useRef<HTMLElement | null>(null);
+  // Sem Dialog.Trigger, o Radix devolveria o foco ao body. A origem é lida na renderização que abre,
+  // antes do autoFocus dos filhos, e trocada a cada abertura.
+  const [wasOpen, setWasOpen] = useState(false);
+  const [returnFocus, setReturnFocus] = useState<HTMLElement | null>(null);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setReturnFocus(document.activeElement as HTMLElement | null);
+  }
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -33,14 +40,10 @@ export function Modal({
         <Dialog.Content
           className={cn(styles.content, styles[size])}
           {...(description ? {} : { 'aria-describedby': undefined })} // sem descrição, evita o aviso do Radix
-          // Sem Dialog.Trigger, o Radix devolveria o foco ao body: guarda quem tinha o foco ao abrir.
-          onOpenAutoFocus={() => {
-            returnFocus.current = document.activeElement as HTMLElement | null;
-          }}
           onCloseAutoFocus={(event) => {
-            if (!returnFocus.current?.isConnected) return;
+            if (!returnFocus?.isConnected) return;
             event.preventDefault();
-            returnFocus.current.focus();
+            returnFocus.focus();
           }}
         >
           <header className={styles.header}>
