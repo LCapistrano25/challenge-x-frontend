@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { ROLE_LABEL, useAuth } from '@/features/auth';
+import { needsProfile, needsTerms, ROLE_LABEL, useAuth } from '@/features/auth';
 import {
   editionLabel,
   usePublicProject,
@@ -55,7 +55,9 @@ function formatSentAt(iso: string) {
 export function ProjectDetailPage() {
   const { projectId = '' } = useParams();
   const [searchParams] = useSearchParams();
-  const { user } = useAuth();
+  const { user: signedIn } = useAuth();
+  // Cadastro ou aceite pendente ainda não tem a área do perfil: vê o projeto como visitante.
+  const user = signedIn && !needsProfile(signedIn) && !needsTerms(signedIn) ? signedIn : null;
   const id = Number(projectId);
   const { data, isLoading, isError, error, refetch } = usePublicProject(
     Number.isFinite(id) ? id : undefined,
