@@ -173,7 +173,11 @@
   height: 100dvh;
   padding: var(--spacing-4) var(--spacing-3) var(--spacing-3);
   overflow: hidden;
-  border-radius: 0 1.25rem 1.25rem 0;
+  /*
+   * Só o canto de cima arredondado (fica por baixo do cabeçalho escuro, sem vão). O de baixo é
+   * reto: arredondado, deixava aparecer o fundo claro do conteúdo no fim da barra.
+   */
+  border-radius: 0 1.25rem 0 0;
   background: var(--color-sidebar-bg);
   color: var(--color-text-on-dark);
   transition: width 0.2s ease;
@@ -677,6 +681,8 @@
   }
 
   .sidebar.sidebar--hybrid.sidebar--drawer-open {
+    /* A gaveta flutua sobre a página: os dois cantos da direita seguem arredondados. */
+    border-radius: 0 1.25rem 1.25rem 0;
     position: fixed;
     top: 0;
     left: 0;
